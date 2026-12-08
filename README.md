@@ -2,7 +2,7 @@
 
 **Kişisel bütçe ve grup içi ortak harcama takip uygulaması.** Gelirlerinizi, giderlerinizi, faturalarınızı ve aboneliklerinizi tek yerden yönetin. Arkadaşlarınızla yaptığınız ortak harcamaları bölüştürün ve kimin kime ne kadar borcu olduğunu anında görün.
 
-> 🚧 **Durum:** Planlama tamamlandı, geliştirme başlıyor. Ayrıntılı tasarım: [PROJE_PLANI.md](PROJE_PLANI.md)
+> 🚧 **Durum:** Faz 0 (altyapı) tamamlandı, sırada Faz 1 – Kimlik doğrulama var. Ayrıntılı tasarım: [PROJE_PLANI.md](PROJE_PLANI.md)
 
 ---
 
@@ -30,11 +30,11 @@
 
 | Katman | Teknolojiler |
 |---|---|
-| Backend | Java 21, Spring Boot 3, Spring Security (JWT), Spring Data JPA, Flyway |
+| Backend | Java 21, Spring Boot 4, Spring Security (JWT), Spring Data JPA, Flyway |
 | Mikroservis | Spring Cloud Gateway, Eureka, OpenFeign, Resilience4j |
 | Veri | MySQL 8, Redis |
 | Mesajlaşma | RabbitMQ |
-| Frontend | Angular, Bootstrap 5, SCSS, ApexCharts |
+| Frontend | Angular 22, Bootstrap 5, SCSS, ApexCharts |
 | Altyapı | Docker, Docker Compose |
 
 ## 🏗️ Mimari
@@ -69,23 +69,44 @@ Her servisin kendi veritabanı vardır. Anında yanıt gereken istekler **Feign 
 |---|---|---|
 | **USER** | Sistem | Kendi bütçesini yönetir, grup kurar veya gruba katılır |
 | **ADMIN** | Sistem | Kullanıcı ve kategori yönetimi, duyurular. Kullanıcıların finansal verilerini **göremez** |
-| **OWNER** | Grup | Grubu düzenler, üye çıkarır, tüm harcamaları düzenler, sahipliği devreder |
-| **MEMBER** | Grup | Harcama ekler, kendi harcamalarını düzenler, davet gönderir |
+| **OWNER** | Grup | Üye davet eder, üye çıkarır, grubu ve tüm harcamaları düzenler, sahipliği devreder |
+| **MEMBER** | Grup | Harcama ekler, kendi harcamalarını düzenler, bakiyeleri görür |
 
 Ayrıntılı yetki tablosu: [PROJE_PLANI.md § 13.3](PROJE_PLANI.md#133-grup-içi-roller-owner-ve-member)
 
 ## 🚀 Kurulum
 
-> Kod geliştirildikçe bu bölüm güncellenecek.
+**Gereksinimler:** Docker ve Docker Compose, Java 21, Node.js 22+. Maven kurmanız gerekmez: proje Maven Wrapper (`backend/mvnw`) ile gelir.
 
-**Gereksinimler:** Docker ve Docker Compose. Yerel geliştirme için ayrıca Java 21, Maven ve Node.js LTS.
+> Servislerin Docker imajları Faz 8'de eklenecek. Şimdilik `docker compose` yalnızca MySQL, Redis ve RabbitMQ'yu çalıştırır; Java servisleri ve Angular yerelde başlatılır.
 
 ```bash
 git clone https://github.com/omercnkc/cuzdanTakip.git
 cd cuzdanTakip
-cp .env.example .env          # DB şifresi, JWT secret vb. değerleri doldurun
-docker compose up -d --build
+cp .env.example .env              # DB şifresi, JWT secret vb. değerleri doldurun
+docker compose up -d              # MySQL, Redis, RabbitMQ (healthy olana kadar bekleyin)
+
+cd backend && ./mvnw clean install   # tüm modülleri derler (Windows: mvnw.cmd)
 ```
+
+Servisleri **repo kökünden** başlatın (`.env` dosyasını oradan okurlar). Önce Eureka, sonra diğerleri:
+
+```bash
+java -jar backend/discovery-server/target/discovery-server-0.0.1-SNAPSHOT.jar
+java -jar backend/api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar
+java -jar backend/auth-service/target/auth-service-0.0.1-SNAPSHOT.jar
+java -jar backend/budget-service/target/budget-service-0.0.1-SNAPSHOT.jar
+java -jar backend/group-service/target/group-service-0.0.1-SNAPSHOT.jar
+java -jar backend/notification-service/target/notification-service-0.0.1-SNAPSHOT.jar
+```
+
+Frontend (`/api` istekleri proxy ile gateway'e gider):
+
+```bash
+cd frontend && npm install && npm start
+```
+
+Hızlı kontrol: `curl localhost:8080/api/budget/ping` → `{"service":"budget-service","status":"UP",...}`. Servis yeni açıldıysa gateway'in onu görmesi ~10 sn sürebilir (bu sürede 503 döner).
 
 | Adres | Açıklama |
 |---|---|
@@ -93,6 +114,7 @@ docker compose up -d --build
 | http://localhost:8080 | API Gateway |
 | http://localhost:8761 | Eureka paneli |
 | http://localhost:15672 | RabbitMQ paneli |
+| http://localhost:8082/swagger-ui.html | Swagger (her servis kendi portunda: 8081–8084) |
 
 ## 📁 Proje Yapısı
 
@@ -114,8 +136,10 @@ cuzdanTakip/
 
 ## 🗺️ Yol Haritası
 
+Alt görevler ve her fazın “bitti” kriterleri: [GOREVLER.md](GOREVLER.md)
+
 - [x] Proje planlaması ve mimari tasarım
-- [ ] Faz 0 – Altyapı (gateway, discovery, common-lib, docker-compose)
+- [x] Faz 0 – Altyapı (gateway, discovery, common-lib, docker-compose)
 - [ ] Faz 1 – Kimlik doğrulama
 - [ ] Faz 2 – Gelir/gider ve kategoriler
 - [ ] Faz 3 – Abonelik, fatura, bütçe ve job'lar

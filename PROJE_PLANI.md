@@ -60,7 +60,7 @@
 
 | Katman | Teknoloji | Kullanım amacı |
 |---|---|---|
-| Dil / Çatı | **Java 21**, **Spring Boot 3.x** | Tüm backend servisleri |
+| Dil / Çatı | **Java 21**, **Spring Boot 4.x** | Tüm backend servisleri |
 | Mikroservis altyapısı | **Spring Cloud Gateway**, **Eureka (Discovery)**, **OpenFeign**, **Resilience4j** | Yönlendirme, servis keşfi, senkron REST çağrısı, devre kesici (circuit breaker) |
 | Güvenlik | **Spring Security**, **JWT (jjwt)**, BCrypt | Kimlik doğrulama ve yetkilendirme |
 | Veritabanı | **MySQL 8** (servis başına ayrı şema), **Spring Data JPA**, **Flyway** | Kalıcı veri, şema sürümleme (migration) |
@@ -149,6 +149,7 @@ flowchart LR
 | S5 | notification → auth | `GET /internal/users/active-ids` | – | aktif kullanıcı id listesi | Admin duyurusunu tüm kullanıcılara dağıtmak | Mesaj yeniden denenir (retry), olmazsa DLQ |
 | S6 | auth → budget | `GET /internal/stats` | – | `{totalTransactions, totalSubscriptions, monthlyVolume}` | Admin özet paneli | İlgili alanlar `null` |
 | S7 | auth → group | `GET /internal/stats` | – | `{totalGroups, activeGroups, totalGroupExpenses}` | Admin özet paneli | İlgili alanlar `null` |
+| S8 | auth → group | `GET /internal/groups/users/{userId}/balance-summary` | userId | `{totalOwed, totalReceivable, groupCount}` | Kullanıcı hesabını kapatmadan önce tüm grup bakiyelerinin 0 olduğunu doğrulamak | İşlem reddedilir (`503`). Bakiye doğrulanamadan hesap kapatılmaz |
 
 **Feign kuralları**
 - Servis adlarıyla çağrılır (`@FeignClient(name = "auth-service")`), Eureka üzerinden çözülür.
@@ -636,7 +637,9 @@ POST /api/transactions
 **Davetler**
 | Metot | Yol | Açıklama |
 |---|---|---|
-| POST | `/api/groups/{id}/invitations` | Üye (OWNER + MEMBER). `{email}` → Feign S1 → `group.member.invited` |
+| POST | `/api/groups/{id}/invitations` | Sadece OWNER. `{email}` → Feign S1 → `group.member.invited` |
+| GET | `/api/groups/{id}/invitations` | Sadece OWNER. Grubun bekleyen davetleri |
+| DELETE | `/api/groups/{id}/invitations/{invId}` | Sadece OWNER. Bekleyen daveti iptal et |
 | GET | `/api/invitations/me` | Bekleyen davetlerim |
 | POST | `/api/invitations/{id}/accept` | Kabul → üye olur → `group.member.joined` |
 | POST | `/api/invitations/{id}/reject` | Reddet |
@@ -884,7 +887,8 @@ Spring Cache (`@Cacheable`, `@CacheEvict`) + `RedisCacheManager` kullanılır; d
 | Harcama ekleme (ödeyen kişi grubun herhangi bir üyesi seçilebilir) | ✅ | ✅ |
 | **Kendi eklediği** harcamayı düzenleme / silme | ✅ | ✅ |
 | **Başkasının eklediği** harcamayı düzenleme / silme | ✅ | ❌ |
-| E-posta ile davet gönderme, davet kodunu paylaşma | ✅ | ✅ |
+| E-posta ile davet gönderme | ✅ | ❌ |
+| Davet kodunu görme / paylaşma | ✅ | ❌ |
 | Davet kodunu yenileme (eski kodu geçersiz kılma) | ✅ | ❌ |
 | Grup adını / açıklamasını düzenleme | ✅ | ❌ |
 | Üyeyi gruptan çıkarma (üyenin bakiyesi 0 olmalı) | ✅ | ❌ |
@@ -894,6 +898,8 @@ Spring Cache (`@Cacheable`, `@CacheEvict`) + `RedisCacheManager` kullanılır; d
 | “Ödedim” bildirimi (settlement) oluşturma | ✅ (borçluysa) | ✅ (borçluysa) |
 | Ödemeyi onaylama / reddetme | Sadece **alacaklı olduğu** ödemeler | Sadece **alacaklı olduğu** ödemeler |
 
+> **Neden davet sadece OWNER'da?** Gruba kimin gireceğine tek kişi karar verir; bilmediği biri gruba eklenip harcamaları görmez. Kısıtlamanın delinmemesi için davet kodu da sadece OWNER'a döner: `GET /api/groups/{id}` yanıtındaki `inviteCode` alanı MEMBER için `null` gelir. Bir MEMBER birini eklemek isterse OWNER'dan ister.
+>
 > **Neden OWNER başkalarının ödemesini onaylayamıyor?** Para alındığını sadece parayı alan kişi bilebilir. OWNER yönetimsel bir roldür, finansal bir hakem değildir.
 >
 > **OWNER hesabını kapatırsa** (`user.deactivated`): sahiplik, gruba en eski katılan aktif üyeye otomatik devredilir. Grupta başka aktif üye yoksa grup arşivlenir.
@@ -923,7 +929,7 @@ Spring Cache (`@Cacheable`, `@CacheEvict`) + `RedisCacheManager` kullanılır; d
 | 8 | **Raporlar** | Tarih aralığı filtresi; tüm grafiklerin büyük hali | Kategori dağılımı, 12 aylık trend, günlük harcama, ödeme yöntemi, bütçe vs gerçekleşen |
 | 9 | **Kategoriler** | Sistem kategorileri (salt okunur) + benim kategorilerim (ikon ve renk seçici ile CRUD) | – |
 | 10 | **Gruplar** | Grup kartları: ad, üye sayısı, benim bakiyem (yeşil alacak / kırmızı borç). “Grup oluştur”, “Kod ile katıl”. Bekleyen davetler üstte. | – |
-| 11 | **Grup Detay** | Sekmeler: **Harcamalar** (liste, filtre, harcama ekleme modalı – EQUAL/EXACT/PERCENTAGE pay editörü, canlı toplam kontrolü), **Bakiyeler** (“kim kime ne kadar” listesi, “Ödeme yap” butonu), **Ödemeler** (geçmiş + onay bekleyenler için Onayla/Reddet), **Üyeler** (davet et, davet kodunu kopyala, üye çıkar), **İstatistik** | Grup kategori dağılımı (donut), üye katkısı (ödediği vs payı – sütun) |
+| 11 | **Grup Detay** | Sekmeler: **Harcamalar** (liste, filtre, harcama ekleme modalı – EQUAL/EXACT/PERCENTAGE pay editörü, canlı toplam kontrolü), **Bakiyeler** (“kim kime ne kadar” listesi, “Ödeme yap” butonu), **Ödemeler** (geçmiş + onay bekleyenler için Onayla/Reddet), **Üyeler** (üye listesi; OWNER için ek olarak: davet et, davet kodunu kopyala, bekleyen davetler, üye çıkar), **İstatistik** | Grup kategori dağılımı (donut), üye katkısı (ödediği vs payı – sütun) |
 | 12 | **Bildirimler** | Liste, okunmuş/okunmamış filtresi, tür filtresi, tümünü okundu yap, tıklayınca ilgili sayfaya git | – |
 | 13 | **Profil & Ayarlar** | Profil bilgileri, şifre değiştir, bildirim tercihleri (aç/kapa), hesabı kapat | – |
 
@@ -962,6 +968,8 @@ Kayıt → Dashboard (boş durum: “İlk gelirini ekle”) → Gelir ekle (maa�
 ---
 
 ## 16. Geliştirme Yol Haritası
+
+> Her fazın alt görevleri ve “bitti” kriterleri: **[GOREVLER.md](GOREVLER.md)**
 
 | Faz | İçerik | Çıktı |
 |---|---|---|
