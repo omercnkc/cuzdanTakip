@@ -1,0 +1,29 @@
+<div class="brand">
+  <a routerLink="/dashboard" class="d-flex align-items-center gap-2 text-white text-decoration-none">
+    <span class="brand-logo"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
+    <span class="fw-semibold">Cüzdan Takip</span>
+  </a>
+  <button type="button" class="btn btn-link text-white d-lg-none p-0" aria-label="Menüyü kapat"
+          (click)="layout.closeSidebar()">
+    <i class="bi bi-x-lg fs-5" aria-hidden="true"></i>
+  </button>
+</div>
+
+<nav class="nav-scroll" aria-label="Ana menü">
+  @for (section of sections; track $index) {
+    @if (section.title) {
+      <div class="section-title">{{ section.title }}</div>
+    }
+    <ul class="list-unstyled mb-2">
+      @for (item of section.items; track item.path) {
+        <li>
+          <a class="nav-link" [routerLink]="item.path" routerLinkActive="active"
+             ariaCurrentWhenActive="page">
+            <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+            <span>{{ item.label }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</nav>

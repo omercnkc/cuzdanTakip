@@ -1,0 +1,57 @@
+@use "sass:color";
+@import "styles/variables";
+
+:host {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: $sidebar-width;
+  display: flex;
+  flex-direction: column;
+  background: $sidebar-bg;
+  color: $sidebar-color;
+  z-index: 1045;
+  transition: transform .25s ease;
+
+  // Mobil/tablet: ekran dışında bekler, .open ile kayarak gelir
+  @media (max-width: 991.98px) {
+    transform: translateX(-100%);
+    &.open { transform: translateX(0); box-shadow: 0 0 40px rgba(0, 0, 0, .35); }
+  }
+
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+}
+
+.brand {
+  height: $topbar-height;
+  padding: 0 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+
+.brand-logo {
+  width: 32px; height: 32px; border-radius: .5rem;
+  display: grid; place-items: center;
+  background: $primary; color: #fff;
+}
+
+.nav-scroll { flex: 1; overflow-y: auto; padding: 1rem .75rem; }
+
+.section-title {
+  padding: .75rem .75rem .25rem;
+  font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: color.adjust($sidebar-color, $lightness: -25%);
+}
+
+.nav-link {
+  display: flex; align-items: center; gap: .75rem;
+  padding: .55rem .75rem; border-radius: $border-radius;
+  color: $sidebar-color; font-size: .925rem;
+
+  i { font-size: 1.05rem; }
+
+  &:hover { color: #fff; background: $sidebar-active-bg; }
+  &:focus-visible { outline: 2px solid $primary; outline-offset: 1px; }
+  &.active { color: #fff; background: rgba($primary, .35); }
+}

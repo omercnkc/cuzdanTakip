@@ -1,0 +1,22 @@
+// 1) Kendi değişkenlerimiz  2) Bootstrap  3) Uygulama geneli yardımcılar
+// (Bootstrap Icons CSS dosyası angular.json "styles" listesinden yüklenir)
+@import "styles/variables";
+@import "bootstrap/scss/bootstrap";
+
+html, body { height: 100%; }
+
+// Gelir / gider renkleri
+.text-income  { color: $income !important; }
+.text-expense { color: $expense !important; }
+.bg-income-subtle  { background-color: rgba($income, .1) !important; }
+.bg-expense-subtle { background-color: rgba($expense, .1) !important; }
+
+// Kategori renkleri: .cat-food, .cat-transport ...
+@each $name, $color in $category-colors {
+  .cat-#{$name} { --cat-color: #{$color}; }
+}
+
+.card { box-shadow: $box-shadow-sm; }
+
+// Tutar sütunları hizalı görünsün
+.tabular-nums { font-variant-numeric: tabular-nums; }

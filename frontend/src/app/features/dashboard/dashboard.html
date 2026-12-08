@@ -1,0 +1,84 @@
+<div class="alert alert-primary d-flex align-items-center gap-2 py-2" role="note">
+  <i class="bi bi-info-circle" aria-hidden="true"></i>
+  <span class="small">Faz 0 altyapı ekranı. Gerçek dashboard Faz 4'te gelecek; aşağıdaki tutarlar örnektir.</span>
+</div>
+
+<!-- KPI kartları (örnek veri) -->
+<div class="row g-3 mb-3">
+  <div class="col-12 col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-body-secondary small mb-1">Bu ay gelir</div>
+      <div class="fs-4 fw-semibold text-income tabular-nums">{{ sample.income | money }}</div>
+    </div></div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-body-secondary small mb-1">Bu ay gider</div>
+      <div class="fs-4 fw-semibold text-expense tabular-nums">{{ sample.expense | money }}</div>
+    </div></div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-body-secondary small mb-1">Net</div>
+      <div class="fs-4 fw-semibold tabular-nums">{{ sample.net | money: 'TRY' : true }}</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Servis durumu: gateway → Eureka → servis -->
+  <div class="col-12 col-xl-5">
+    <div class="card h-100">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <h2 class="h6 mb-0">Servis durumu</h2>
+        <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="checking()" (click)="refreshStatus()">
+          <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Yenile
+        </button>
+      </div>
+      <ul class="list-group list-group-flush">
+        @for (service of services() ?? []; track service.name) {
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span class="font-monospace small">{{ service.name }}-service</span>
+            @if (service.up) {
+              <span class="badge text-bg-success"><i class="bi bi-check-lg" aria-hidden="true"></i> Ayakta</span>
+            } @else {
+              <span class="badge text-bg-danger"><i class="bi bi-x-lg" aria-hidden="true"></i> Ulaşılamıyor</span>
+            }
+          </li>
+        } @empty {
+          <li class="list-group-item text-body-secondary small">Kontrol ediliyor…</li>
+        }
+      </ul>
+      <div class="card-footer bg-transparent mt-auto d-flex flex-wrap align-items-center gap-2">
+        <button type="button" class="btn btn-sm btn-outline-danger" (click)="triggerError()">
+          <i class="bi bi-bug" aria-hidden="true"></i> Hata örneği (404)
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="askConfirm()">
+          <i class="bi bi-question-circle" aria-hidden="true"></i> Onay penceresi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ApexCharts kurulum kontrolü -->
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="card h-100">
+      <div class="card-header"><h2 class="h6 mb-0">Kategori dağılımı <small class="text-body-secondary">(örnek)</small></h2></div>
+      <div class="card-body">
+        <apx-chart [series]="chart.series!" [chart]="chart.chart!" [labels]="chart.labels!" [colors]="chart.colors!"
+                   [legend]="chart.legend!" [dataLabels]="chart.dataLabels!" [plotOptions]="chart.plotOptions!"
+                   [tooltip]="chart.tooltip!" />
+      </div>
+    </div>
+  </div>
+
+  <!-- EmptyState örneği -->
+  <div class="col-12 col-md-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-header"><h2 class="h6 mb-0">Son işlemler</h2></div>
+      <app-empty-state icon="bi-wallet2" title="Henüz işlem yok"
+                       description="İlk gelirini ekleyerek başla" actionText="Gelir ekle"
+                       (action)="onEmptyAction()" />
+    </div>
+  </div>
+</div>
