@@ -1,0 +1,32 @@
+# ---------- Gizli bilgiler ----------
+.env
+*.env.local
+
+# ---------- Java / Maven ----------
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+hs_err_pid*
+
+# ---------- Node / Angular ----------
+node_modules/
+dist/
+.angular/
+coverage/
+npm-debug.log*
+
+# ---------- IDE ----------
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.classpath
+.project
+.settings/
+.factorypath
+.sts4-cache/
+
+# ---------- İşletim sistemi ----------
+.DS_Store
+Thumbs.db
