@@ -1,0 +1,24 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: discovery-server
+
+eureka:
+  instance:
+    hostname: ${EUREKA_HOSTNAME:localhost}
+  client:
+    # Sunucu kendini kaydetmez ve başka bir Eureka'dan liste çekmez (tek düğüm)
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # Geliştirmede kapatılan servisler panelden hızlı düşsün
+    enable-self-preservation: false
+    eviction-interval-timer-in-ms: 10000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

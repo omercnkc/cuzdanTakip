@@ -1,0 +1,75 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  # Yerelde çalıştırırken repo kökündeki .env okunur (Docker'da değerler ortam değişkeni olarak gelir)
+  config:
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties],optional:file:../../.env[.properties]"
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # CORS yalnızca burada (plan §6.3). Refresh token cookie'si için allow-credentials açık.
+          globalcors:
+            cors-configurations:
+              "[/**]":
+                allowed-origins: ${FRONTEND_ORIGIN:http://localhost:4200}
+                allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+                allowed-headers: "*"
+                exposed-headers: [X-Correlation-Id]
+                allow-credentials: true
+                max-age: 3600
+          # Yönlendirme tablosu (plan §8.5). lb:// → Eureka + LoadBalancer ile çözülür.
+          # /api/{servis}/** desenleri teknik uçlar içindir (ör. /api/budget/ping).
+          routes:
+            - id: auth-service
+              uri: lb://auth-service
+              predicates:
+                - Path=/api/auth/**,/api/users/**,/api/admin/users/**,/api/admin/dashboard,/api/admin/announcements/**
+            - id: budget-service
+              uri: lb://budget-service
+              predicates:
+                - Path=/api/budget/**,/api/categories/**,/api/transactions/**,/api/subscriptions/**,/api/bills/**,/api/budgets/**,/api/dashboard/**,/api/reports/**,/api/admin/categories/**
+            - id: group-service
+              uri: lb://group-service
+              predicates:
+                - Path=/api/group/**,/api/groups/**,/api/invitations/**
+            - id: notification-service
+              uri: lb://notification-service
+              predicates:
+                - Path=/api/notification/**,/api/notifications/**
+          httpclient:
+            connect-timeout: 3000
+            response-timeout: 15s
+
+cuzdan:
+  security:
+    jwt-secret: ${JWT_SECRET}
+  gateway:
+    # Faz 1'de eklenecek: /api/auth/register, /api/auth/login, /api/auth/refresh
+    public-paths: []
+    admin-paths: [/api/admin/**]
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    # Yeni açılan servis en geç 10 sn içinde yönlendirilebilir olsun (varsayılan 30 sn)
+    registry-fetch-interval-seconds: 10
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{correlationId:-},%X{userId:-}]"
