@@ -6,7 +6,11 @@ import org.springframework.http.HttpStatus;
 /** auth-service'e özel hata kodları (plan §9.3). Ortak kodlar common-lib'deki CommonErrorCode'dadır. */
 public enum AuthErrorCode implements ErrorCode {
 
-    USER_EMAIL_EXISTS(HttpStatus.CONFLICT, "Bu e-posta adresiyle kayıtlı bir hesap zaten var");
+    USER_EMAIL_EXISTS(HttpStatus.CONFLICT, "Bu e-posta adresiyle kayıtlı bir hesap zaten var"),
+    /** E-posta yok ve şifre yanlış durumları bilerek aynı kodu döner (kayıtlı e-postalar sızmasın). */
+    AUTH_INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "E-posta veya şifre hatalı"),
+    USER_BANNED(HttpStatus.FORBIDDEN, "Hesabınız engellenmiştir"),
+    USER_DEACTIVATED(HttpStatus.FORBIDDEN, "Bu hesap kapatılmıştır");
 
     private final HttpStatus httpStatus;
     private final String defaultMessage;

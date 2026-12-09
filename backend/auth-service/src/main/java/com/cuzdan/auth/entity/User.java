@@ -70,6 +70,10 @@ public class User extends BaseEntity {
         this.lastName = lastName.trim();
     }
 
+    public void recordLogin(Instant at) {
+        this.lastLoginAt = at;
+    }
+
     /** E-posta her zaman normalleştirilmiş (kırpılmış, küçük harf) saklanır. */
     public void setEmail(String email) {
         this.email = normalizeEmail(email);

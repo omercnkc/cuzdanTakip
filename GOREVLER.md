@@ -49,7 +49,7 @@
 - [x] **1.1 Şema:** Flyway `V1` ile `users` ve `announcements` tabloları. İlk admin, açılışta `.env`'deki bilgilerle oluşturulur (`ApplicationRunner`; şifre BCrypt ile hash'lenir, admin zaten varsa atlanır)
 - [x] **1.2 Katmanlar:** `User` entity, repository, DTO'lar, MapStruct mapper
 - [x] **1.3 Kayıt:** doğrulama (e-posta formatı; şifre en az 8 karakter, harf + rakam), e-posta tekilliği (`USER_EMAIL_EXISTS`), BCrypt, `UserRegisteredEvent`
-- [ ] **1.4 Giriş:** access token üretimi (15 dk), refresh token (Redis, 7 gün, HttpOnly cookie), engelli (`BANNED`) ve pasif hesap kontrolü, `last_login_at` güncelleme
+- [x] **1.4 Giriş:** access token üretimi (15 dk), refresh token (Redis, 7 gün, HttpOnly cookie), engelli (`BANNED`) ve pasif hesap kontrolü, `last_login_at` güncelleme
 - [ ] **1.5 Brute force:** 15 dk içinde 5 hatalı giriş → `AUTH_ACCOUNT_LOCKED`
 - [ ] **1.6 Refresh ve logout:** refresh token rotasyonu; logout'ta refresh token silinir, access token'ın `jti`'si kara listeye eklenir
 - [ ] **1.7 Profil:** `GET/PUT /api/users/me` (`UserUpdatedEvent`), şifre değiştirme. *Hesap kapatma Faz 5'te eklenir (grup bakiyesi kontrolü gerekiyor).*

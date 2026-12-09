@@ -1,15 +1,22 @@
 package com.cuzdan.auth.service;
 
+import com.cuzdan.auth.dto.request.LoginRequest;
 import com.cuzdan.auth.dto.request.RegisterRequest;
+import com.cuzdan.auth.dto.response.LoginResponse;
 import com.cuzdan.auth.dto.response.UserResponse;
 import com.cuzdan.auth.entity.Role;
 import com.cuzdan.auth.entity.User;
+import com.cuzdan.auth.entity.UserStatus;
 import com.cuzdan.auth.event.UserRegisteredEvent;
 import com.cuzdan.auth.exception.AuthErrorCode;
 import com.cuzdan.auth.mapper.UserMapper;
 import com.cuzdan.auth.repository.UserRepository;
+import com.cuzdan.auth.token.JwtTokenProvider;
+import com.cuzdan.auth.token.RefreshTokenService;
 import com.cuzdan.common.exception.ConflictException;
-import lombok.RequiredArgsConstructor;
+import com.cuzdan.common.exception.ForbiddenException;
+import com.cuzdan.common.exception.UnauthorizedException;
+import java.time.Clock;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -19,13 +26,35 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final JwtTokenProvider jwtTokenProvider;
+    private final RefreshTokenService refreshTokenService;
+    private final Clock clock;
+
+    /**
+     * Kullanıcı bulunamadığında da bir BCrypt karşılaştırması yapılsın diye kullanılan sahte hash.
+     * Yoksa "e-posta yok" yanıtı ~1 ms, "şifre yanlış" ~80 ms sürer ve süre farkından kayıtlı
+     * e-postalar anlaşılabilir (timing attack).
+     */
+    private final String dummyPasswordHash;
+
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, UserMapper userMapper,
+                       ApplicationEventPublisher eventPublisher, JwtTokenProvider jwtTokenProvider,
+                       RefreshTokenService refreshTokenService, Clock clock) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.userMapper = userMapper;
+        this.eventPublisher = eventPublisher;
+        this.jwtTokenProvider = jwtTokenProvider;
+        this.refreshTokenService = refreshTokenService;
+        this.clock = clock;
+        this.dummyPasswordHash = passwordEncoder.encode("timing-attack-dummy-password");
+    }
 
     /**
      * Yeni kullanıcı kaydı (Faz 1.3). Rol her zaman USER'dır; istekten rol alınmaz.
@@ -52,5 +81,38 @@ public class AuthService {
                 user.getId(), user.getEmail(), user.getFirstName(), user.getLastName()));
         log.info("Yeni kullanıcı kaydoldu: userId={}", user.getId());
         return userMapper.toResponse(user);
+    }
+
+    /**
+     * Giriş (Faz 1.4). Sıra bilinçli: önce şifre, sonra hesap durumu. Böylece şifreyi bilmeyen biri
+     * bir hesabın engelli olup olmadığını öğrenemez.
+     */
+    @Transactional
+    public LoginResult login(LoginRequest request) {
+        String email = User.normalizeEmail(request.email());
+        User user = userRepository.findByEmail(email).orElse(null);
+
+        String hashToCheck = user != null ? user.getPasswordHash() : dummyPasswordHash;
+        boolean passwordMatches = passwordEncoder.matches(request.password(), hashToCheck);
+        if (user == null || !passwordMatches) {
+            log.info("Başarısız giriş denemesi"); // e-posta loglanmaz (kişisel veri)
+            throw new UnauthorizedException(AuthErrorCode.AUTH_INVALID_CREDENTIALS);
+        }
+
+        if (user.getStatus() == UserStatus.BANNED) {
+            throw new ForbiddenException(AuthErrorCode.USER_BANNED);
+        }
+        if (user.getStatus() == UserStatus.PASSIVE) {
+            throw new ForbiddenException(AuthErrorCode.USER_DEACTIVATED);
+        }
+
+        user.recordLogin(clock.instant()); // dirty checking: commit'te UPDATE users SET last_login_at
+        JwtTokenProvider.AccessToken accessToken = jwtTokenProvider.generate(user);
+        String refreshToken = refreshTokenService.create(user.getId());
+
+        log.info("Giriş yapıldı: userId={}", user.getId());
+        LoginResponse response = new LoginResponse(
+                accessToken.value(), jwtTokenProvider.ttlSeconds(), userMapper.toResponse(user));
+        return new LoginResult(response, refreshToken);
     }
 }
