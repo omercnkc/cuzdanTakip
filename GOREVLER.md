@@ -2,7 +2,7 @@
 
 > [PROJE_PLANI.md](PROJE_PLANI.md) Bölüm 16'daki fazların alt görevlere bölünmüş hali. Görevler sırayla yapılır; aynı faz içinde bağımsız olanlar paralel ilerleyebilir. Tamamlanan görev `[x]` ile işaretlenir.
 >
-> **Çalışma düzeni:** Her faz için `feature/faz-N-kisa-ad` dalı açılır, faz bitince `main`'e birleştirilir. Bir faz, altındaki **“Bitti sayılır”** maddelerinin hepsi elle denenip doğrulanınca kapanır.
+> **Çalışma düzeni:** Ayrı dal açılmaz; işler anlamlı commit'ler halinde doğrudan `main`'e gönderilir. Bir faz, altındaki **“Bitti sayılır”** maddelerinin hepsi elle denenip doğrulanınca kapanır.
 >
 > **Olaylar hakkında not:** RabbitMQ Faz 6'da kurulur. Faz 1–5'te servisler olayları Spring `ApplicationEvent` olarak yayınlar (`UserRegisteredEvent` gibi). Faz 6'da bu olaylar bir adaptör ile RabbitMQ'ya bağlanır. Böylece önceki fazlardaki iş kodu değişmez.
 
@@ -46,7 +46,7 @@
 **Hedef:** Kayıt, giriş, oturum yönetimi ve profil.
 
 ### auth-service
-- [ ] **1.1 Şema:** Flyway `V1` ile `users` ve `announcements` tabloları. İlk admin, açılışta `.env`'deki bilgilerle oluşturulur (`ApplicationRunner`; şifre BCrypt ile hash'lenir, admin zaten varsa atlanır)
+- [x] **1.1 Şema:** Flyway `V1` ile `users` ve `announcements` tabloları. İlk admin, açılışta `.env`'deki bilgilerle oluşturulur (`ApplicationRunner`; şifre BCrypt ile hash'lenir, admin zaten varsa atlanır)
 - [ ] **1.2 Katmanlar:** `User` entity, repository, DTO'lar, MapStruct mapper
 - [ ] **1.3 Kayıt:** doğrulama (e-posta formatı; şifre en az 8 karakter, harf + rakam), e-posta tekilliği (`USER_EMAIL_EXISTS`), BCrypt, `UserRegisteredEvent`
 - [ ] **1.4 Giriş:** access token üretimi (15 dk), refresh token (Redis, 7 gün, HttpOnly cookie), engelli (`BANNED`) ve pasif hesap kontrolü, `last_login_at` güncelleme

@@ -1,0 +1,79 @@
+package com.cuzdan.auth.entity;
+
+import com.cuzdan.common.entity.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.Locale;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA için; uygulama kodu fabrika metodunu kullanır
+@Entity
+@Table(name = "users")
+public class User extends BaseEntity {
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @Column(name = "password_hash", nullable = false, length = 100)
+    private String passwordHash;
+
+    @Column(name = "first_name", nullable = false, length = 50)
+    private String firstName;
+
+    @Column(name = "last_name", nullable = false, length = 50)
+    private String lastName;
+
+    // VARCHAR olarak eşlenir (Hibernate MySQL'de varsayılan olarak ENUM tipi bekler; şema VARCHAR + CHECK)
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 20)
+    private Role role;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 20)
+    private UserStatus status;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "default_currency", nullable = false, length = 3)
+    private String defaultCurrency;
+
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
+
+    public static User create(String email, String passwordHash, String firstName, String lastName, Role role) {
+        User user = new User();
+        user.setEmail(email);
+        user.passwordHash = passwordHash;
+        user.firstName = firstName.trim();
+        user.lastName = lastName.trim();
+        user.role = role;
+        user.status = UserStatus.ACTIVE;
+        user.defaultCurrency = "TRY";
+        return user;
+    }
+
+    /** E-posta her zaman normalleştirilmiş (kırpılmış, küçük harf) saklanır. */
+    public void setEmail(String email) {
+        this.email = normalizeEmail(email);
+    }
+
+    /**
+     * Locale.ROOT bilinçli seçildi: Türkçe locale'de "I".toLowerCase() → "ı" olur ve
+     * "ILKER@x.com" yanlışlıkla "ılker@x.com" olarak saklanırdı.
+     */
+    public static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+    }
+}
