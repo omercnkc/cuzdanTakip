@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard, authGuard } from './core/auth/auth.guards';
 import { MainLayout } from './core/layout/main-layout/main-layout';
 import { NAV_SECTIONS } from './core/layout/nav-items';
 
@@ -18,7 +19,9 @@ export const routes: Routes = [
   {
     path: '',
     component: MainLayout,
-    // Faz 1.13: canActivate: [authGuard]
+    // canActivateChild: layout içindeki sayfalar arası geçişte de kontrol (ör. çıkıştan sonra geri tuşu)
+    canActivate: [authGuard],
+    canActivateChild: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
@@ -27,6 +30,14 @@ export const routes: Routes = [
         loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
       },
       ...placeholderRoutes,
+      {
+        // Yönetim paneli Faz 7'de gelir; rota şimdiden adminGuard ile korunur
+        path: 'admin',
+        title: 'Yönetim',
+        canActivate: [adminGuard],
+        data: { phase: 7 },
+        loadComponent: comingSoon,
+      },
     ],
   },
   {

@@ -6,7 +6,7 @@ import { LayoutService } from '../layout.service';
 import { Sidebar } from '../sidebar/sidebar';
 import { Topbar } from '../topbar/topbar';
 
-/** Giriş yapılmış sayfaların ortak düzeni. Faz 1'de bu rotaya authGuard eklenecek. */
+/** Giriş yapılmış sayfaların ortak düzeni; rota authGuard ile korunur (app.routes.ts). */
 @Component({
   selector: 'app-main-layout',
   imports: [RouterOutlet, Sidebar, Topbar],
