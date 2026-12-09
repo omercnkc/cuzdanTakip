@@ -6,6 +6,8 @@ import com.cuzdan.common.security.InternalApiKeyFilter;
 import com.cuzdan.common.security.JwtAuthenticationFilter;
 import com.cuzdan.common.security.JwtValidator;
 import com.cuzdan.common.security.SecurityErrorWriter;
+import com.cuzdan.common.security.TokenRevocationChecker;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -63,13 +65,16 @@ public class CommonSecurityAutoConfiguration {
     @ConditionalOnMissingBean(SecurityFilterChain.class)
     public SecurityFilterChain commonSecurityFilterChain(HttpSecurity http, CommonSecurityProperties properties,
                                                          JwtValidator jwtValidator,
-                                                         SecurityErrorWriter errorWriter) throws Exception {
+                                                         SecurityErrorWriter errorWriter,
+                                                         ObjectProvider<TokenRevocationChecker> revocationChecker)
+            throws Exception {
         Assert.hasText(properties.getInternalApiKey(), "cuzdan.security.internal-api-key (INTERNAL_API_KEY) tanımlı olmalı");
         String[] publicPaths = properties.allPublicPaths().toArray(String[]::new);
 
         // Filtreler bean DEĞİL: bean olsalardı Boot onları servlet filtresi olarak bir kez daha kaydederdi.
         var internalFilter = new InternalApiKeyFilter(properties.getInternalApiKey(), errorWriter);
-        var jwtFilter = new JwtAuthenticationFilter(jwtValidator, errorWriter, properties.allPublicPaths());
+        var jwtFilter = new JwtAuthenticationFilter(jwtValidator, errorWriter, properties.allPublicPaths(),
+                revocationChecker.getIfAvailable());
 
         return http
                 .csrf(AbstractHttpConfigurer::disable)          // cookie oturumu yok, token tabanlı

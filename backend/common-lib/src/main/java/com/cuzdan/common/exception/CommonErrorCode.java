@@ -11,6 +11,8 @@ public enum CommonErrorCode implements ErrorCode {
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "Bu işlem için giriş yapmalısınız"),
     AUTH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Oturum bilgisi geçersiz"),
     AUTH_TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "Oturumun süresi doldu"),
+    /** Token imzası ve süresi geçerli ama logout / şifre değişimiyle iptal edilmiş (kara liste). */
+    AUTH_TOKEN_REVOKED(HttpStatus.UNAUTHORIZED, "Oturum sonlandırılmış, lütfen tekrar giriş yapın"),
     INTERNAL_API_KEY_INVALID(HttpStatus.UNAUTHORIZED, "Servis anahtarı geçersiz"),
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "Bu işlem için yetkiniz yok"),
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "{0} bulunamadı"),

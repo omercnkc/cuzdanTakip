@@ -27,7 +27,7 @@ class JwtAuthenticationFilterTest {
 
     private final SecurityErrorWriter errorWriter = mock(SecurityErrorWriter.class);
     private final JwtAuthenticationFilter filter = new JwtAuthenticationFilter(
-            new JwtValidator(SECRET), errorWriter, List.of("/api/auth/refresh", "/api/*/ping/**"));
+            new JwtValidator(SECRET), errorWriter, List.of("/api/auth/refresh", "/api/*/ping/**"), null);
 
     @AfterEach
     void clear() {
@@ -82,6 +82,31 @@ class JwtAuthenticationFilterTest {
         assertThat(chain.getRequest()).isNotNull();
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
         verify(errorWriter, never()).write(any(), any(), any());
+    }
+
+    @Test
+    void revokedToken_onProtectedPath_isRejected() throws Exception {
+        JwtAuthenticationFilter withChecker = new JwtAuthenticationFilter(new JwtValidator(SECRET), errorWriter,
+                List.of("/api/auth/refresh"), "jti-1"::equals);
+        MockFilterChain chain = new MockFilterChain();
+
+        withChecker.doFilter(request("/api/users/me", token(Instant.now().plusSeconds(60))),
+                new MockHttpServletResponse(), chain);
+
+        assertThat(chain.getRequest()).isNull();
+        verify(errorWriter).write(any(), any(), eq(CommonErrorCode.AUTH_TOKEN_REVOKED));
+    }
+
+    @Test
+    void notRevokedToken_passesChecker() throws Exception {
+        JwtAuthenticationFilter withChecker = new JwtAuthenticationFilter(new JwtValidator(SECRET), errorWriter,
+                List.of(), jti -> false);
+        MockFilterChain chain = new MockFilterChain();
+
+        withChecker.doFilter(request("/api/users/me", token(Instant.now().plusSeconds(60))),
+                new MockHttpServletResponse(), chain);
+
+        assertThat(chain.getRequest()).isNotNull();
     }
 
     @Test

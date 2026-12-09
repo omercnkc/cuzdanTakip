@@ -54,7 +54,7 @@
 - [x] **1.6 Refresh ve logout:** refresh token rotasyonu; logout'ta refresh token silinir, access token'ın `jti`'si kara listeye eklenir
 - [x] **1.7 Profil:** `GET/PUT /api/users/me` (`UserUpdatedEvent`), şifre değiştirme. *Hesap kapatma Faz 5'te eklenir (grup bakiyesi kontrolü gerekiyor).*
 - [x] **1.8 Internal uç noktalar:** `/internal/users/{id}`, `/batch`, `/by-email`, `/{id}/contact`, `/active-ids`
-- [ ] **1.9 Testler:** kayıt/giriş servis testleri; güvenlik testleri (token yok → 401, süresi dolmuş token → 401, kara listedeki token → 401)
+- [x] **1.9 Testler:** kayıt/giriş servis testleri; güvenlik testleri (token yok → 401, süresi dolmuş token → 401, kara listedeki token → 401)
 
 ### api-gateway
 - [ ] **1.10 Gateway güvenliği:** Redis kara liste kontrolü, Redis rate limiter (kullanıcı başına ve login için IP başına), herkese açık route'lar

@@ -1,5 +1,6 @@
 package com.cuzdan.common.security;
 
+import com.cuzdan.common.exception.CommonErrorCode;
 import com.cuzdan.common.exception.UnauthorizedException;
 import com.cuzdan.common.web.CorrelationIds;
 import jakarta.servlet.FilterChain;
@@ -30,18 +31,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtValidator jwtValidator;
     private final SecurityErrorWriter errorWriter;
     private final List<String> publicPaths;
+    /** Opsiyonel: null ise iptal (kara liste) kontrolü yapılmaz. */
+    private final TokenRevocationChecker revocationChecker;
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
 
     public JwtAuthenticationFilter(JwtValidator jwtValidator, SecurityErrorWriter errorWriter) {
-        this(jwtValidator, errorWriter, List.of());
+        this(jwtValidator, errorWriter, List.of(), null);
     }
 
-    /** @param publicPaths Ant desenleri (CommonSecurityProperties.allPublicPaths) */
+    /**
+     * @param publicPaths       Ant desenleri (CommonSecurityProperties.allPublicPaths)
+     * @param revocationChecker servis TokenRevocationChecker bean'i tanımladıysa o, yoksa null
+     */
     public JwtAuthenticationFilter(JwtValidator jwtValidator, SecurityErrorWriter errorWriter,
-                                   List<String> publicPaths) {
+                                   List<String> publicPaths, TokenRevocationChecker revocationChecker) {
         this.jwtValidator = jwtValidator;
         this.errorWriter = errorWriter;
         this.publicPaths = List.copyOf(publicPaths);
+        this.revocationChecker = revocationChecker;
     }
 
     @Override
@@ -55,6 +62,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         JwtClaims claims;
         try {
             claims = jwtValidator.validate(header.substring(BEARER.length()).trim());
+            if (revocationChecker != null && claims.jti() != null && revocationChecker.isRevoked(claims.jti())) {
+                throw new UnauthorizedException(CommonErrorCode.AUTH_TOKEN_REVOKED);
+            }
         } catch (UnauthorizedException ex) {
             SecurityContextHolder.clearContext();
             if (isPublicPath(request)) {
