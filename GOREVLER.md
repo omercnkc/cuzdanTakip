@@ -60,7 +60,7 @@
 - [x] **1.10 Gateway güvenliği:** Redis kara liste kontrolü, Redis rate limiter (kullanıcı başına ve login için IP başına), herkese açık route'lar
 
 ### Frontend
-- [ ] **1.11 AuthService:** access token bellekte (signal), kullanıcı bilgisi, uygulama açılırken sessiz refresh (`provideAppInitializer`)
+- [x] **1.11 AuthService:** access token bellekte (signal), kullanıcı bilgisi, uygulama açılırken sessiz refresh (`provideAppInitializer`)
 - [ ] **1.12 AuthInterceptor:** `Bearer` başlığı; 401 gelince tek bir refresh isteği atılır, bekleyen istekler sıraya alınıp yeni token'la tekrar gönderilir; refresh başarısızsa login'e yönlendirir
 - [ ] **1.13 Guard'lar:** `authGuard`, `guestGuard`, `adminGuard`
 - [ ] **1.14 Ekranlar:** Giriş, Kayıt (sunucudan gelen doğrulama hatalarını form alanlarına basar), Profil (bilgiler + şifre değiştir), üst bardaki çıkış butonu
