@@ -36,6 +36,7 @@ cuzdan:
     public-paths:
       - /api/auth/register
       - /api/auth/login
+      - /api/auth/refresh      # refresh token cookie ile doğrulanır
   # Token süreleri ve refresh cookie (plan §6.1)
   auth:
     access-token-ttl: 15m

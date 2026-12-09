@@ -1,6 +1,7 @@
 package com.cuzdan.auth.token;
 
 import com.cuzdan.auth.config.AuthTokenProperties;
+import java.time.Duration;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
@@ -11,21 +12,33 @@ import org.springframework.stereotype.Component;
 @Component
 public class RefreshTokenCookies {
 
-    private final AuthTokenProperties.RefreshCookie settings;
     private final AuthTokenProperties properties;
 
     public RefreshTokenCookies(AuthTokenProperties properties) {
         this.properties = properties;
-        this.settings = properties.refreshCookie();
+    }
+
+    public String name() {
+        return properties.refreshCookie().name();
     }
 
     public ResponseCookie create(String refreshToken) {
-        return ResponseCookie.from(settings.name(), refreshToken)
+        return build(refreshToken, properties.refreshTokenTtl());
+    }
+
+    /** Logout: aynı ad ve path ile Max-Age=0 gönderilir; tarayıcı cookie'yi siler. */
+    public ResponseCookie clear() {
+        return build("", Duration.ZERO);
+    }
+
+    private ResponseCookie build(String value, Duration maxAge) {
+        AuthTokenProperties.RefreshCookie settings = properties.refreshCookie();
+        return ResponseCookie.from(settings.name(), value)
                 .httpOnly(true)
                 .secure(settings.secure())
                 .sameSite("Strict")
                 .path(settings.path())
-                .maxAge(properties.refreshTokenTtl())
+                .maxAge(maxAge)
                 .build();
     }
 }

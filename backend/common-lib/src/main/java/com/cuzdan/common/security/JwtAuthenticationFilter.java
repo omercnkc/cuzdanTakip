@@ -13,12 +13,15 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.util.AntPathMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Authorization: Bearer token'ını doğrular ve kullanıcıyı SecurityContext'e koyar.
  * Token yoksa dokunmaz (açık yollar çalışsın; korumalı yollar için 401'i Security'nin entry point'i döner).
- * Token VAR ama geçersizse isteği hemen 401 ile keser.
+ * Token VAR ama geçersizse isteği hemen 401 ile keser; açık yollarda ise isteği anonim olarak geçirir.
+ * Neden: frontend her isteğe Bearer ekler. Access token'ın süresi dolduğunda yapılan /api/auth/refresh
+ * isteği de süresi dolmuş token'ı taşır; burada 401 dönülürse token hiçbir zaman yenilenemez.
  */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -26,10 +29,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtValidator jwtValidator;
     private final SecurityErrorWriter errorWriter;
+    private final List<String> publicPaths;
+    private final AntPathMatcher pathMatcher = new AntPathMatcher();
 
     public JwtAuthenticationFilter(JwtValidator jwtValidator, SecurityErrorWriter errorWriter) {
+        this(jwtValidator, errorWriter, List.of());
+    }
+
+    /** @param publicPaths Ant desenleri (CommonSecurityProperties.allPublicPaths) */
+    public JwtAuthenticationFilter(JwtValidator jwtValidator, SecurityErrorWriter errorWriter,
+                                   List<String> publicPaths) {
         this.jwtValidator = jwtValidator;
         this.errorWriter = errorWriter;
+        this.publicPaths = List.copyOf(publicPaths);
     }
 
     @Override
@@ -45,7 +57,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             claims = jwtValidator.validate(header.substring(BEARER.length()).trim());
         } catch (UnauthorizedException ex) {
             SecurityContextHolder.clearContext();
-            errorWriter.write(request, response, ex.getErrorCode());
+            if (isPublicPath(request)) {
+                chain.doFilter(request, response); // açık yol: token'sız gelmiş gibi devam
+            } else {
+                errorWriter.write(request, response, ex.getErrorCode());
+            }
             return;
         }
 
@@ -59,5 +75,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         } finally {
             MDC.remove(CorrelationIds.MDC_USER_ID);
         }
+    }
+
+    private boolean isPublicPath(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return publicPaths.stream().anyMatch(pattern -> pathMatcher.match(pattern, path));
     }
 }

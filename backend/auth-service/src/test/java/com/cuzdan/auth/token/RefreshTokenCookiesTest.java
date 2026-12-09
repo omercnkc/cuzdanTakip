@@ -22,4 +22,14 @@ class RefreshTokenCookiesTest {
                 .contains("HttpOnly")
                 .contains("SameSite=Strict");
     }
+
+    @Test
+    void clearCookie_hasSameNameAndPathWithZeroMaxAge() {
+        var properties = new AuthTokenProperties(null, Duration.ofDays(7), null);
+
+        String header = new RefreshTokenCookies(properties).clear().toString();
+
+        // Tarayıcı ancak ad + path aynıysa eski cookie'yi siler
+        assertThat(header).startsWith("refreshToken=;").contains("Path=/api/auth").contains("Max-Age=0");
+    }
 }

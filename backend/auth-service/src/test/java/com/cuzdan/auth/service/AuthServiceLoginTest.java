@@ -18,6 +18,7 @@ import com.cuzdan.auth.mapper.UserMapperImpl;
 import com.cuzdan.auth.repository.UserRepository;
 import com.cuzdan.auth.token.JwtTokenProvider;
 import com.cuzdan.auth.token.RefreshTokenService;
+import com.cuzdan.auth.token.TokenBlacklistService;
 import com.cuzdan.common.exception.BaseException;
 import com.cuzdan.common.exception.ErrorCode;
 import java.time.Clock;
@@ -42,7 +43,7 @@ class AuthServiceLoginTest {
     private final LoginAttemptService loginAttempts = mock(LoginAttemptService.class);
     private final AuthService service = new AuthService(repository, encoder, new UserMapperImpl(),
             mock(ApplicationEventPublisher.class), tokenProvider, refreshTokenService, loginAttempts,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            mock(TokenBlacklistService.class), Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final User user = existingUser(UserStatus.ACTIVE);
 

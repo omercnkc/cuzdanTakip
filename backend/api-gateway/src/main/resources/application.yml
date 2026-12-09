@@ -48,10 +48,11 @@ cuzdan:
   security:
     jwt-secret: ${JWT_SECRET}
   gateway:
-    # Token istemeyen uç noktalar (refresh Faz 1.6'da eklenir)
+    # Token istemeyen uç noktalar (logout bilerek yok: access token ister)
     public-paths:
       - /api/auth/register
       - /api/auth/login
+      - /api/auth/refresh
     admin-paths: [/api/admin/**]
 
 eureka:

@@ -19,6 +19,7 @@ import com.cuzdan.auth.repository.UserRepository;
 import com.cuzdan.common.exception.BaseException;
 import com.cuzdan.auth.token.JwtTokenProvider;
 import com.cuzdan.auth.token.RefreshTokenService;
+import com.cuzdan.auth.token.TokenBlacklistService;
 import com.cuzdan.common.exception.ConflictException;
 import java.time.Clock;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ class AuthServiceRegisterTest {
     private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
     private final AuthService service = new AuthService(repository, encoder, new UserMapperImpl(), publisher,
             mock(JwtTokenProvider.class), mock(RefreshTokenService.class), mock(LoginAttemptService.class),
-            Clock.systemUTC());
+            mock(TokenBlacklistService.class), Clock.systemUTC());
 
     private final RegisterRequest request =
             new RegisterRequest(" Ayşe ", "Yılmaz", "  Ayse@Example.COM ", "parola99");

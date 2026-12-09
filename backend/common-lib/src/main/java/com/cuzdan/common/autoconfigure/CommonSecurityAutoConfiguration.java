@@ -69,7 +69,7 @@ public class CommonSecurityAutoConfiguration {
 
         // Filtreler bean DEĞİL: bean olsalardı Boot onları servlet filtresi olarak bir kez daha kaydederdi.
         var internalFilter = new InternalApiKeyFilter(properties.getInternalApiKey(), errorWriter);
-        var jwtFilter = new JwtAuthenticationFilter(jwtValidator, errorWriter);
+        var jwtFilter = new JwtAuthenticationFilter(jwtValidator, errorWriter, properties.allPublicPaths());
 
         return http
                 .csrf(AbstractHttpConfigurer::disable)          // cookie oturumu yok, token tabanlı

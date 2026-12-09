@@ -2,6 +2,7 @@ package com.cuzdan.auth.token;
 
 import com.cuzdan.auth.config.AuthTokenProperties;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -39,7 +40,49 @@ public class RefreshTokenService {
         return token;
     }
 
+    /**
+     * Token'ı tek kullanımlık olarak tüketir (rotasyon, Faz 1.6) ve sahibinin id'sini döner.
+     * GETDEL atomiktir: aynı token'la eşzamanlı iki istekten yalnızca biri id'yi alır.
+     * Süresi dolmuş, daha önce kullanılmış veya biçimi bozuk token için boş döner.
+     */
+    public Optional<Long> consume(String token) {
+        if (!isWellFormed(token)) {
+            return Optional.empty();
+        }
+        String userId = redis.opsForValue().getAndDelete(TOKEN_KEY_PREFIX + token);
+        if (userId == null) {
+            return Optional.empty();
+        }
+        redis.opsForSet().remove(USER_KEY_PREFIX + userId, token);
+        return Optional.of(Long.valueOf(userId));
+    }
+
+    /** Logout: token yalnızca verilen kullanıcıya aitse silinir. */
+    public void revoke(String token, Long userId) {
+        if (!isWellFormed(token)) {
+            return;
+        }
+        String key = TOKEN_KEY_PREFIX + token;
+        if (String.valueOf(userId).equals(redis.opsForValue().get(key))) {
+            redis.delete(key);
+            redis.opsForSet().remove(USER_KEY_PREFIX + userId, token);
+        }
+    }
+
     public Duration ttl() {
         return ttl;
+    }
+
+    /** Cookie'den gelen değer kullanıcı kontrolündedir; UUID değilse Redis'e hiç sorulmaz. */
+    private static boolean isWellFormed(String token) {
+        if (token == null || token.length() != 36) {
+            return false;
+        }
+        try {
+            UUID.fromString(token);
+            return true;
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
     }
 }
