@@ -28,6 +28,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- Kara liste kontrolü ve rate limiter (Faz 1.10). Gateway reaktif olduğu için reaktif istemci -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis-reactive</artifactId>
+        </dependency>
         <!-- Yalnızca ErrorResponse, hata kodları ve JwtValidator kullanılır (servlet kısmı koşullu, yüklenmez) -->
         <dependency>
             <groupId>com.cuzdan</groupId>
@@ -37,6 +42,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Reaktif filtre testleri (StepVerifier); sürüm Boot BOM'undan -->
+        <dependency>
+            <groupId>io.projectreactor</groupId>
+            <artifactId>reactor-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

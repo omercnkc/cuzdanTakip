@@ -7,6 +7,11 @@ spring:
   # Yerelde çalıştırırken repo kökündeki .env okunur (Docker'da değerler ortam değişkeni olarak gelir)
   config:
     import: "optional:file:.env[.properties],optional:file:../.env[.properties],optional:file:../../.env[.properties]"
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
   cloud:
     gateway:
       server:
@@ -54,6 +59,20 @@ cuzdan:
       - /api/auth/login
       - /api/auth/refresh
     admin-paths: [/api/admin/**]
+    # Redis token bucket (plan §6.3). Kova saniyede replenish-rate jeton dolar, en fazla
+    # burst-capacity jeton tutar; her istek requested-tokens jeton harcar.
+    rate-limit:
+      # Kullanıcı (token yoksa IP) başına saniyede 20 istek; anlık 40'a kadar
+      user:
+        replenish-rate: 20
+        burst-capacity: 40
+        requested-tokens: 1
+      # Login: IP başına dakikada 10 istek → saniyede 1 jeton, istek başı 6 jeton (60/6 = 10),
+      # kova 60 jeton: 10 istek art arda gönderilebilir, sonra 6 sn'de bir yenisi
+      login:
+        replenish-rate: 1
+        burst-capacity: 60
+        requested-tokens: 6
 
 eureka:
   client:

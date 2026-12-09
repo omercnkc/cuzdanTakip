@@ -3,16 +3,20 @@ package com.cuzdan.gateway.filter;
 import com.cuzdan.common.exception.CommonErrorCode;
 import com.cuzdan.common.exception.ForbiddenException;
 import com.cuzdan.common.exception.UnauthorizedException;
+import com.cuzdan.common.security.AuthRedisKeys;
 import com.cuzdan.common.security.CommonSecurityProperties;
 import com.cuzdan.common.security.CurrentUserRoles;
 import com.cuzdan.common.security.JwtClaims;
 import com.cuzdan.common.security.JwtValidator;
 import java.util.ArrayList;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.server.PathContainer;
@@ -26,21 +30,28 @@ import reactor.core.publisher.Mono;
  * Eşleşen her rotada çalışır: açık yollar hariç geçerli bir Bearer token ister,
  * admin yollarında ADMIN rolü arar. Token servise aynen iletilir; servis de kendisi doğrular.
  * Hatalar Mono.error ile GatewayErrorHandler'a bırakılır (standart ErrorResponse).
- * Faz 1.10: Redis kara liste (logout edilmiş jti) kontrolü buraya eklenecek.
+ * Kara liste (Faz 1.10): logout / şifre değişimiyle iptal edilen token'ın jti'si auth-service tarafından
+ * {@code auth:blacklist:{jti}} olarak yazılır; burada varsa 401 AUTH_TOKEN_REVOKED.
+ * Redis'e ulaşılamazsa istek geçirilir (fail-open) ve hata loglanır: Redis kesintisinde tüm kullanıcıları
+ * dışarı atmak yerine, iptal edilmiş bir token'ın en fazla kalan ömrü (≤ 15 dk) kadar çalışması kabul edilir.
  */
 @Component
 @EnableConfigurationProperties(GatewaySecurityProperties.class)
 public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
 
+    private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationGlobalFilter.class);
     private static final String BEARER = "Bearer ";
 
     private final JwtValidator jwtValidator;
+    private final ReactiveStringRedisTemplate redis;
     private final List<PathPattern> publicPatterns;
     private final List<PathPattern> adminPatterns;
 
-    public JwtAuthenticationGlobalFilter(JwtValidator jwtValidator, CommonSecurityProperties commonProperties,
+    public JwtAuthenticationGlobalFilter(JwtValidator jwtValidator, ReactiveStringRedisTemplate redis,
+                                         CommonSecurityProperties commonProperties,
                                          GatewaySecurityProperties gatewayProperties) {
         this.jwtValidator = jwtValidator;
+        this.redis = redis;
         List<String> publicPaths = new ArrayList<>(commonProperties.allPublicPaths());
         publicPaths.addAll(gatewayProperties.getPublicPaths());
         this.publicPatterns = parse(publicPaths);
@@ -68,8 +79,26 @@ public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
         if (matches(adminPatterns, path) && !CurrentUserRoles.ADMIN.equals(claims.role())) {
             return Mono.error(new ForbiddenException(CommonErrorCode.ACCESS_DENIED));
         }
-        exchange.getAttributes().put(GatewayAttributes.JWT_CLAIMS, claims);
-        return chain.filter(exchange);
+        JwtClaims verified = claims;
+        return isRevoked(claims.jti()).flatMap(revoked -> {
+            if (revoked) {
+                return Mono.error(new UnauthorizedException(CommonErrorCode.AUTH_TOKEN_REVOKED));
+            }
+            exchange.getAttributes().put(GatewayAttributes.JWT_CLAIMS, verified);
+            return chain.filter(exchange);
+        });
+    }
+
+    private Mono<Boolean> isRevoked(String jti) {
+        if (jti == null) {
+            return Mono.just(false);
+        }
+        return redis.hasKey(AuthRedisKeys.blacklist(jti))
+                .defaultIfEmpty(false)
+                .onErrorResume(ex -> {
+                    log.error("Kara liste kontrolü yapılamadı (Redis), istek geçiriliyor: {}", ex.toString());
+                    return Mono.just(false);
+                });
     }
 
     /** Rota yönlendirmesinden önce, diğer gateway filtrelerinin başında çalışsın. */

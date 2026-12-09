@@ -57,7 +57,7 @@
 - [x] **1.9 Testler:** kayıt/giriş servis testleri; güvenlik testleri (token yok → 401, süresi dolmuş token → 401, kara listedeki token → 401)
 
 ### api-gateway
-- [ ] **1.10 Gateway güvenliği:** Redis kara liste kontrolü, Redis rate limiter (kullanıcı başına ve login için IP başına), herkese açık route'lar
+- [x] **1.10 Gateway güvenliği:** Redis kara liste kontrolü, Redis rate limiter (kullanıcı başına ve login için IP başına), herkese açık route'lar
 
 ### Frontend
 - [ ] **1.11 AuthService:** access token bellekte (signal), kullanıcı bilgisi, uygulama açılırken sessiz refresh (`provideAppInitializer`)
