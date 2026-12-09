@@ -1,11 +1,9 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, finalize, map, Observable, of, shareReplay, tap, throwError } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import { silentRequest } from '../interceptors/http-context';
+import { AUTH_URL } from './auth-urls';
 import { LoginRequest, LoginResponse, RegisterRequest, User } from './auth.models';
-
-const AUTH_URL = `${environment.apiUrl}/auth`;
 
 /**
  * Oturumun tek doğruluk kaynağı.
@@ -22,6 +20,9 @@ export class AuthService {
 
   /** Devam eden refresh isteği; eşzamanlı çağrılar aynı isteği paylaşır (backend token'ı GETDEL ile döndürür). */
   private refreshInFlight$: Observable<string> | null = null;
+
+  /** Oturum düşüşü bu oturum için kullanıcıya bildirildi mi? (Eşzamanlı 401'lerde tek toast/yönlendirme) */
+  private expiryHandled = true;
 
   readonly accessToken = this._accessToken.asReadonly();
   readonly currentUser = this._user.asReadonly();
@@ -77,18 +78,20 @@ export class AuthService {
 
   /** Sunucu tarafı başarısız olsa bile yerel oturum temizlenir. */
   logout(): Observable<void> {
-    const token = this._accessToken();
-    if (!token) {
+    if (!this._accessToken()) {
+      this.expiryHandled = true;
       this.clearSession();
       return of(undefined);
     }
-    // Faz 1.12 öncesi interceptor yok; başlık burada açıkça eklenir.
-    const headers = new HttpHeaders({ Authorization: `Bearer ${token}` });
+    // Bearer başlığını authInterceptor ekler
     return this.http
-      .post<void>(`${AUTH_URL}/logout`, null, { headers, withCredentials: true, context: silentRequest() })
+      .post<void>(`${AUTH_URL}/logout`, null, { withCredentials: true, context: silentRequest() })
       .pipe(
         catchError(() => of(undefined)),
-        tap(() => this.clearSession()),
+        tap(() => {
+          this.expiryHandled = true; // bilinçli çıkış "oturum sona erdi" sayılmaz
+          this.clearSession();
+        }),
         map(() => undefined),
       );
   }
@@ -102,7 +105,21 @@ export class AuthService {
   applySession(response: LoginResponse): User {
     this._accessToken.set(response.accessToken);
     this._user.set(response.user);
+    this.expiryHandled = false;
     return response.user;
+  }
+
+  /**
+   * Refresh başarısız olduğunda interceptor çağırır. Yalnızca açık bir oturum düştüğünde ve ilk çağrıda
+   * true döner; böylece eşzamanlı 401'ler tek toast ve tek yönlendirme üretir. Hiç giriş yapmamış
+   * kullanıcıyı korumalı sayfadan guard'lar (1.13) uzaklaştırır.
+   */
+  markSessionExpired(): boolean {
+    if (this.expiryHandled) {
+      return false;
+    }
+    this.expiryHandled = true;
+    return true;
   }
 
   clearSession(): void {

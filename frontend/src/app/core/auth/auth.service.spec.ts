@@ -124,16 +124,24 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBe(false);
   });
 
-  it('logout Bearer başlığıyla çağırır ve oturumu temizler', async () => {
+  it('logout çağırır ve oturumu temizler; ardından oturum düşüşü bildirilmez', async () => {
     service.applySession(session('aktif'));
     const done = firstValueFrom(service.logout());
 
     const req = http.expectOne('/api/auth/logout');
-    expect(req.request.headers.get('Authorization')).toBe('Bearer aktif');
+    expect(req.request.withCredentials).toBe(true);
     req.flush(null, { status: 204, statusText: 'No Content' });
     await done;
 
     expect(service.isAuthenticated()).toBe(false);
+    expect(service.markSessionExpired()).toBe(false);
+  });
+
+  it('markSessionExpired yalnızca açık oturum düştüğünde ve bir kez true döner', () => {
+    expect(service.markSessionExpired()).toBe(false); // hiç oturum açılmadı
+    service.applySession(session('t'));
+    expect(service.markSessionExpired()).toBe(true);
+    expect(service.markSessionExpired()).toBe(false);
   });
 
   it('logout sunucu hatasında da yerel oturumu temizler', async () => {
