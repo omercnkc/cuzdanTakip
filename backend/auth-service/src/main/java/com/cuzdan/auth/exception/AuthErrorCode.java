@@ -9,6 +9,7 @@ public enum AuthErrorCode implements ErrorCode {
     USER_EMAIL_EXISTS(HttpStatus.CONFLICT, "Bu e-posta adresiyle kayıtlı bir hesap zaten var"),
     /** E-posta yok ve şifre yanlış durumları bilerek aynı kodu döner (kayıtlı e-postalar sızmasın). */
     AUTH_INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "E-posta veya şifre hatalı"),
+    AUTH_ACCOUNT_LOCKED(HttpStatus.LOCKED, "Çok fazla hatalı deneme yapıldı. {0} dakika sonra tekrar deneyin"),
     USER_BANNED(HttpStatus.FORBIDDEN, "Hesabınız engellenmiştir"),
     USER_DEACTIVATED(HttpStatus.FORBIDDEN, "Bu hesap kapatılmıştır");
 

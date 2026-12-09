@@ -44,6 +44,11 @@ cuzdan:
       name: refreshToken
       path: /api/auth          # cookie yalnızca refresh/logout isteklerine gider
       secure: true             # tarayıcılar http://localhost'u güvenli sayar; geliştirmede de çalışır
+    # Brute force (plan §6.1): pencere içinde max-attempts hatalı giriş → lock-duration kilit
+    login-attempts:
+      max-attempts: 5
+      window: 15m
+      lock-duration: 15m
   # İlk admin (Faz 1.1): yoksa açılışta oluşturulur, varsa atlanır
   admin:
     email: ${ADMIN_EMAIL:}

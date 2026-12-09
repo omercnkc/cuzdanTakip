@@ -3,6 +3,7 @@ package com.cuzdan.auth.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -38,8 +39,9 @@ class AuthServiceLoginTest {
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
     private final JwtTokenProvider tokenProvider = mock(JwtTokenProvider.class);
     private final RefreshTokenService refreshTokenService = mock(RefreshTokenService.class);
+    private final LoginAttemptService loginAttempts = mock(LoginAttemptService.class);
     private final AuthService service = new AuthService(repository, encoder, new UserMapperImpl(),
-            mock(ApplicationEventPublisher.class), tokenProvider, refreshTokenService,
+            mock(ApplicationEventPublisher.class), tokenProvider, refreshTokenService, loginAttempts,
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final User user = existingUser(UserStatus.ACTIVE);
@@ -110,6 +112,44 @@ class AuthServiceLoginTest {
 
         assertThatThrownBy(() -> service.login(new LoginRequest("ayse@example.com", "yanlis123")))
                 .satisfies(ex -> assertThat(errorCodeOf(ex)).isEqualTo(AuthErrorCode.AUTH_INVALID_CREDENTIALS));
+    }
+
+    @Test
+    void login_wrongPassword_recordsFailure_andSuccessResets() {
+        givenTokens();
+
+        assertThatThrownBy(() -> service.login(new LoginRequest("ayse@example.com", "yanlis123")));
+        verify(loginAttempts).recordFailure("ayse@example.com");
+        verify(loginAttempts, never()).reset(any());
+
+        service.login(new LoginRequest("AYSE@example.com", "parola99"));
+        verify(loginAttempts).reset("ayse@example.com");
+    }
+
+    @Test
+    void login_unknownEmail_alsoRecordsFailure() {
+        when(repository.findByEmail("yok@example.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.login(new LoginRequest("yok@example.com", "parola99")));
+
+        verify(loginAttempts).recordFailure("yok@example.com");
+    }
+
+    @Test
+    void login_whenLocked_rejectsWithoutCheckingPassword() {
+        doThrow(new BaseException(AuthErrorCode.AUTH_ACCOUNT_LOCKED, 12L))
+                .when(loginAttempts).checkNotLocked("ayse@example.com");
+
+        // Doğru şifreyle bile kilitli: yoksa 401/423 farkı doğru şifreyi ele verirdi
+        assertThatThrownBy(() -> service.login(new LoginRequest("ayse@example.com", "parola99")))
+                .satisfies(ex -> {
+                    assertThat(errorCodeOf(ex)).isEqualTo(AuthErrorCode.AUTH_ACCOUNT_LOCKED);
+                    assertThat(errorCodeOf(ex).httpStatus()).isEqualTo(HttpStatus.LOCKED);
+                    assertThat(ex).hasMessageContaining("12 dakika");
+                });
+        verify(repository, never()).findByEmail(any());
+        verify(loginAttempts, never()).reset(any());
+        verify(loginAttempts, never()).recordFailure(any());
     }
 
     @Test

@@ -34,7 +34,8 @@ class AuthServiceRegisterTest {
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4); // test hızlı olsun
     private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
     private final AuthService service = new AuthService(repository, encoder, new UserMapperImpl(), publisher,
-            mock(JwtTokenProvider.class), mock(RefreshTokenService.class), Clock.systemUTC());
+            mock(JwtTokenProvider.class), mock(RefreshTokenService.class), mock(LoginAttemptService.class),
+            Clock.systemUTC());
 
     private final RegisterRequest request =
             new RegisterRequest(" Ayşe ", "Yılmaz", "  Ayse@Example.COM ", "parola99");

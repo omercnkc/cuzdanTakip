@@ -34,6 +34,7 @@ public class AuthService {
     private final ApplicationEventPublisher eventPublisher;
     private final JwtTokenProvider jwtTokenProvider;
     private final RefreshTokenService refreshTokenService;
+    private final LoginAttemptService loginAttemptService;
     private final Clock clock;
 
     /**
@@ -45,13 +46,15 @@ public class AuthService {
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, UserMapper userMapper,
                        ApplicationEventPublisher eventPublisher, JwtTokenProvider jwtTokenProvider,
-                       RefreshTokenService refreshTokenService, Clock clock) {
+                       RefreshTokenService refreshTokenService, LoginAttemptService loginAttemptService,
+                       Clock clock) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userMapper = userMapper;
         this.eventPublisher = eventPublisher;
         this.jwtTokenProvider = jwtTokenProvider;
         this.refreshTokenService = refreshTokenService;
+        this.loginAttemptService = loginAttemptService;
         this.clock = clock;
         this.dummyPasswordHash = passwordEncoder.encode("timing-attack-dummy-password");
     }
@@ -84,20 +87,29 @@ public class AuthService {
     }
 
     /**
-     * Giriş (Faz 1.4). Sıra bilinçli: önce şifre, sonra hesap durumu. Böylece şifreyi bilmeyen biri
-     * bir hesabın engelli olup olmadığını öğrenemez.
+     * Giriş (Faz 1.4, 1.5). Sıra bilinçli:
+     * <ol>
+     *   <li>Kilit kontrolü: kilitliyken şifre hiç denenmez (yoksa 401/423 farkı doğru şifreyi ele verirdi)</li>
+     *   <li>Şifre: yanlışsa sayaç artar</li>
+     *   <li>Hesap durumu: şifreyi bilmeyen biri hesabın engelli olduğunu öğrenemesin</li>
+     * </ol>
      */
     @Transactional
     public LoginResult login(LoginRequest request) {
         String email = User.normalizeEmail(request.email());
+        loginAttemptService.checkNotLocked(email);
+
         User user = userRepository.findByEmail(email).orElse(null);
 
         String hashToCheck = user != null ? user.getPasswordHash() : dummyPasswordHash;
         boolean passwordMatches = passwordEncoder.matches(request.password(), hashToCheck);
         if (user == null || !passwordMatches) {
             log.info("Başarısız giriş denemesi"); // e-posta loglanmaz (kişisel veri)
+            loginAttemptService.recordFailure(email);
             throw new UnauthorizedException(AuthErrorCode.AUTH_INVALID_CREDENTIALS);
         }
+        // Şifre doğruysa sayaç sıfırlanır; hesap engelli olsa bile şifre artık tahmin edilmiyor demektir
+        loginAttemptService.reset(email);
 
         if (user.getStatus() == UserStatus.BANNED) {
             throw new ForbiddenException(AuthErrorCode.USER_BANNED);
