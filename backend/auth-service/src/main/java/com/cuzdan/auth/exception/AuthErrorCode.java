@@ -1,0 +1,33 @@
+package com.cuzdan.auth.exception;
+
+import com.cuzdan.common.exception.ErrorCode;
+import org.springframework.http.HttpStatus;
+
+/** auth-service'e özel hata kodları (plan §9.3). Ortak kodlar common-lib'deki CommonErrorCode'dadır. */
+public enum AuthErrorCode implements ErrorCode {
+
+    USER_EMAIL_EXISTS(HttpStatus.CONFLICT, "Bu e-posta adresiyle kayıtlı bir hesap zaten var");
+
+    private final HttpStatus httpStatus;
+    private final String defaultMessage;
+
+    AuthErrorCode(HttpStatus httpStatus, String defaultMessage) {
+        this.httpStatus = httpStatus;
+        this.defaultMessage = defaultMessage;
+    }
+
+    @Override
+    public String code() {
+        return name();
+    }
+
+    @Override
+    public HttpStatus httpStatus() {
+        return httpStatus;
+    }
+
+    @Override
+    public String defaultMessage() {
+        return defaultMessage;
+    }
+}
