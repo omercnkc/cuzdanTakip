@@ -64,6 +64,12 @@ public class User extends BaseEntity {
         return user;
     }
 
+    /** Profil güncelleme (PUT /api/users/me). Adlar create() ile aynı şekilde kırpılır. */
+    public void updateProfile(String firstName, String lastName) {
+        this.firstName = firstName.trim();
+        this.lastName = lastName.trim();
+    }
+
     /** E-posta her zaman normalleştirilmiş (kırpılmış, küçük harf) saklanır. */
     public void setEmail(String email) {
         this.email = normalizeEmail(email);

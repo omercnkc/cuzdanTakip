@@ -34,4 +34,14 @@ class UserTest {
         assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
         assertThat(user.getDefaultCurrency()).isEqualTo("TRY");
     }
+
+    @Test
+    void updateProfile_trimsNames() {
+        User user = User.create("a@b.com", "hash", "Ayşe", "Yılmaz", Role.USER);
+
+        user.updateProfile("  Fatma ", " Kaya  ");
+
+        assertThat(user.getFirstName()).isEqualTo("Fatma");
+        assertThat(user.getLastName()).isEqualTo("Kaya");
+    }
 }
