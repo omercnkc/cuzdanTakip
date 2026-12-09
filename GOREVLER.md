@@ -53,7 +53,7 @@
 - [x] **1.5 Brute force:** 15 dk içinde 5 hatalı giriş → `AUTH_ACCOUNT_LOCKED`
 - [x] **1.6 Refresh ve logout:** refresh token rotasyonu; logout'ta refresh token silinir, access token'ın `jti`'si kara listeye eklenir
 - [x] **1.7 Profil:** `GET/PUT /api/users/me` (`UserUpdatedEvent`), şifre değiştirme. *Hesap kapatma Faz 5'te eklenir (grup bakiyesi kontrolü gerekiyor).*
-- [ ] **1.8 Internal uç noktalar:** `/internal/users/{id}`, `/batch`, `/by-email`, `/{id}/contact`, `/active-ids`
+- [x] **1.8 Internal uç noktalar:** `/internal/users/{id}`, `/batch`, `/by-email`, `/{id}/contact`, `/active-ids`
 - [ ] **1.9 Testler:** kayıt/giriş servis testleri; güvenlik testleri (token yok → 401, süresi dolmuş token → 401, kara listedeki token → 401)
 
 ### api-gateway
