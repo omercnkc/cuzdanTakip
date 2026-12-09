@@ -2,7 +2,6 @@ package com.cuzdan.auth.service;
 
 import com.cuzdan.auth.dto.request.LoginRequest;
 import com.cuzdan.auth.dto.request.RegisterRequest;
-import com.cuzdan.auth.dto.response.LoginResponse;
 import com.cuzdan.auth.dto.response.UserResponse;
 import com.cuzdan.auth.entity.Role;
 import com.cuzdan.auth.entity.User;
@@ -11,7 +10,7 @@ import com.cuzdan.auth.event.UserRegisteredEvent;
 import com.cuzdan.auth.exception.AuthErrorCode;
 import com.cuzdan.auth.mapper.UserMapper;
 import com.cuzdan.auth.repository.UserRepository;
-import com.cuzdan.auth.token.JwtTokenProvider;
+import com.cuzdan.auth.token.AuthTokenIssuer;
 import com.cuzdan.auth.token.RefreshTokenService;
 import com.cuzdan.auth.token.TokenBlacklistService;
 import com.cuzdan.common.exception.ConflictException;
@@ -34,7 +33,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final ApplicationEventPublisher eventPublisher;
-    private final JwtTokenProvider jwtTokenProvider;
+    private final AuthTokenIssuer tokenIssuer;
     private final RefreshTokenService refreshTokenService;
     private final LoginAttemptService loginAttemptService;
     private final TokenBlacklistService tokenBlacklistService;
@@ -48,14 +47,14 @@ public class AuthService {
     private final String dummyPasswordHash;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, UserMapper userMapper,
-                       ApplicationEventPublisher eventPublisher, JwtTokenProvider jwtTokenProvider,
+                       ApplicationEventPublisher eventPublisher, AuthTokenIssuer tokenIssuer,
                        RefreshTokenService refreshTokenService, LoginAttemptService loginAttemptService,
                        TokenBlacklistService tokenBlacklistService, Clock clock) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userMapper = userMapper;
         this.eventPublisher = eventPublisher;
-        this.jwtTokenProvider = jwtTokenProvider;
+        this.tokenIssuer = tokenIssuer;
         this.refreshTokenService = refreshTokenService;
         this.loginAttemptService = loginAttemptService;
         this.tokenBlacklistService = tokenBlacklistService;
@@ -119,7 +118,7 @@ public class AuthService {
 
         user.recordLogin(clock.instant()); // dirty checking: commit'te UPDATE users SET last_login_at
         log.info("Giriş yapıldı: userId={}", user.getId());
-        return issueTokens(user);
+        return tokenIssuer.issue(user);
     }
 
     /**
@@ -134,7 +133,7 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UnauthorizedException(AuthErrorCode.AUTH_REFRESH_TOKEN_INVALID));
         requireActive(user);
-        return issueTokens(user);
+        return tokenIssuer.issue(user);
     }
 
     /**
@@ -158,13 +157,5 @@ public class AuthService {
         if (user.getStatus() == UserStatus.PASSIVE) {
             throw new ForbiddenException(AuthErrorCode.USER_DEACTIVATED);
         }
-    }
-
-    private LoginResult issueTokens(User user) {
-        JwtTokenProvider.AccessToken accessToken = jwtTokenProvider.generate(user);
-        String refreshToken = refreshTokenService.create(user.getId());
-        LoginResponse response = new LoginResponse(
-                accessToken.value(), jwtTokenProvider.ttlSeconds(), userMapper.toResponse(user));
-        return new LoginResult(response, refreshToken);
     }
 }

@@ -14,6 +14,7 @@ import com.cuzdan.auth.entity.UserStatus;
 import com.cuzdan.auth.exception.AuthErrorCode;
 import com.cuzdan.auth.mapper.UserMapperImpl;
 import com.cuzdan.auth.repository.UserRepository;
+import com.cuzdan.auth.token.AuthTokenIssuer;
 import com.cuzdan.auth.token.JwtTokenProvider;
 import com.cuzdan.auth.token.RefreshTokenService;
 import com.cuzdan.auth.token.TokenBlacklistService;
@@ -38,7 +39,8 @@ class AuthServiceSessionTest {
     private final RefreshTokenService refreshTokens = mock(RefreshTokenService.class);
     private final TokenBlacklistService blacklist = mock(TokenBlacklistService.class);
     private final AuthService service = new AuthService(repository, new BCryptPasswordEncoder(4),
-            new UserMapperImpl(), mock(ApplicationEventPublisher.class), tokenProvider, refreshTokens,
+            new UserMapperImpl(), mock(ApplicationEventPublisher.class),
+            new AuthTokenIssuer(tokenProvider, refreshTokens, new UserMapperImpl()), refreshTokens,
             mock(LoginAttemptService.class), blacklist, Clock.systemUTC());
 
     private User user(UserStatus status) {

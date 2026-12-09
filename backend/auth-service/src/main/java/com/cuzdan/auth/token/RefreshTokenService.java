@@ -3,6 +3,7 @@ package com.cuzdan.auth.token;
 import com.cuzdan.auth.config.AuthTokenProperties;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -67,6 +68,19 @@ public class RefreshTokenService {
             redis.delete(key);
             redis.opsForSet().remove(USER_KEY_PREFIX + userId, token);
         }
+    }
+
+    /**
+     * Kullanıcının tüm refresh token'larını siler: şifre değiştirme (Faz 1.7), admin engellemesi (Faz 7.1).
+     * Kümedeki süresi dolmuş token'lar için DEL zararsızdır (anahtar zaten yoktur).
+     */
+    public void revokeAll(Long userId) {
+        String userKey = USER_KEY_PREFIX + userId;
+        Set<String> tokens = redis.opsForSet().members(userKey);
+        if (tokens != null && !tokens.isEmpty()) {
+            redis.delete(tokens.stream().map(token -> TOKEN_KEY_PREFIX + token).toList());
+        }
+        redis.delete(userKey);
     }
 
     public Duration ttl() {

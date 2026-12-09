@@ -12,6 +12,9 @@ public enum AuthErrorCode implements ErrorCode {
     /** Refresh token yok, süresi dolmuş veya daha önce kullanılmış: frontend login'e yönlendirir. */
     AUTH_REFRESH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Oturumun süresi doldu, lütfen tekrar giriş yapın"),
     AUTH_ACCOUNT_LOCKED(HttpStatus.LOCKED, "Çok fazla hatalı deneme yapıldı. {0} dakika sonra tekrar deneyin"),
+    /** 401 değil 400: frontend 401'de oturum yenilemeye çalışır; bu bir form hatasıdır. */
+    CURRENT_PASSWORD_INVALID(HttpStatus.BAD_REQUEST, "Mevcut şifre hatalı"),
+    PASSWORD_SAME_AS_OLD(HttpStatus.BAD_REQUEST, "Yeni şifre mevcut şifreyle aynı olamaz"),
     USER_BANNED(HttpStatus.FORBIDDEN, "Hesabınız engellenmiştir"),
     USER_DEACTIVATED(HttpStatus.FORBIDDEN, "Bu hesap kapatılmıştır");
 

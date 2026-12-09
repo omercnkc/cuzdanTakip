@@ -76,6 +76,16 @@ class RefreshTokenServiceTest {
     }
 
     @Test
+    void revokeAll_deletesEveryTokenOfUserAndTheSet() {
+        when(sets.members("auth:user-refresh:7")).thenReturn(java.util.Set.of(TOKEN));
+
+        service.revokeAll(7L);
+
+        verify(redis).delete(java.util.List.of(KEY));
+        verify(redis).delete("auth:user-refresh:7");
+    }
+
+    @Test
     void revoke_otherUsersToken_isIgnored() {
         when(values.get(KEY)).thenReturn("8");
 

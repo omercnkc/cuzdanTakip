@@ -8,7 +8,6 @@ import com.cuzdan.auth.service.AuthService;
 import com.cuzdan.auth.service.LoginResult;
 import com.cuzdan.auth.token.RefreshTokenCookies;
 import com.cuzdan.common.security.JwtClaims;
-import com.cuzdan.common.security.JwtValidator;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -36,11 +35,10 @@ public class AuthController {
 
     /** application.yml'daki cookie adı; ayar yoksa varsayılan. */
     private static final String REFRESH_COOKIE = "${cuzdan.auth.refresh-cookie.name:refreshToken}";
-    private static final String BEARER = "Bearer ";
 
     private final AuthService authService;
     private final RefreshTokenCookies refreshTokenCookies;
-    private final JwtValidator jwtValidator;
+    private final BearerTokenClaims bearerTokenClaims;
 
     @Operation(summary = "Yeni kullanıcı kaydı", description = "E-posta kayıtlıysa 409 USER_EMAIL_EXISTS")
     @PostMapping("/register")
@@ -71,8 +69,7 @@ public class AuthController {
     public ResponseEntity<Void> logout(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
             @CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
-        // Token'ı JwtAuthenticationFilter zaten doğruladı; jti ve exp için yeniden okunur
-        JwtClaims claims = jwtValidator.validate(authorization.substring(BEARER.length()).trim());
+        JwtClaims claims = bearerTokenClaims.from(authorization);
         authService.logout(claims, refreshToken);
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, refreshTokenCookies.clear().toString())

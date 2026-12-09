@@ -70,6 +70,11 @@ public class User extends BaseEntity {
         this.lastName = lastName.trim();
     }
 
+    /** @param newPasswordHash BCrypt hash'i; düz şifre asla entity'ye gelmez */
+    public void changePassword(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+    }
+
     public void recordLogin(Instant at) {
         this.lastLoginAt = at;
     }

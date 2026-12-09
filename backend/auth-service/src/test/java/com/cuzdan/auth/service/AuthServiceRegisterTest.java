@@ -17,7 +17,7 @@ import com.cuzdan.auth.exception.AuthErrorCode;
 import com.cuzdan.auth.mapper.UserMapperImpl;
 import com.cuzdan.auth.repository.UserRepository;
 import com.cuzdan.common.exception.BaseException;
-import com.cuzdan.auth.token.JwtTokenProvider;
+import com.cuzdan.auth.token.AuthTokenIssuer;
 import com.cuzdan.auth.token.RefreshTokenService;
 import com.cuzdan.auth.token.TokenBlacklistService;
 import com.cuzdan.common.exception.ConflictException;
@@ -35,7 +35,7 @@ class AuthServiceRegisterTest {
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4); // test hızlı olsun
     private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
     private final AuthService service = new AuthService(repository, encoder, new UserMapperImpl(), publisher,
-            mock(JwtTokenProvider.class), mock(RefreshTokenService.class), mock(LoginAttemptService.class),
+            mock(AuthTokenIssuer.class), mock(RefreshTokenService.class), mock(LoginAttemptService.class),
             mock(TokenBlacklistService.class), Clock.systemUTC());
 
     private final RegisterRequest request =
