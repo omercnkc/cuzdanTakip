@@ -1,7 +1,11 @@
 package com.cuzdan.budget.controller;
 
+import com.cuzdan.budget.dto.request.TransactionFilter;
 import com.cuzdan.budget.dto.request.TransactionRequest;
+import com.cuzdan.budget.dto.response.TransactionListResponse;
 import com.cuzdan.budget.dto.response.TransactionResponse;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
 import com.cuzdan.budget.service.TransactionService;
 import com.cuzdan.common.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,6 +32,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class TransactionController {
 
     private final TransactionService transactionService;
+
+    @Operation(summary = "İşlem listesi",
+            description = "Filtreler isteğe bağlı. Sayfalama: page (0'dan), size (varsayılan 20, en fazla 100). "
+                    + "Sıralama: sort=transactionDate|amount|createdAt[,asc|desc] (varsayılan transactionDate,desc). "
+                    + "Başlangıç ve bitiş birlikte verilirse aralık en fazla 2 yıl olabilir. "
+                    + "totals filtreye uyan TÜM kayıtların toplamlarıdır.")
+    @GetMapping
+    public TransactionListResponse list(@AuthenticationPrincipal CurrentUser currentUser,
+                                        @Valid @ParameterObject TransactionFilter filter,
+                                        @ParameterObject Pageable pageable) {
+        return transactionService.list(currentUser.id(), filter, pageable);
+    }
 
     @Operation(summary = "İşlem detayı")
     @GetMapping("/{id}")

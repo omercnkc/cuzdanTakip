@@ -1,7 +1,20 @@
 package com.cuzdan.budget.service;
 
+import com.cuzdan.budget.dto.request.TransactionFilter;
 import com.cuzdan.budget.dto.request.TransactionRequest;
+import com.cuzdan.budget.dto.response.TransactionListResponse;
 import com.cuzdan.budget.dto.response.TransactionResponse;
+import com.cuzdan.budget.dto.response.TransactionTotals;
+import com.cuzdan.budget.repository.TransactionSpecifications;
+import com.cuzdan.common.exception.BaseException;
+import com.cuzdan.common.web.PageResponse;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.util.StringUtils;
 import com.cuzdan.budget.entity.Category;
 import com.cuzdan.budget.entity.Transaction;
 import com.cuzdan.budget.exception.BudgetErrorCode;
@@ -35,6 +48,23 @@ public class TransactionService {
     private final TransactionMapper transactionMapper;
     private final Clock clock;
 
+    /** Tarih aralığı üst sınırı (plan §15). Yalnızca iki uç birlikte verildiğinde uygulanır. */
+    static final int MAX_RANGE_YEARS = 2;
+
+    /**
+     * Filtreli, sayfalı liste ve filtreye uyan tüm kayıtların toplamları. Sayfa ve toplam aynı
+     * Specification ile sorgulanır; ikisi her zaman aynı kayıt kümesini anlatır.
+     */
+    @Transactional(readOnly = true)
+    public TransactionListResponse list(Long userId, TransactionFilter filter, Pageable pageable) {
+        validateRanges(filter);
+        Specification<Transaction> spec = toSpecification(userId, filter);
+
+        Page<Transaction> page = transactionRepository.findAll(spec, TransactionSorts.sanitize(pageable));
+        TransactionTotals totals = transactionRepository.sumTotals(spec);
+        return new TransactionListResponse(PageResponse.of(page, transactionMapper::toResponse), totals);
+    }
+
     @Transactional(readOnly = true)
     public TransactionResponse get(Long userId, Long id) {
         return transactionMapper.toResponse(findOwned(userId, id));
@@ -63,6 +93,57 @@ public class TransactionService {
     @Transactional
     public void delete(Long userId, Long id) {
         findEditable(userId, id).softDelete(Instant.now(clock));
+    }
+
+    private static void validateRanges(TransactionFilter filter) {
+        LocalDate start = filter.startDate();
+        LocalDate end = filter.endDate();
+        if (start != null && end != null) {
+            if (start.isAfter(end)) {
+                throw new BaseException(BudgetErrorCode.FILTER_INVALID_DATE_RANGE);
+            }
+            if (end.isAfter(start.plusYears(MAX_RANGE_YEARS))) {
+                throw new BaseException(BudgetErrorCode.FILTER_DATE_RANGE_TOO_LONG, MAX_RANGE_YEARS);
+            }
+        }
+        if (filter.minAmount() != null && filter.maxAmount() != null
+                && filter.minAmount().compareTo(filter.maxAmount()) > 0) {
+            throw new BaseException(BudgetErrorCode.FILTER_INVALID_AMOUNT_RANGE);
+        }
+    }
+
+    /** Sahiplik her zaman; diğerleri yalnızca doluysa. */
+    private static Specification<Transaction> toSpecification(Long userId, TransactionFilter filter) {
+        List<Specification<Transaction>> specs = new ArrayList<>();
+        specs.add(TransactionSpecifications.ownedBy(userId));
+        if (filter.type() != null) {
+            specs.add(TransactionSpecifications.hasType(filter.type()));
+        }
+        if (filter.categoryIds() != null && !filter.categoryIds().isEmpty()) {
+            specs.add(TransactionSpecifications.categoryIn(filter.categoryIds()));
+        }
+        if (filter.startDate() != null) {
+            specs.add(TransactionSpecifications.dateFrom(filter.startDate()));
+        }
+        if (filter.endDate() != null) {
+            specs.add(TransactionSpecifications.dateTo(filter.endDate()));
+        }
+        if (filter.minAmount() != null) {
+            specs.add(TransactionSpecifications.amountMin(filter.minAmount()));
+        }
+        if (filter.maxAmount() != null) {
+            specs.add(TransactionSpecifications.amountMax(filter.maxAmount()));
+        }
+        if (filter.paymentMethod() != null) {
+            specs.add(TransactionSpecifications.hasPaymentMethod(filter.paymentMethod()));
+        }
+        if (filter.source() != null) {
+            specs.add(TransactionSpecifications.hasSource(filter.source()));
+        }
+        if (StringUtils.hasText(filter.q())) {
+            specs.add(TransactionSpecifications.descriptionContains(filter.q()));
+        }
+        return Specification.allOf(specs);
     }
 
     private Transaction findOwned(Long userId, Long id) {

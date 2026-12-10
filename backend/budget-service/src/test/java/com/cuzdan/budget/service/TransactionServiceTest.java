@@ -197,7 +197,7 @@ class TransactionServiceTest {
         service.delete(USER_ID, 5L);
 
         assertThat(tx.getDeletedAt()).isEqualTo(NOW);
-        verify(transactionRepository, never()).delete(any());
+        verify(transactionRepository, never()).delete(any(Transaction.class));
     }
 
     @Test
