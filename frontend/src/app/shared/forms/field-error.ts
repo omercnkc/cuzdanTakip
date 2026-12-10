@@ -13,6 +13,8 @@ const MESSAGES: Record<string, MessageFn> = {
   passwordPattern: () => 'Şifre en az bir harf ve bir rakam içermelidir',
   mismatch: () => 'Şifreler eşleşmiyor',
   server: (message) => String(message),
+  // Özel doğrulayıcılar mesajını kendisi verir: { message: 'Tutar 0'dan büyük olmalı' }
+  message: (message) => String(message),
 };
 
 /** Kontrol dokunulduktan (touched) sonraki ilk hatanın metni; hata yoksa null. */

@@ -1,0 +1,78 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tx-form-title"
+     (click)="cancel()">
+  <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+    <form class="modal-content" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title" id="tx-form-title">{{ title() }}</h5>
+        <button type="button" class="btn-close" aria-label="Kapat" [disabled]="saving()" (click)="cancel()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (formError(); as message) {
+          <div class="alert alert-danger py-2 small" role="alert">{{ message }}</div>
+        }
+
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label for="tx-amount" class="form-label">Tutar (₺)</label>
+            <input #amountInput id="tx-amount" type="text" inputmode="decimal" class="form-control" autocomplete="off"
+                   placeholder="0,00" formControlName="amount"
+                   [class.is-invalid]="form.controls.amount.touched && form.controls.amount.invalid" />
+            <app-field-error [control]="form.controls.amount" />
+          </div>
+
+          <div class="col-sm-6">
+            <label for="tx-date" class="form-label">Tarih</label>
+            <input id="tx-date" type="date" class="form-control" formControlName="transactionDate"
+                   [class.is-invalid]="form.controls.transactionDate.touched && form.controls.transactionDate.invalid" />
+            <app-field-error [control]="form.controls.transactionDate" />
+          </div>
+
+          <div class="col-12">
+            <label for="tx-category" class="form-label">Kategori</label>
+            <select id="tx-category" class="form-select" formControlName="categoryId"
+                    [class.is-invalid]="form.controls.categoryId.touched && form.controls.categoryId.invalid">
+              <option [ngValue]="null" disabled>Kategori seçin</option>
+              @for (category of selectableCategories(); track category.id) {
+                <option [ngValue]="category.id">
+                  {{ category.name }}{{ isInactive(category) ? ' (pasif)' : '' }}
+                </option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.categoryId" />
+          </div>
+
+          <div class="col-12">
+            <label for="tx-payment" class="form-label">Ödeme yöntemi <span class="text-body-secondary small">(isteğe bağlı)</span></label>
+            <select id="tx-payment" class="form-select" formControlName="paymentMethod">
+              <option [ngValue]="null">Belirtilmedi</option>
+              @for (method of paymentMethods; track method) {
+                <option [ngValue]="method">{{ paymentLabels[method] }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="col-12">
+            <label for="tx-description" class="form-label">Açıklama <span class="text-body-secondary small">(isteğe bağlı)</span></label>
+            <textarea id="tx-description" class="form-control" rows="2" formControlName="description"
+                      [attr.maxlength]="descriptionMax"
+                      [class.is-invalid]="form.controls.description.touched && form.controls.description.invalid"></textarea>
+            <div class="form-text text-end">{{ form.controls.description.value.length }}/{{ descriptionMax }}</div>
+            <app-field-error [control]="form.controls.description" />
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="cancel()">Vazgeç</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          Kaydet
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
