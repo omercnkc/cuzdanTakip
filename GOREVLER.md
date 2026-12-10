@@ -80,7 +80,7 @@
 ### budget-service
 - [x] **2.1 Şema:** `categories`, `transactions`, `processed_events` tabloları ve sistem kategorileri seed'i (Maaş, Ek Gelir, Market, Fatura, Kira, Ulaşım, Eğlence, Abonelik, Sağlık, Grup Harcaması, Diğer)
 - [x] **2.2 Redis cache konfigürasyonu:** `RedisCacheManager`, JSON serializer, cache başına TTL
-- [ ] **2.3 Kategoriler:** sistem kategorileri + kullanıcının kendi kategorileri. Kullanılan kategori silinmek istenirse pasifleştirilir. `@Cacheable` / `@CacheEvict`
+- [x] **2.3 Kategoriler:** sistem kategorileri + kullanıcının kendi kategorileri. Kullanılan kategori silinmek istenirse pasifleştirilir. `@Cacheable` / `@CacheEvict`
 - [ ] **2.4 İşlem CRUD:** sahiplik kontrolü (`findByIdAndUserId`; başkasının kaydı → 404), soft delete, `source`'a göre `editable` bayrağı ve `TRANSACTION_NOT_EDITABLE` kontrolü, kategori tipi ile işlem tipinin uyumu
 - [ ] **2.5 Filtreleme:** JPA `Specification` (tip, kategori, tarih aralığı, tutar aralığı, ödeme yöntemi, kaynak, metin arama), `Pageable`, sıralama alanları için beyaz liste, en fazla 2 yıllık tarih aralığı, `size` en fazla 100. Yanıtta filtrelenmiş kayıtların toplam tutarı
 - [ ] **2.6 Admin sistem kategorileri:** `/api/admin/categories` CRUD
@@ -103,7 +103,7 @@
 **Hedef:** Düzenli ödemeler, bütçe limitleri ve zamanlanmış işler.
 
 ### budget-service
-- [ ] **3.1 Şema:** `subscriptions`, `bills`, `budgets` tabloları
+- [ ] **3.1 Şema:** `subscriptions`, `bills`, `budgets` tabloları. *Not: `CategoryRepository.isUsed` şu an yalnızca `transactions`'a bakıyor; bu üç tablo da kontrol edilecek şekilde genişletilmeli (yoksa kullanılan kategori silinmeye çalışılınca FK hatası alınır).*
 - [ ] **3.2 Tarih yardımcısı:** sonraki ödeme tarihi hesaplama (haftalık/aylık/yıllık; ay sonu durumları: 31 Ocak → 28/29 Şubat → 31 Mart) ve birim testleri
 - [ ] **3.3 Abonelikler:** CRUD, durum değiştirme (durdur/devam/iptal), yaklaşan yenilemeler, aylığa normalize edilmiş toplam maliyet
 - [ ] **3.4 Faturalar:** CRUD, `pay` (gider kaydı oluşur; `MONTHLY` ise sonraki ayın faturası açılır), durum geçiş kuralları
