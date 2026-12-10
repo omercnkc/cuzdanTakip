@@ -78,7 +78,7 @@
 **Hedef:** Gelir ve gider takibi; filtreleme ve sayfalama.
 
 ### budget-service
-- [ ] **2.1 Şema:** `categories`, `transactions`, `processed_events` tabloları ve sistem kategorileri seed'i (Maaş, Ek Gelir, Market, Fatura, Kira, Ulaşım, Eğlence, Abonelik, Sağlık, Grup Harcaması, Diğer)
+- [x] **2.1 Şema:** `categories`, `transactions`, `processed_events` tabloları ve sistem kategorileri seed'i (Maaş, Ek Gelir, Market, Fatura, Kira, Ulaşım, Eğlence, Abonelik, Sağlık, Grup Harcaması, Diğer)
 - [ ] **2.2 Redis cache konfigürasyonu:** `RedisCacheManager`, JSON serializer, cache başına TTL
 - [ ] **2.3 Kategoriler:** sistem kategorileri + kullanıcının kendi kategorileri. Kullanılan kategori silinmek istenirse pasifleştirilir. `@Cacheable` / `@CacheEvict`
 - [ ] **2.4 İşlem CRUD:** sahiplik kontrolü (`findByIdAndUserId`; başkasının kaydı → 404), soft delete, `source`'a göre `editable` bayrağı ve `TRANSACTION_NOT_EDITABLE` kontrolü, kategori tipi ile işlem tipinin uyumu
