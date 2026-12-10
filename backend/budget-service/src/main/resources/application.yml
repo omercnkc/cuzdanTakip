@@ -22,11 +22,23 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
 
 cuzdan:
   security:
     jwt-secret: ${JWT_SECRET}
     internal-api-key: ${INTERNAL_API_KEY}
+  # Redis önbellekleri ve TTL'leri (plan §10). Burada olmayan bir önbellek adı kullanılamaz.
+  # Anahtarlar budget:{önbellek}:{anahtar} biçiminde yazılır.
+  cache:
+    ttl:
+      categories: 1h
+      dashboard: 10m
+      report: 10m
 
 eureka:
   client:
