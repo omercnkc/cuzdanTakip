@@ -1,0 +1,97 @@
+package com.cuzdan.budget.support;
+
+import com.cuzdan.common.security.JwtClaimNames;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * Entegrasyon testlerinin ortak tabanı: tüm uygulama (gerçek güvenlik zinciri, Flyway şeması, Redis önbelleği)
+ * Testcontainers üzerindeki MySQL 8.4 ve Redis 7 ile açılır. İstekler MockMvc ile, auth-service'in ürettiği
+ * claim'lerle imzalanmış JWT taşıyarak gönderilir.
+ *
+ * <p>Docker yoksa bu sınıftan türeyen testler hata vermek yerine atlanır ({@code disabledWithoutDocker}).
+ * Her testten sonra kullanıcı verisi silinir; yalnızca V2 ile gelen 12 sistem kategorisi kalır.
+ */
+@SpringBootTest(properties = {
+        "cuzdan.security.jwt-secret=" + AbstractIntegrationTest.SECRET,
+        "cuzdan.security.internal-api-key=test-internal-key",
+        // .env olmayan bir makinede de yer tutucular çözülebilsin; gerçek değerleri @ServiceConnection verir
+        "spring.datasource.password=unused",
+        "spring.data.redis.password=",
+        "eureka.client.enabled=false"
+})
+@AutoConfigureMockMvc
+@Import(TestContainersConfig.class)
+@Testcontainers(disabledWithoutDocker = true)
+public abstract class AbstractIntegrationTest {
+
+    static final String SECRET = "integration-test-secret-at-least-32-bytes-long!!";
+
+    /** V2__seed_system_categories.sql'deki kimlikler. */
+    protected static final long SALARY = 1L;
+    protected static final long GROCERY = 4L;
+    protected static final long BILL = 5L;
+    protected static final long RENT = 6L;
+    protected static final long GROUP_EXPENSE = 11L;
+    protected static final int SYSTEM_CATEGORY_COUNT = 12;
+
+    @Autowired
+    protected MockMvc mvc;
+    @Autowired
+    protected JdbcTemplate jdbc;
+    @Autowired
+    protected ObjectMapper objectMapper;
+    @Autowired
+    private StringRedisTemplate redis;
+
+    @AfterEach
+    void cleanUp() {
+        jdbc.update("DELETE FROM transactions");
+        jdbc.update("DELETE FROM categories WHERE user_id IS NOT NULL OR id > ?", SYSTEM_CATEGORY_COUNT);
+        redis.execute(connection -> {
+            connection.serverCommands().flushDb();
+            return null;
+        }, true);
+    }
+
+    protected static String bearer(long userId) {
+        return bearer(userId, "USER");
+    }
+
+    protected static String bearer(long userId, String role) {
+        Instant now = Instant.now();
+        String jwt = Jwts.builder()
+                .subject(String.valueOf(userId))
+                .claim(JwtClaimNames.EMAIL, "kullanici" + userId + "@example.com")
+                .claim(JwtClaimNames.ROLE, role)
+                .id("jti-" + userId + "-" + now.toEpochMilli())
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plus(Duration.ofMinutes(15))))
+                .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
+                .compact();
+        return "Bearer " + jwt;
+    }
+
+    protected JsonNode json(String body) {
+        return objectMapper.readTree(body);
+    }
+
+    protected String toJson(Object value) {
+        return objectMapper.writeValueAsString(value);
+    }
+}

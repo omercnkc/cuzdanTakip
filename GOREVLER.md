@@ -84,7 +84,7 @@
 - [x] **2.4 İşlem CRUD:** sahiplik kontrolü (`findByIdAndUserId`; başkasının kaydı → 404), soft delete, `source`'a göre `editable` bayrağı ve `TRANSACTION_NOT_EDITABLE` kontrolü, kategori tipi ile işlem tipinin uyumu
 - [x] **2.5 Filtreleme:** JPA `Specification` (tip, kategori, tarih aralığı, tutar aralığı, ödeme yöntemi, kaynak, metin arama), `Pageable`, sıralama alanları için beyaz liste, en fazla 2 yıllık tarih aralığı, `size` en fazla 100. Yanıtta filtrelenmiş kayıtların toplam tutarı
 - [x] **2.6 Admin sistem kategorileri:** `/api/admin/categories` CRUD
-- [ ] **2.7 Testler:** Specification testleri, sahiplik testleri, doğrulama testleri
+- [x] **2.7 Testler:** Specification testleri, sahiplik testleri, doğrulama testleri
 
 ### Frontend
 - [ ] **2.8 Ortak bileşenler:** sayfalı tablo, filtre paneli (aktif filtre sayısı rozeti, “Temizle” butonu), tarih aralığı seçici, kategori rozeti. Filtreler URL query param'larıyla senkron; arama kutusunda 400 ms debounce
