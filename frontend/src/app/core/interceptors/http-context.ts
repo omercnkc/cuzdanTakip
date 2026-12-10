@@ -7,3 +7,9 @@ export const SKIP_ERROR_TOAST = new HttpContextToken<boolean>(() => false);
 export const SKIP_LOADING = new HttpContextToken<boolean>(() => false);
 
 export const silentRequest = () => new HttpContext().set(SKIP_ERROR_TOAST, true).set(SKIP_LOADING, true);
+
+/**
+ * Form gönderimleri: hata toast yerine formun içinde (alan altı / form üstü) gösterilir.
+ * Yükleniyor çubuğu çalışmaya devam eder.
+ */
+export const formRequest = () => new HttpContext().set(SKIP_ERROR_TOAST, true);

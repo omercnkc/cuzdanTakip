@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard } from './core/auth/auth.guards';
+import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
 import { MainLayout } from './core/layout/main-layout/main-layout';
 import { NAV_SECTIONS } from './core/layout/nav-items';
 
@@ -7,7 +7,7 @@ const comingSoon = () => import('./features/coming-soon/coming-soon').then((m) =
 
 /** Henüz yapılmamış menü öğeleri: her faz tamamlandıkça gerçek feature rotasıyla değiştirilir. */
 const placeholderRoutes: Routes = NAV_SECTIONS.flatMap((s) => s.items)
-  .filter((item) => item.path !== '/dashboard')
+  .filter((item) => !['/dashboard', '/profile'].includes(item.path))
   .map((item) => ({
     path: item.path.slice(1),
     title: item.label,
@@ -16,6 +16,19 @@ const placeholderRoutes: Routes = NAV_SECTIONS.flatMap((s) => s.items)
   }));
 
 export const routes: Routes = [
+  // Oturum gerektirmeyen ekranlar (layout dışında); giriş yapmış kullanıcı dashboard'a döner
+  {
+    path: 'login',
+    title: 'Giriş yap',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'register',
+    title: 'Kayıt ol',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/register/register').then((m) => m.Register),
+  },
   {
     path: '',
     component: MainLayout,
@@ -28,6 +41,11 @@ export const routes: Routes = [
         path: 'dashboard',
         title: 'Dashboard',
         loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+      },
+      {
+        path: 'profile',
+        title: 'Profil',
+        loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
       },
       ...placeholderRoutes,
       {

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, finalize, map, Observable, of, shareReplay, tap, throwError } from 'rxjs';
-import { silentRequest } from '../interceptors/http-context';
+import { formRequest, silentRequest } from '../interceptors/http-context';
 import { AUTH_URL } from './auth-urls';
 import { LoginRequest, LoginResponse, RegisterRequest, User } from './auth.models';
 
@@ -35,13 +35,13 @@ export class AuthService {
 
   login(request: LoginRequest): Observable<User> {
     return this.http
-      .post<LoginResponse>(`${AUTH_URL}/login`, request, { withCredentials: true })
+      .post<LoginResponse>(`${AUTH_URL}/login`, request, { withCredentials: true, context: formRequest() })
       .pipe(map((response) => this.applySession(response)));
   }
 
-  /** Kayıt oturum açmaz; ekran (1.14) başarılı kayıttan sonra login'e yönlendirir veya login çağırır. */
+  /** Kayıt oturum açmaz; kayıt ekranı başarılı kayıttan sonra login'e yönlendirir. */
   register(request: RegisterRequest): Observable<User> {
-    return this.http.post<User>(`${AUTH_URL}/register`, request);
+    return this.http.post<User>(`${AUTH_URL}/register`, request, { context: formRequest() });
   }
 
   /**
@@ -96,7 +96,7 @@ export class AuthService {
       );
   }
 
-  /** Profil güncellendiğinde (1.14) üst bardaki ad gibi alanların yenilenmesi için. */
+  /** Profil güncellendiğinde üst bardaki ad gibi alanların yenilenmesi için. */
   updateCurrentUser(user: User): void {
     this._user.set(user);
   }

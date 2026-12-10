@@ -1,0 +1,28 @@
+import { AbstractControl, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+
+/** Backend PasswordRules ile aynı: 8–72 karakter, en az bir harf ve bir rakam. */
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 72;
+const PASSWORD_PATTERN = /^(?=.*\p{L})(?=.*\d).*$/u;
+
+export const passwordValidators: ValidatorFn[] = [
+  Validators.required,
+  Validators.minLength(PASSWORD_MIN),
+  Validators.maxLength(PASSWORD_MAX),
+  (control) => (!control.value || PASSWORD_PATTERN.test(control.value) ? null : { passwordPattern: true }),
+];
+
+/** Grup doğrulayıcı: `confirmField` alanı `field` ile aynı olmalı. Hata onay alanının üstüne yazılır. */
+export function matchFields(field: string, confirmField: string): ValidatorFn {
+  return (group: AbstractControl): ValidationErrors | null => {
+    const confirm = group.get(confirmField);
+    if (!confirm) {
+      return null;
+    }
+    const mismatch = !!confirm.value && group.get(field)?.value !== confirm.value;
+    const { mismatch: _old, ...others } = confirm.errors ?? {};
+    const next = mismatch ? { ...others, mismatch: true } : others;
+    confirm.setErrors(Object.keys(next).length ? next : null);
+    return null;
+  };
+}

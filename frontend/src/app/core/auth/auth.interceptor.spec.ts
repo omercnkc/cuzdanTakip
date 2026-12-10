@@ -164,7 +164,7 @@ describe('authInterceptor', () => {
     backend.expectNone('/api/auth/refresh');
   });
 
-  it('login 401 refresh tetiklemez ve hata mesajı toast olarak gösterilir', async () => {
+  it('login 401 refresh tetiklemez; hata formda gösterileceği için toast çıkmaz', async () => {
     const errorToast = vi.spyOn(toast, 'error');
     const result = firstValueFrom(auth.login({ email: 'a@b.com', password: 'yanlis' }));
 
@@ -174,7 +174,7 @@ describe('authInterceptor', () => {
 
     await expect(result).rejects.toBeInstanceOf(HttpErrorResponse);
     backend.expectNone('/api/auth/refresh');
-    expect(errorToast).toHaveBeenCalledWith('E-posta veya şifre hatalı');
+    expect(errorToast).not.toHaveBeenCalled();
   });
 
   it('401 dışındaki hatalara dokunmaz', async () => {
