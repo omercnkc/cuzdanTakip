@@ -35,17 +35,4 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
             """)
     List<Category> findSameName(@Param("userId") Long userId, @Param("type") TransactionType type,
                                 @Param("name") String name);
-
-    /**
-     * Kategoriye bağlı işlem var mı? Soft delete edilmiş işlemler de sayılır: FK hâlâ onları gösterir.
-     * Transaction entity'si Faz 2.4'te geldiği için native sorgu.
-     * Faz 3: subscriptions, bills ve budgets tabloları eklenince bu kontrol genişletilmeli.
-     */
-    default boolean isUsed(Long categoryId) {
-        return usageFlag(categoryId) == 1L;
-    }
-
-    /** MySQL EXISTS 0/1 döner; ilk eşleşmede durur (COUNT gibi tüm satırları saymaz). */
-    @Query(value = "select exists(select 1 from transactions t where t.category_id = :categoryId)", nativeQuery = true)
-    long usageFlag(@Param("categoryId") Long categoryId);
 }
