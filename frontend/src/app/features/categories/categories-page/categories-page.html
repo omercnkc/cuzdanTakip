@@ -1,0 +1,107 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h4 class="mb-0 me-auto">Kategoriler</h4>
+  <button type="button" class="btn btn-primary" (click)="openCreate()">
+    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Kategori ekle
+  </button>
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+  @for (tab of tabs; track tab.type) {
+    <li class="nav-item" role="presentation">
+      <button type="button" class="nav-link" role="tab" [class.active]="activeType() === tab.type"
+              [attr.aria-selected]="activeType() === tab.type" (click)="selectTab(tab.type)">
+        <i class="bi {{ tab.icon }} me-1" aria-hidden="true"></i>{{ tab.label }}
+        <span class="badge rounded-pill text-bg-light border ms-1">{{ counts()[tab.type] }}</span>
+      </button>
+    </li>
+  }
+</ul>
+
+<div class="input-group input-group-sm mb-3" style="max-width: 22rem">
+  <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+  <input type="search" class="form-control" placeholder="Kategori ara" aria-label="Kategori ara"
+         [value]="search()" (input)="onSearch($event)" />
+</div>
+
+@if (loadFailed()) {
+  <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span class="me-auto">Kategoriler yüklenemedi.</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="retry()">Tekrar dene</button>
+  </div>
+} @else {
+  <div class="row g-3">
+    <!-- Kendi kategorilerim -->
+    <div class="col-lg-7">
+      <div class="card h-100">
+        <div class="card-header fw-semibold">Kategorilerim</div>
+        @if (loading() && visible().mine.length === 0) {
+          <div class="card-body placeholder-glow" aria-busy="true">
+            <span class="placeholder col-6 rounded mb-2"></span><span class="placeholder col-4 rounded"></span>
+          </div>
+        } @else if (visible().mine.length === 0) {
+          <app-empty-state icon="bi-tags" [title]="search() ? 'Aramaya uyan kategorin yok' : 'Henüz kendi kategorin yok'"
+                           [description]="search() ? undefined : 'Sistem kategorileri yetmiyorsa kendi kategorini oluştur'"
+                           [actionText]="search() ? undefined : 'Kategori ekle'" (action)="openCreate()" />
+        } @else {
+          <ul class="list-group list-group-flush" data-testid="mine">
+            @for (category of visible().mine; track category.id) {
+              <li class="list-group-item d-flex align-items-center gap-2">
+                <app-category-badge [name]="category.name" [icon]="category.icon" [color]="category.color" />
+                <span class="ms-auto"></span>
+                <button type="button" class="btn btn-sm btn-link text-body-secondary" [attr.aria-label]="'Düzenle: ' + category.name"
+                        [disabled]="busyId() === category.id" (click)="openEdit(category)"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-sm btn-link text-danger" [attr.aria-label]="'Sil: ' + category.name"
+                        [disabled]="busyId() === category.id" (click)="remove(category)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (visible().inactive.length > 0) {
+          <div class="card-footer bg-transparent">
+            <div class="small text-body-secondary mb-2">
+              Pasif kategorilerim <span class="text-body-tertiary">(geçmiş kayıtlarda duruyor, yeni kayıtta seçilemez)</span>
+            </div>
+            <ul class="list-unstyled mb-0 d-flex flex-column gap-2" data-testid="inactive">
+              @for (category of visible().inactive; track category.id) {
+                <li class="d-flex align-items-center gap-2">
+                  <app-category-badge [name]="category.name" [icon]="category.icon" [color]="category.color" [inactive]="true" />
+                  <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" [disabled]="busyId() === category.id"
+                          (click)="reactivate(category)">
+                    <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Yeniden etkinleştir
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Sistem kategorileri (salt okunur) -->
+    <div class="col-lg-5">
+      <div class="card h-100">
+        <div class="card-header fw-semibold d-flex align-items-center gap-2">
+          Sistem kategorileri
+          <i class="bi bi-lock text-body-secondary" title="Salt okunur" aria-hidden="true"></i>
+        </div>
+        <div class="card-body">
+          <p class="small text-body-secondary mb-2">Herkes tarafından kullanılır; yalnızca yönetici değiştirebilir.</p>
+          <div class="d-flex flex-wrap gap-2" data-testid="system">
+            @for (category of visible().system; track category.id) {
+              <app-category-badge [name]="category.name" [icon]="category.icon" [color]="category.color" />
+            } @empty {
+              <span class="small text-body-secondary">{{ loading() ? 'Yükleniyor…' : 'Aramaya uyan sistem kategorisi yok' }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (editing() !== undefined) {
+  <app-category-form-modal [category]="editing() ?? null" [defaultType]="activeType()"
+                           (saved)="onSaved()" (closed)="editing.set(undefined)" />
+}

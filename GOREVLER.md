@@ -89,7 +89,7 @@
 ### Frontend
 - [x] **2.8 Ortak bileşenler:** sayfalı tablo, filtre paneli (aktif filtre sayısı rozeti, “Temizle” butonu), tarih aralığı seçici, kategori rozeti. Filtreler URL query param'larıyla senkron; arama kutusunda 400 ms debounce
 - [x] **2.9 Gelirler / Giderler:** aynı bileşen, `type` route parametresiyle. Ekle/düzenle modalı (Reactive Forms), silme onayı, filtrelenmiş toplam. Düzenlenemeyen kayıtlarda kaynak rozeti gösterilir
-- [ ] **2.10 Kategoriler:** sistem kategorileri (salt okunur) + kendi kategorilerim (ikon ve renk seçici)
+- [x] **2.10 Kategoriler:** sistem kategorileri (salt okunur) + kendi kategorilerim (ikon ve renk seçici)
 
 **Bitti sayılır:**
 - Gelir ve gider eklenebiliyor, düzenlenebiliyor, silinebiliyor

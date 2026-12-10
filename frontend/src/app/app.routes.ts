@@ -8,7 +8,7 @@ const transactionsPage = () =>
   import('./features/transactions/transactions-page/transactions-page').then((m) => m.TransactionsPage);
 
 /** Gerçek ekranı olan menü öğeleri; geri kalanlar "yakında" sayfasına gider. */
-const IMPLEMENTED = ['/dashboard', '/profile', '/incomes', '/expenses'];
+const IMPLEMENTED = ['/dashboard', '/profile', '/incomes', '/expenses', '/categories'];
 
 /** Henüz yapılmamış menü öğeleri: her faz tamamlandıkça gerçek feature rotasıyla değiştirilir. */
 const placeholderRoutes: Routes = NAV_SECTIONS.flatMap((s) => s.items)
@@ -55,6 +55,11 @@ export const routes: Routes = [
       // Aynı bileşen; tip route data'dan input olarak gelir (withComponentInputBinding)
       { path: 'incomes', title: 'Gelirler', data: { type: 'INCOME' }, loadComponent: transactionsPage },
       { path: 'expenses', title: 'Giderler', data: { type: 'EXPENSE' }, loadComponent: transactionsPage },
+      {
+        path: 'categories',
+        title: 'Kategoriler',
+        loadComponent: () => import('./features/categories/categories-page/categories-page').then((m) => m.CategoriesPage),
+      },
       ...placeholderRoutes,
       {
         // Yönetim paneli Faz 7'de gelir; rota şimdiden adminGuard ile korunur

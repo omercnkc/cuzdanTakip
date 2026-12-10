@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { formRequest } from '../../core/interceptors/http-context';
 import { Category, TransactionType } from '../transactions/transaction.models';
 
 const URL = `${environment.apiUrl}/categories`;
@@ -24,4 +25,33 @@ export class CategoriesService {
     if (includeInactive) params['includeInactive'] = 'true';
     return this.http.get<Category[]>(URL, { params });
   }
+
+  /** Aynı ad kullanıcının kendi PASİF kategorisiyse backend yeni kayıt açmaz, onu yeniden aktifleştirir. */
+  create(request: CategoryCreateRequest): Observable<Category> {
+    return this.http.post<Category>(URL, request, { context: formRequest() });
+  }
+
+  /** Tip değiştirilemez (bağlı işlemlerin tip uyumu bozulurdu); gövdede yok. */
+  update(id: number, request: CategoryUpdateRequest): Observable<Category> {
+    return this.http.put<Category>(`${URL}/${id}`, request, { context: formRequest() });
+  }
+
+  /** İşlemlerde kullanılıyorsa backend silmez, pasifleştirir (result = DEACTIVATED). */
+  delete(id: number): Observable<CategoryDeleteResponse> {
+    return this.http.delete<CategoryDeleteResponse>(`${URL}/${id}`);
+  }
+}
+
+export interface CategoryCreateRequest {
+  name: string;
+  type: TransactionType;
+  icon: string;
+  color: string;
+}
+
+export type CategoryUpdateRequest = Omit<CategoryCreateRequest, 'type'>;
+
+export interface CategoryDeleteResponse {
+  id: number;
+  result: 'DELETED' | 'DEACTIVATED';
 }

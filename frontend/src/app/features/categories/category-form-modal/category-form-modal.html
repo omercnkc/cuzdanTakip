@@ -1,0 +1,89 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="cat-form-title"
+     (click)="cancel()">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" (click)="$event.stopPropagation()">
+    <form class="modal-content" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title" id="cat-form-title">{{ isEdit() ? 'Kategoriyi düzenle' : 'Kategori ekle' }}</h5>
+        <button type="button" class="btn-close" aria-label="Kapat" [disabled]="saving()" (click)="cancel()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (formError(); as message) {
+          <div class="alert alert-danger py-2 small" role="alert">{{ message }}</div>
+        }
+
+        <div class="d-flex align-items-center gap-2 mb-3 p-2 rounded bg-body-tertiary">
+          <span class="small text-body-secondary">Önizleme:</span>
+          <app-category-badge data-testid="preview" [name]="preview().name" [icon]="preview().icon" [color]="preview().color" />
+        </div>
+
+        <div class="mb-3">
+          <label for="cat-name" class="form-label">Ad</label>
+          <input #nameInput id="cat-name" type="text" class="form-control" autocomplete="off" formControlName="name"
+                 [attr.maxlength]="nameMax"
+                 [class.is-invalid]="form.controls.name.touched && form.controls.name.invalid" />
+          <app-field-error [control]="form.controls.name" />
+        </div>
+
+        <fieldset class="mb-3">
+          <legend class="form-label fs-6">Tip</legend>
+          <div class="btn-group w-100" role="group">
+            <input type="radio" class="btn-check" id="cat-type-expense" value="EXPENSE" formControlName="type" />
+            <label class="btn btn-outline-secondary" for="cat-type-expense"><i class="bi bi-arrow-up-circle me-1" aria-hidden="true"></i>Gider</label>
+            <input type="radio" class="btn-check" id="cat-type-income" value="INCOME" formControlName="type" />
+            <label class="btn btn-outline-secondary" for="cat-type-income"><i class="bi bi-arrow-down-circle me-1" aria-hidden="true"></i>Gelir</label>
+          </div>
+          @if (isEdit()) {
+            <div class="form-text">Tip sonradan değiştirilemez: bu kategoriye bağlı kayıtların tipi bozulurdu.</div>
+          }
+        </fieldset>
+
+        <div class="mb-3">
+          <span class="form-label d-block" id="cat-icon-label">İkon</span>
+          <div class="icon-grid" role="radiogroup" aria-labelledby="cat-icon-label" (keydown)="moveIcon($event)">
+            @for (option of icons; track option.icon) {
+              <button type="button" role="radio" class="btn btn-outline-secondary icon-option"
+                      [class.active]="form.controls.icon.value === option.icon"
+                      [attr.aria-checked]="form.controls.icon.value === option.icon"
+                      [attr.tabindex]="form.controls.icon.value === option.icon ? 0 : -1"
+                      [attr.data-icon]="option.icon" [title]="option.label" [attr.aria-label]="option.label"
+                      (click)="selectIcon(option.icon)">
+                <i class="bi {{ option.icon }}" aria-hidden="true"></i>
+              </button>
+            }
+          </div>
+          <app-field-error [control]="form.controls.icon" />
+        </div>
+
+        <div>
+          <span class="form-label d-block" id="cat-color-label">Renk</span>
+          <div class="d-flex flex-wrap align-items-center gap-2" role="radiogroup" aria-labelledby="cat-color-label">
+            @for (color of colors; track color) {
+              <button type="button" role="radio" class="swatch" [style.background-color]="color"
+                      [class.selected]="form.controls.color.value === color"
+                      [attr.aria-checked]="form.controls.color.value === color" [attr.aria-label]="color"
+                      (click)="selectColor(color)"></button>
+            }
+            <label class="d-inline-flex align-items-center gap-1 small text-body-secondary ms-1">
+              Özel
+              <input type="color" class="form-control form-control-color color-input" aria-label="Özel renk"
+                     [value]="form.controls.color.value" (input)="onCustomColor($event)" />
+            </label>
+          </div>
+          <app-field-error [control]="form.controls.color" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="cancel()">Vazgeç</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          Kaydet
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
