@@ -19,6 +19,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.validation.FieldError;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -44,15 +45,28 @@ public class GlobalExceptionHandler {
         return build(ex.getHttpStatus(), ex.getErrorCode().code(), ex.getMessage(), request, List.of());
     }
 
-    /** @Valid @RequestBody doğrulama hataları: alan bazında listelenir. */
+    /**
+     * @Valid @RequestBody ve @Valid @ModelAttribute (query parametresi nesneleri) doğrulama hataları:
+     * alan bazında listelenir.
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleBodyValidation(MethodArgumentNotValidException ex,
                                                               HttpServletRequest request) {
         List<ErrorResponse.FieldViolation> violations = ex.getBindingResult().getFieldErrors().stream()
-                .map(fe -> new ErrorResponse.FieldViolation(fe.getField(), fe.getDefaultMessage()))
+                .map(fe -> new ErrorResponse.FieldViolation(fe.getField(), messageOf(fe)))
                 .toList();
         return build(CommonErrorCode.VALIDATION_FAILED, request, violations);
     }
+
+    /**
+     * Tip dönüşümü hatası (ör. {@code ?type=FOO}, {@code ?startDate=10.12.2026}): Spring'in mesajı İngilizce
+     * ve iç sınıf adlarını içerir ("Failed to convert ... com.cuzdan..."); kullanıcıya genel mesaj gösterilir.
+     */
+    static String messageOf(FieldError fieldError) {
+        return fieldError.isBindingFailure() ? INVALID_VALUE_MESSAGE : fieldError.getDefaultMessage();
+    }
+
+    static final String INVALID_VALUE_MESSAGE = "Geçersiz değer";
 
     /** @PathVariable / @RequestParam üzerindeki doğrulama hataları (Spring 6.1+). */
     @ExceptionHandler(HandlerMethodValidationException.class)
