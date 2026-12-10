@@ -83,7 +83,7 @@
 - [x] **2.3 Kategoriler:** sistem kategorileri + kullanıcının kendi kategorileri. Kullanılan kategori silinmek istenirse pasifleştirilir. `@Cacheable` / `@CacheEvict`
 - [x] **2.4 İşlem CRUD:** sahiplik kontrolü (`findByIdAndUserId`; başkasının kaydı → 404), soft delete, `source`'a göre `editable` bayrağı ve `TRANSACTION_NOT_EDITABLE` kontrolü, kategori tipi ile işlem tipinin uyumu
 - [x] **2.5 Filtreleme:** JPA `Specification` (tip, kategori, tarih aralığı, tutar aralığı, ödeme yöntemi, kaynak, metin arama), `Pageable`, sıralama alanları için beyaz liste, en fazla 2 yıllık tarih aralığı, `size` en fazla 100. Yanıtta filtrelenmiş kayıtların toplam tutarı
-- [ ] **2.6 Admin sistem kategorileri:** `/api/admin/categories` CRUD
+- [x] **2.6 Admin sistem kategorileri:** `/api/admin/categories` CRUD
 - [ ] **2.7 Testler:** Specification testleri, sahiplik testleri, doğrulama testleri
 
 ### Frontend

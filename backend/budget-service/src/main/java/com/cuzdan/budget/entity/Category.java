@@ -60,6 +60,15 @@ public class Category extends BaseEntity {
         return category;
     }
 
+    /** Admin'in eklediği sistem kategorisi (user_id NULL). Kodu yoktur; kodlu kategoriler seed ile gelir. */
+    public static Category createSystem(String name, TransactionType type, String icon, String color) {
+        Category category = new Category();
+        category.type = type;
+        category.active = true;
+        category.applyDetails(name, icon, color);
+        return category;
+    }
+
     public void update(String name, String icon, String color) {
         applyDetails(name, icon, color);
     }

@@ -12,6 +12,8 @@ public enum BudgetErrorCode implements ErrorCode {
     CATEGORY_NAME_EXISTS(HttpStatus.CONFLICT, "\"{0}\" adında bir kategori zaten var"),
     /** Sistem kategorileri herkese görünür ama yalnızca admin değiştirir. */
     SYSTEM_CATEGORY_READ_ONLY(HttpStatus.FORBIDDEN, "Sistem kategorileri değiştirilemez veya silinemez"),
+    /** Kodun dayandığı sistem kategorisi (ör. Grup Harcaması); adı değişebilir, silinemez. */
+    SYSTEM_CATEGORY_PROTECTED(HttpStatus.CONFLICT, "\"{0}\" kategorisi uygulama tarafından kullanıldığı için silinemez"),
     /** İşlem tipi (gelir/gider) ile kategori tipi aynı olmalı. */
     CATEGORY_TYPE_MISMATCH(HttpStatus.UNPROCESSABLE_CONTENT, "Seçilen kategori bu işlem tipine uygun değil"),
     /** Silinmiş (pasif) kategori yeni işlemde seçilemez; mevcut işlemlerde kalabilir. */

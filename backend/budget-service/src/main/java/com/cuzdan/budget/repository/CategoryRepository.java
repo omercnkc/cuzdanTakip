@@ -35,4 +35,16 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
             """)
     List<Category> findSameName(@Param("userId") Long userId, @Param("type") TransactionType type,
                                 @Param("name") String name);
+
+    // ---- Admin: yalnızca sistem kategorileri (user_id NULL) ----
+
+    @Query("select c from Category c where c.userId is null order by c.type, c.name")
+    List<Category> findSystem();
+
+    @Query("select c from Category c where c.userId is null and c.id = :id")
+    Optional<Category> findSystemById(@Param("id") Long id);
+
+    /** Aynı tipte aynı adlı sistem kategorisi (turkish_ci: büyük/küçük harf duyarsız); UK gereği en fazla bir. */
+    @Query("select c from Category c where c.userId is null and c.type = :type and c.name = :name")
+    Optional<Category> findSystemByTypeAndName(@Param("type") TransactionType type, @Param("name") String name);
 }
