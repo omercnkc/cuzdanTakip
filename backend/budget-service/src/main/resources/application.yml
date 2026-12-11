@@ -65,6 +65,9 @@ jobs:
     cron: "0 0 9 * * *"
   bill-reminder:
     cron: "0 0 9 * * *"
+  # Her ayın 1'i 08:00: geçen ayın özeti
+  monthly-summary:
+    cron: "0 0 8 1 * *"
 
 eureka:
   client:

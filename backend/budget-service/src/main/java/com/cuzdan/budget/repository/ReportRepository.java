@@ -6,6 +6,8 @@ import com.cuzdan.budget.repository.ReportRows.CategoryTotal;
 import com.cuzdan.budget.repository.ReportRows.DayTotal;
 import com.cuzdan.budget.repository.ReportRows.MethodTotal;
 import com.cuzdan.budget.repository.ReportRows.MonthTotal;
+import com.cuzdan.budget.repository.ReportRows.UserCategoryTotal;
+import com.cuzdan.budget.repository.ReportRows.UserTypeTotal;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.jpa.repository.Query;
@@ -62,4 +64,27 @@ public interface ReportRepository extends Repository<Transaction, Long> {
             """)
     List<MethodTotal> sumByPaymentMethod(@Param("userId") Long userId, @Param("type") TransactionType type,
                                          @Param("start") LocalDate start, @Param("end") LocalDate end);
+
+    /**
+     * MonthlySummaryJob: o aydaki tüm kullanıcıların gelir ve gider toplamı (tek sorgu, kullanıcı sayısından
+     * bağımsız). Kullanıcı başına sorgu atılsaydı 10.000 kullanıcıda 10.000 sorgu olurdu.
+     */
+    @Query("""
+            select t.userId as userId, t.type as type, sum(t.amount) as total, count(t) as count
+            from Transaction t
+            where t.transactionDate between :start and :end
+            group by t.userId, t.type
+            """)
+    List<UserTypeTotal> sumByUserAndType(@Param("start") LocalDate start, @Param("end") LocalDate end);
+
+    /** MonthlySummaryJob: o aydaki tüm kullanıcıların kategori başına gideri (en çok harcanan ve bütçeler için). */
+    @Query("""
+            select t.userId as userId, c.id as categoryId, c.name as name, sum(t.amount) as total
+            from Transaction t join t.category c
+            where t.type = com.cuzdan.budget.entity.TransactionType.EXPENSE
+              and t.transactionDate between :start and :end
+            group by t.userId, c.id, c.name
+            """)
+    List<UserCategoryTotal> sumExpensesByUserAndCategory(@Param("start") LocalDate start,
+                                                         @Param("end") LocalDate end);
 }

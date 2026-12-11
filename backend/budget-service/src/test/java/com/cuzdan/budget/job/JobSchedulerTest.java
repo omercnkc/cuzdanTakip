@@ -34,6 +34,7 @@ class JobSchedulerTest {
     private final SubscriptionReminderJob subscriptionReminderJob = mock(SubscriptionReminderJob.class);
     private final BillReminderJob billReminderJob = mock(BillReminderJob.class);
     private final BillOverdueJob billOverdueJob = mock(BillOverdueJob.class);
+    private final MonthlySummaryJob monthlySummaryJob = mock(MonthlySummaryJob.class);
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withInitializer(context -> context.getEnvironment().getPropertySources().addLast(applicationYml()))
@@ -41,20 +42,23 @@ class JobSchedulerTest {
             .withBean(SubscriptionChargeJob.class, () -> subscriptionChargeJob)
             .withBean(SubscriptionReminderJob.class, () -> subscriptionReminderJob)
             .withBean(BillReminderJob.class, () -> billReminderJob)
-            .withBean(BillOverdueJob.class, () -> billOverdueJob);
+            .withBean(BillOverdueJob.class, () -> billOverdueJob)
+            .withBean(MonthlySummaryJob.class, () -> monthlySummaryJob);
 
     @Test
-    void dortCronTurkiyeSaatiyleKurulur() {
+    void besCronTurkiyeSaatiyleKurulur() {
         runner.run(context -> {
             Map<String, CronTask> tasks = cronTasks(context.getBean(ScheduledTaskHolder.class));
 
             assertThat(tasks).containsOnlyKeys("subscriptionCharge", "billOverdue", "subscriptionReminder",
-                    "billReminder");
+                    "billReminder", "monthlySummary");
             // Türkiye saati → UTC: 00:10 = 21:10, 00:20 = 21:20, 09:00 = 06:00
             assertThat(nextRun(tasks.get("subscriptionCharge"))).isEqualTo("2026-12-09T21:10:00Z");
             assertThat(nextRun(tasks.get("billOverdue"))).isEqualTo("2026-12-09T21:20:00Z");
             assertThat(nextRun(tasks.get("subscriptionReminder"))).isEqualTo("2026-12-10T06:00:00Z");
             assertThat(nextRun(tasks.get("billReminder"))).isEqualTo("2026-12-10T06:00:00Z");
+            // Ayın 1'i 08:00 Türkiye = 05:00 UTC; sıradaki 1 Ocak 2027
+            assertThat(nextRun(tasks.get("monthlySummary"))).isEqualTo("2027-01-01T05:00:00Z");
         });
     }
 
@@ -67,11 +71,13 @@ class JobSchedulerTest {
             tasks.get("billOverdue").getRunnable().run();
             tasks.get("subscriptionReminder").getRunnable().run();
             tasks.get("billReminder").getRunnable().run();
+            tasks.get("monthlySummary").getRunnable().run();
 
             verify(subscriptionChargeJob).run();
             verify(billOverdueJob).run();
             verify(subscriptionReminderJob).run();
             verify(billReminderJob).run();
+            verify(monthlySummaryJob).run();
         });
     }
 

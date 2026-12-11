@@ -18,6 +18,7 @@ public class JobScheduler {
     private final SubscriptionReminderJob subscriptionReminderJob;
     private final BillReminderJob billReminderJob;
     private final BillOverdueJob billOverdueJob;
+    private final MonthlySummaryJob monthlySummaryJob;
 
     @Scheduled(cron = "${jobs.subscription-charge.cron}", zone = TimeConfig.BUSINESS_ZONE_ID)
     public void subscriptionCharge() {
@@ -37,5 +38,10 @@ public class JobScheduler {
     @Scheduled(cron = "${jobs.bill-overdue.cron}", zone = TimeConfig.BUSINESS_ZONE_ID)
     public void billOverdue() {
         billOverdueJob.run();
+    }
+
+    @Scheduled(cron = "${jobs.monthly-summary.cron}", zone = TimeConfig.BUSINESS_ZONE_ID)
+    public void monthlySummary() {
+        monthlySummaryJob.run();
     }
 }

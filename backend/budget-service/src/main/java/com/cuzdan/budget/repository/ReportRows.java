@@ -37,6 +37,28 @@ public final class ReportRows {
         BigDecimal getTotal();
     }
 
+    /** MonthlySummaryJob: kullanıcı ve tip başına toplam ve kayıt sayısı. */
+    public interface UserTypeTotal {
+        Long getUserId();
+
+        TransactionType getType();
+
+        BigDecimal getTotal();
+
+        Long getCount();
+    }
+
+    /** MonthlySummaryJob: kullanıcı ve kategori başına gider. */
+    public interface UserCategoryTotal {
+        Long getUserId();
+
+        Long getCategoryId();
+
+        String getName();
+
+        BigDecimal getTotal();
+    }
+
     public interface MethodTotal {
         /** null: ödeme yöntemi girilmemiş kayıtlar. */
         PaymentMethod getMethod();

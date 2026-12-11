@@ -45,4 +45,12 @@ public class BudgetEventLogger {
         log.info("Olay yayınlandı: {} userId={} billId={} dueDate={}",
                 BillOverdueEvent.EVENT_TYPE, event.userId(), event.billId(), event.dueDate());
     }
+
+    @TransactionalEventListener
+    public void onMonthlySummaryReady(MonthlySummaryReadyEvent event) {
+        log.info("Olay yayınlandı: {} userId={} period={} income={} expense={} net={} top={} budgets={}",
+                MonthlySummaryReadyEvent.EVENT_TYPE, event.userId(), event.period(), event.totalIncome(),
+                event.totalExpense(), event.net(),
+                event.topCategory() == null ? null : event.topCategory().name(), event.budgets());
+    }
 }

@@ -29,6 +29,14 @@ public interface BudgetRepository extends JpaRepository<Budget, Long> {
             """)
     List<Budget> findByPeriod(@Param("userId") Long userId, @Param("period") LocalDate period);
 
+    /** MonthlySummaryJob: o ayın tüm kullanıcılardaki bütçeleri (kategori aynı sorguda). */
+    @Query("""
+            select b from Budget b left join fetch b.category
+            where b.period = :period
+            order by b.userId, b.id
+            """)
+    List<Budget> findAllByPeriod(@Param("period") LocalDate period);
+
     /**
      * Eşik kontrolü için o ayın bütçeleri, satır kilidiyle (SELECT ... FOR UPDATE). Aynı kullanıcının iki gideri
      * aynı anda eklenirse ikinci kontrol birincinin commit'ini bekler ve güncel last_alert_level'ı görür; aynı
