@@ -8,14 +8,17 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
  * Aylık bütçe limiti (plan §7.2). {@code category == null} ise o ayın toplam bütçesidir.
- * Faz 3.1'de yalnızca tablo eşlemesi; CRUD 3.5'te, eşik kontrolü 3.6'da.
+ * Kategori ve dönem oluşturulduktan sonra değişmez (başka ayın / kategorinin bütçesi ayrı kayıttır);
+ * yalnızca limit ve uyarı eşiği güncellenir. Eşik kontrolü 3.6'da.
  * <p>
  * Şemadaki {@code category_key} (COALESCE(category_id, 0)) kolonu yalnızca tekillik kısıtı içindir, eşlenmez.
  */
@@ -47,4 +50,44 @@ public class Budget extends BaseEntity {
     /** Son gönderilen uyarı yüzdesi; 0 = henüz yok. Aynı uyarının tekrar gitmesini engeller (3.6). */
     @Column(name = "last_alert_level", nullable = false)
     private int lastAlertLevel;
+
+    /** Kategori bütçesi için GİDER kategorisi, toplam bütçe için null. */
+    public static Budget create(Long userId, Category category, YearMonth period, BigDecimal limitAmount,
+                                int alertThreshold) {
+        Budget budget = new Budget();
+        budget.userId = userId;
+        budget.category = category;
+        budget.period = period.atDay(1);
+        budget.apply(limitAmount, alertThreshold);
+        return budget;
+    }
+
+    /**
+     * Limit ya da eşik değişince gönderilmiş uyarı seviyesi sıfırlanır: yeni limitle %80'e yeniden ulaşılırsa
+     * kullanıcı tekrar uyarılmalı (eski limitin uyarısı yeni limit için anlamsız).
+     */
+    public void update(BigDecimal limitAmount, int alertThreshold) {
+        apply(limitAmount, alertThreshold);
+        this.lastAlertLevel = 0;
+    }
+
+    /** Aynı kategori, limit ve eşikle başka ayın bütçesi; uyarı geçmişi taşınmaz. */
+    public Budget copyTo(YearMonth target) {
+        return create(userId, category, target, limitAmount, alertThreshold);
+    }
+
+    public YearMonth getPeriodMonth() {
+        return YearMonth.from(period);
+    }
+
+    /** Toplam bütçe ise 0, değilse kategori id'si (DB'deki category_key ile aynı anahtar). */
+    public long categoryKey() {
+        return category == null ? 0L : category.getId();
+    }
+
+    private void apply(BigDecimal limitAmount, int alertThreshold) {
+        // Doğrulama en fazla 2 ondalık haneye izin verir; setScale yalnızca 5000 → 5000.00 biçimini sabitler
+        this.limitAmount = limitAmount.setScale(2, RoundingMode.UNNECESSARY);
+        this.alertThreshold = alertThreshold;
+    }
 }

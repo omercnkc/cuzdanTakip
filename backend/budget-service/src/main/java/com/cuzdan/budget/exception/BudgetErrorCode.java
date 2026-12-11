@@ -46,6 +46,15 @@ public enum BudgetErrorCode implements ErrorCode {
     /** Gelecek tarihli ödeme kaydedilemez (henüz yapılmamış bir ödeme). */
     BILL_PAID_DATE_IN_FUTURE(HttpStatus.BAD_REQUEST, "Ödeme tarihi bugünden sonra olamaz"),
 
+    // ---- Bütçeler (3.5) ----
+    /** Bütçe yok ya da başka kullanıcıya ait (varlığı sızdırılmaz). */
+    BUDGET_NOT_FOUND(HttpStatus.NOT_FOUND, "Bütçe bulunamadı"),
+    /** Aynı ay ve kategori (ya da toplam) için ikinci bütçe; plan §9.3. */
+    BUDGET_ALREADY_EXISTS(HttpStatus.CONFLICT, "{0} için bu ayda zaten bir bütçe var"),
+    /** Bütçe harcamayı sınırlar; gelir kategorisine bütçe konmaz. */
+    BUDGET_CATEGORY_NOT_EXPENSE(HttpStatus.UNPROCESSABLE_CONTENT, "Bütçe için bir gider kategorisi seçilmeli"),
+    BUDGET_COPY_SAME_PERIOD(HttpStatus.BAD_REQUEST, "Kaynak ve hedef ay aynı olamaz"),
+
     // ---- Liste filtreleri (400: istemci düzeltebilir) ----
     FILTER_INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "Başlangıç tarihi bitiş tarihinden sonra olamaz"),
     FILTER_DATE_RANGE_TOO_LONG(HttpStatus.BAD_REQUEST, "Tarih aralığı en fazla {0} yıl olabilir"),
