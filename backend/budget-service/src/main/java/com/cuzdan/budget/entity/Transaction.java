@@ -89,6 +89,21 @@ public class Transaction extends BaseEntity {
         return transaction;
     }
 
+    /**
+     * Fatura ödemesiyle oluşan gider (source = BILL, sourceRefId = fatura id'si). Kategori faturanınkidir;
+     * sonradan pasifleşmiş olsa bile ödeme kaydı o kategoride kalır.
+     */
+    public static Transaction createForBill(Long userId, Long billId, Category category, BigDecimal amount,
+                                            LocalDate paidDate, String billName, PaymentMethod paymentMethod) {
+        Transaction transaction = new Transaction();
+        transaction.userId = userId;
+        transaction.source = TransactionSource.BILL;
+        transaction.sourceRefId = billId;
+        transaction.currency = DEFAULT_CURRENCY;
+        transaction.apply(category, TransactionType.EXPENSE, amount, paidDate, billName, paymentMethod);
+        return transaction;
+    }
+
     /** Kaynak ve sahip değişmez; düzenlenebilirlik kontrolü serviste yapılır. */
     public void update(Category category, TransactionType type, BigDecimal amount, LocalDate transactionDate,
                        String description, PaymentMethod paymentMethod) {

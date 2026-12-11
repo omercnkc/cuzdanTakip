@@ -61,7 +61,8 @@ class SubscriptionServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new SubscriptionService(subscriptionRepository, categoryRepository, new SubscriptionMapperImpl(),
+        service = new SubscriptionService(subscriptionRepository, new ExpenseCategories(categoryRepository),
+                new SubscriptionMapperImpl(),
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 

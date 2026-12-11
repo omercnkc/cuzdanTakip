@@ -211,17 +211,18 @@ class Phase3SchemaIntegrationTest extends AbstractIntegrationTest {
 
     private void insertBill(long categoryId) {
         jdbc.update("""
-                INSERT INTO bills (user_id, category_id, name, amount, due_date, created_at, updated_at)
-                VALUES (?, ?, 'Elektrik', 450.00, '2026-12-20', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))""",
+                INSERT INTO bills (user_id, category_id, name, amount, due_date, due_day, created_at, updated_at)
+                VALUES (?, ?, 'Elektrik', 450.00, '2026-12-20', 20, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))""",
                 USER, categoryId);
     }
 
     private void insertBill(String status, String paidDate, Long paidTransactionId) {
         jdbc.update("""
-                INSERT INTO bills (user_id, category_id, name, amount, due_date, status, paid_date, paid_transaction_id,
-                    created_at, updated_at)
-                VALUES (?, ?, 'Elektrik', 450.00, '2026-12-20', ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))""",
-                USER, BILL, status, paidDate, paidTransactionId);
+                INSERT INTO bills (user_id, category_id, name, amount, due_date, due_day, status, paid_date,
+                    paid_transaction_id, paid_amount, created_at, updated_at)
+                VALUES (?, ?, 'Elektrik', 450.00, '2026-12-20', 20, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))""",
+                // V4: ödenen tutar ödeme tarihiyle birlikte dolar
+                USER, BILL, status, paidDate, paidTransactionId, paidDate != null ? "450.00" : null);
     }
 
     private void insertSubscription(long categoryId) {

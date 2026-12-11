@@ -8,7 +8,10 @@ public enum TransactionSource {
 
     /** Kullanıcının elle girdiği kayıt. */
     MANUAL(true, "elle girilen kayıt"),
-    /** Fatura ödemesiyle oluşan gider (Faz 3.4). Plan kısıt koymuyor; 3.4'te tekrar değerlendirilecek. */
+    /**
+     * Fatura ödemesiyle oluşan gider (Faz 3.4). Kullanıcı düzenleyebilir: tutarı ya da tarihi düzeltmek normal
+     * bir ihtiyaç ve başka bir bakiyeyi bozmaz. Faturadaki paid_amount ödeme anının kaydı olarak kalır.
+     */
     BILL(true, "fatura ödemesi"),
     /** Abonelik job'unun ürettiği gider (Faz 3). Sahibi abonelik akışıdır. */
     SUBSCRIPTION(false, "abonelik"),

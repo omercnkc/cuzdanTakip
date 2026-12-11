@@ -7,10 +7,8 @@ import com.cuzdan.budget.dto.response.SubscriptionResponse;
 import com.cuzdan.budget.entity.Category;
 import com.cuzdan.budget.entity.Subscription;
 import com.cuzdan.budget.entity.SubscriptionStatus;
-import com.cuzdan.budget.entity.TransactionType;
 import com.cuzdan.budget.exception.BudgetErrorCode;
 import com.cuzdan.budget.mapper.SubscriptionMapper;
-import com.cuzdan.budget.repository.CategoryRepository;
 import com.cuzdan.budget.repository.SubscriptionRepository;
 import com.cuzdan.common.exception.BaseException;
 import com.cuzdan.common.exception.BusinessException;
@@ -29,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Abonelikler (plan §8.2).
  * <ul>
  *   <li>Sahiplik: başkasının aboneliği → 404</li>
- *   <li>Kategori: kullanıcıya görünür, GİDER tipinde ve aktif (değişmiyorsa pasif olabilir)</li>
+ *   <li>Kategori: {@link ExpenseCategories} (görünür, GİDER tipinde, aktif; değişmiyorsa pasif olabilir)</li>
  *   <li>Durum: ACTIVE ⇄ PAUSED, ikisinden de CANCELLED; CANCELLED son durum (düzenlenemez, silinebilir).
  *       Aynı duruma geçiş hata değildir (çift tıklama / tekrar gönderim güvenli)</li>
  *   <li>Tarihler: "bugün" Europe/Istanbul takvimine göre; geçmiş dönemler geriye dönük ücretlendirilmez</li>
@@ -46,7 +44,7 @@ public class SubscriptionService {
     public static final int MAX_UPCOMING_DAYS = 365;
 
     private final SubscriptionRepository subscriptionRepository;
-    private final CategoryRepository categoryRepository;
+    private final ExpenseCategories expenseCategories;
     private final SubscriptionMapper subscriptionMapper;
     private final Clock clock;
 
@@ -83,7 +81,8 @@ public class SubscriptionService {
     @Transactional
     public SubscriptionResponse create(Long userId, SubscriptionRequest request) {
         validateDates(request);
-        Category category = resolveCategory(userId, request.categoryId(), null);
+        Category category = expenseCategories.resolve(userId, request.categoryId(), null,
+                BudgetErrorCode.SUBSCRIPTION_CATEGORY_NOT_EXPENSE);
         Subscription subscription = subscriptionRepository.save(Subscription.create(userId, category,
                 request.name(), request.amount(), request.billingCycle(), request.startDate(), request.endDate(),
                 request.reminderDaysOrDefault(), request.autoCreateExpenseOrDefault(), today()));
@@ -95,7 +94,8 @@ public class SubscriptionService {
         validateDates(request);
         Subscription subscription = findOwned(userId, id);
         requireNotCancelled(subscription);
-        Category category = resolveCategory(userId, request.categoryId(), subscription.getCategory());
+        Category category = expenseCategories.resolve(userId, request.categoryId(), subscription.getCategory(),
+                BudgetErrorCode.SUBSCRIPTION_CATEGORY_NOT_EXPENSE);
         subscription.update(category, request.name(), request.amount(), request.billingCycle(),
                 request.startDate(), request.endDate(), request.reminderDaysOrDefault(),
                 request.autoCreateExpenseOrDefault(), today());
@@ -150,23 +150,5 @@ public class SubscriptionService {
     private Subscription findOwned(Long userId, Long id) {
         return subscriptionRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException(BudgetErrorCode.SUBSCRIPTION_NOT_FOUND));
-    }
-
-    /**
-     * @param current güncellemede mevcut kategori. Değişmiyorsa pasif olması sorun değil (TransactionService
-     *                ile aynı kural): sonradan pasifleşen kategorideki aboneliğin tutarı düzeltilebilsin.
-     */
-    private Category resolveCategory(Long userId, Long categoryId, Category current) {
-        boolean unchanged = current != null && current.getId().equals(categoryId);
-        Category category = unchanged ? current : categoryRepository.findVisibleById(categoryId, userId)
-                .orElseThrow(() -> new ResourceNotFoundException(BudgetErrorCode.CATEGORY_NOT_FOUND));
-
-        if (category.getType() != TransactionType.EXPENSE) {
-            throw new BusinessException(BudgetErrorCode.SUBSCRIPTION_CATEGORY_NOT_EXPENSE);
-        }
-        if (!unchanged && !category.isActive()) {
-            throw new BusinessException(BudgetErrorCode.CATEGORY_INACTIVE);
-        }
-        return category;
     }
 }

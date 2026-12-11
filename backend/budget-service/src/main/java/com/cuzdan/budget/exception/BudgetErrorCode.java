@@ -36,6 +36,16 @@ public enum BudgetErrorCode implements ErrorCode {
     /** Bitiş tarihi geçmiş abonelik devam ettirilemez (job zaten iptal edecek). */
     SUBSCRIPTION_ENDED(HttpStatus.UNPROCESSABLE_CONTENT, "Aboneliğin bitiş tarihi geçmiş; devam ettirmek için bitiş tarihini güncelleyin"),
 
+    // ---- Faturalar (3.4) ----
+    /** Fatura yok ya da başka kullanıcıya ait (varlığı sızdırılmaz). */
+    BILL_NOT_FOUND(HttpStatus.NOT_FOUND, "Fatura bulunamadı"),
+    /** Fatura ödenince gider kaydı oluşur; gelir kategorisi seçilemez. */
+    BILL_CATEGORY_NOT_EXPENSE(HttpStatus.UNPROCESSABLE_CONTENT, "Fatura için bir gider kategorisi seçilmeli"),
+    /** PAID son durumdur: tekrar ödenemez, güncellenemez (silinebilir). */
+    BILL_ALREADY_PAID(HttpStatus.CONFLICT, "Bu fatura zaten ödenmiş"),
+    /** Gelecek tarihli ödeme kaydedilemez (henüz yapılmamış bir ödeme). */
+    BILL_PAID_DATE_IN_FUTURE(HttpStatus.BAD_REQUEST, "Ödeme tarihi bugünden sonra olamaz"),
+
     // ---- Liste filtreleri (400: istemci düzeltebilir) ----
     FILTER_INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "Başlangıç tarihi bitiş tarihinden sonra olamaz"),
     FILTER_DATE_RANGE_TOO_LONG(HttpStatus.BAD_REQUEST, "Tarih aralığı en fazla {0} yıl olabilir"),
