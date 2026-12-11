@@ -35,13 +35,15 @@ class AdminCategoryServiceTest {
     private static final Long ADMIN_ID = 1L;
 
     @Mock
+    private UserCacheEvictor userCaches;
+    @Mock
     private CategoryRepository categoryRepository;
 
     private AdminCategoryService service;
 
     @BeforeEach
     void setUp() {
-        service = new AdminCategoryService(categoryRepository, new CategoryMapperImpl());
+        service = new AdminCategoryService(categoryRepository, new CategoryMapperImpl(), userCaches);
     }
 
     @Test

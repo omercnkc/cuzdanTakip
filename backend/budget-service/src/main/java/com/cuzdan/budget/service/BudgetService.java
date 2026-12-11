@@ -49,6 +49,7 @@ public class BudgetService {
     private final ExpenseCategories expenseCategories;
     private final BudgetMapper budgetMapper;
     private final Clock clock;
+    private final UserCacheEvictor userCaches;
 
     @Transactional(readOnly = true)
     public List<BudgetResponse> list(Long userId, YearMonth period) {
@@ -71,6 +72,7 @@ public class BudgetService {
 
     @Transactional
     public BudgetResponse create(Long userId, BudgetCreateRequest request) {
+        userCaches.evict(userId);
         Category category = request.categoryId() == null ? null : expenseCategories.resolve(userId,
                 request.categoryId(), null, BudgetErrorCode.BUDGET_CATEGORY_NOT_EXPENSE);
         if (budgetRepository.existsFor(userId, request.period().atDay(1), request.categoryId())) {
@@ -83,6 +85,7 @@ public class BudgetService {
 
     @Transactional
     public BudgetResponse update(Long userId, Long id, BudgetUpdateRequest request) {
+        userCaches.evict(userId);
         Budget budget = findOwned(userId, id);
         budget.update(request.limitAmount(), request.alertThresholdOrDefault());
         return budgetMapper.toResponse(budget);
@@ -90,6 +93,7 @@ public class BudgetService {
 
     @Transactional
     public void delete(Long userId, Long id) {
+        userCaches.evict(userId);
         budgetRepository.delete(findOwned(userId, id));
     }
 
@@ -103,6 +107,7 @@ public class BudgetService {
      */
     @Transactional
     public BudgetCopyResponse copy(Long userId, YearMonth from, YearMonth to) {
+        userCaches.evict(userId);
         YearMonth target = orCurrent(to);
         YearMonth source = from != null ? from : target.minusMonths(1);
         if (source.equals(target)) {

@@ -56,6 +56,7 @@ public class BillService {
     private final BillMapper billMapper;
     private final BudgetThresholdChecker budgetThresholdChecker;
     private final Clock clock;
+    private final UserCacheEvictor userCaches;
 
     @Transactional(readOnly = true)
     public PageResponse<BillResponse> list(Long userId, BillFilter filter, Pageable pageable) {
@@ -71,6 +72,7 @@ public class BillService {
 
     @Transactional
     public BillResponse create(Long userId, BillRequest request) {
+        userCaches.evict(userId);
         Category category = expenseCategories.resolve(userId, request.categoryId(), null,
                 BudgetErrorCode.BILL_CATEGORY_NOT_EXPENSE);
         Bill bill = billRepository.save(Bill.create(userId, category, request.name(), request.amount(),
@@ -80,6 +82,7 @@ public class BillService {
 
     @Transactional
     public BillResponse update(Long userId, Long id, BillRequest request) {
+        userCaches.evict(userId);
         Bill bill = findUnpaid(userId, id);
         Category category = expenseCategories.resolve(userId, request.categoryId(), bill.getCategory(),
                 BudgetErrorCode.BILL_CATEGORY_NOT_EXPENSE);
@@ -90,6 +93,7 @@ public class BillService {
 
     @Transactional
     public BillPayResponse pay(Long userId, Long id, BillPayRequest request) {
+        userCaches.evict(userId);
         Bill bill = findUnpaid(userId, id);
         LocalDate today = today();
         LocalDate paidDate = request.paidDate() != null ? request.paidDate() : today;
@@ -113,6 +117,7 @@ public class BillService {
 
     @Transactional
     public void delete(Long userId, Long id) {
+        userCaches.evict(userId);
         billRepository.delete(findOwned(userId, id));
     }
 

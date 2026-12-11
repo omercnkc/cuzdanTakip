@@ -21,6 +21,7 @@ import com.cuzdan.budget.event.SubscriptionChargedEvent;
 import com.cuzdan.budget.repository.SubscriptionRepository;
 import com.cuzdan.budget.repository.TransactionRepository;
 import com.cuzdan.budget.service.BudgetThresholdChecker;
+import com.cuzdan.budget.service.UserCacheEvictor;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -42,6 +43,8 @@ class SubscriptionChargerTest {
     private static final Long SUB_ID = 30L;
 
     @Mock
+    private UserCacheEvictor userCaches;
+    @Mock
     private SubscriptionRepository subscriptionRepository;
     @Mock
     private TransactionRepository transactionRepository;
@@ -56,7 +59,7 @@ class SubscriptionChargerTest {
     void setUp() {
         ApplicationEventPublisher publisher = events::add;
         charger = new SubscriptionCharger(subscriptionRepository, transactionRepository, budgetThresholdChecker,
-                publisher);
+                publisher, userCaches);
         AtomicLong ids = new AtomicLong(500);
         lenient().when(transactionRepository.save(any())).thenAnswer(invocation -> {
             Transaction transaction = invocation.getArgument(0);

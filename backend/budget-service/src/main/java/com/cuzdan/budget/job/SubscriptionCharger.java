@@ -7,6 +7,7 @@ import com.cuzdan.budget.event.SubscriptionChargedEvent;
 import com.cuzdan.budget.repository.SubscriptionRepository;
 import com.cuzdan.budget.repository.TransactionRepository;
 import com.cuzdan.budget.service.BudgetThresholdChecker;
+import com.cuzdan.budget.service.UserCacheEvictor;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +40,7 @@ public class SubscriptionCharger {
     private final TransactionRepository transactionRepository;
     private final BudgetThresholdChecker budgetThresholdChecker;
     private final ApplicationEventPublisher eventPublisher;
+    private final UserCacheEvictor userCaches;
 
     /** Ücretlendirilen dönem sayısı ve abonelik iptal edildi mi. */
     public record Outcome(int charges, boolean cancelled) {
@@ -80,6 +82,9 @@ public class SubscriptionCharger {
         }
         if (!expenseDates.isEmpty()) {
             budgetThresholdChecker.check(subscription.getUserId(), expenseDates);
+        }
+        if (charges > 0 || cancelled) {
+            userCaches.evict(subscription.getUserId());   // yeni gider, ilerleyen ödeme tarihi ya da iptal
         }
         return new Outcome(charges, cancelled);
     }

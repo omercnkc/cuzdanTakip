@@ -50,6 +50,7 @@ public class TransactionService {
     private final TransactionMapper transactionMapper;
     private final BudgetThresholdChecker budgetThresholdChecker;
     private final Clock clock;
+    private final UserCacheEvictor userCaches;
 
     /** Tarih aralığı üst sınırı (plan §15). Yalnızca iki uç birlikte verildiğinde uygulanır. */
     static final int MAX_RANGE_YEARS = 2;
@@ -75,6 +76,7 @@ public class TransactionService {
 
     @Transactional
     public TransactionResponse create(Long userId, TransactionRequest request) {
+        userCaches.evict(userId);
         Category category = resolveCategory(userId, request, null);
         Transaction transaction = transactionRepository.save(Transaction.createManual(userId, category,
                 request.type(), request.amount(), request.transactionDate(), request.description(),
@@ -87,6 +89,7 @@ public class TransactionService {
 
     @Transactional
     public TransactionResponse update(Long userId, Long id, TransactionRequest request) {
+        userCaches.evict(userId);
         Transaction transaction = findEditable(userId, id);
         Category category = resolveCategory(userId, request, transaction.getCategory());
         // Eski ay da kontrol edilir: gider başka aya taşındıysa ya da gelire çevrildiyse oradaki seviye düşer
@@ -109,6 +112,7 @@ public class TransactionService {
     /** Soft delete: satır kalır, deleted_at dolar; bundan sonra hiçbir JPQL sorgusunda görünmez. */
     @Transactional
     public void delete(Long userId, Long id) {
+        userCaches.evict(userId);
         Transaction transaction = findEditable(userId, id);
         transaction.softDelete(Instant.now(clock));
         if (transaction.getType() == TransactionType.EXPENSE) {

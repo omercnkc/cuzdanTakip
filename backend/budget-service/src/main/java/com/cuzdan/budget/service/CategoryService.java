@@ -33,6 +33,7 @@ public class CategoryService {
     private final CategoryRepository categoryRepository;
     private final CategoryMapper categoryMapper;
     private final VisibleCategoriesCache visibleCategoriesCache;
+    private final UserCacheEvictor userCaches;
 
     /**
      * @param type            null ise iki tip de döner
@@ -74,6 +75,7 @@ public class CategoryService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.CATEGORIES, key = "#userId")
     public CategoryResponse update(Long userId, Long id, CategoryUpdateRequest request) {
+        userCaches.evict(userId);
         Category category = findOwned(userId, id);
         String name = request.name().trim();
 
@@ -90,6 +92,7 @@ public class CategoryService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.CATEGORIES, key = "#userId")
     public CategoryDeleteResponse delete(Long userId, Long id) {
+        userCaches.evict(userId);
         Category category = findOwned(userId, id);
         if (categoryRepository.isInUse(id)) {
             category.deactivate();

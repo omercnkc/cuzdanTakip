@@ -50,6 +50,8 @@ class TransactionServiceTest {
     private static final LocalDate DATE = LocalDate.of(2026, 12, 5);
 
     @Mock
+    private UserCacheEvictor userCaches;
+    @Mock
     private TransactionRepository transactionRepository;
     @Mock
     private CategoryRepository categoryRepository;
@@ -65,7 +67,7 @@ class TransactionServiceTest {
     @BeforeEach
     void setUp() {
         service = new TransactionService(transactionRepository, categoryRepository, new TransactionMapperImpl(),
-                budgetThresholdChecker, Clock.fixed(NOW, ZoneOffset.UTC));
+                budgetThresholdChecker, Clock.fixed(NOW, ZoneOffset.UTC), userCaches);
     }
 
     // ---------- create ----------

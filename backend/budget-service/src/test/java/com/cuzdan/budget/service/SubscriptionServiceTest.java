@@ -49,6 +49,8 @@ class SubscriptionServiceTest {
     private static final LocalDate TODAY = LocalDate.parse("2026-12-11");
 
     @Mock
+    private UserCacheEvictor userCaches;
+    @Mock
     private SubscriptionRepository subscriptionRepository;
     @Mock
     private CategoryRepository categoryRepository;
@@ -63,7 +65,7 @@ class SubscriptionServiceTest {
     void setUp() {
         service = new SubscriptionService(subscriptionRepository, new ExpenseCategories(categoryRepository),
                 new SubscriptionMapperImpl(),
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                Clock.fixed(NOW, ZoneOffset.UTC), userCaches);
     }
 
     // ---------- create ----------

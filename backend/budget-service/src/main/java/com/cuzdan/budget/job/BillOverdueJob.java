@@ -4,6 +4,7 @@ import com.cuzdan.budget.entity.Bill;
 import com.cuzdan.budget.entity.BillStatus;
 import com.cuzdan.budget.event.BillOverdueEvent;
 import com.cuzdan.budget.repository.BillRepository;
+import com.cuzdan.budget.service.UserCacheEvictor;
 import java.time.Clock;
 import java.time.LocalDate;
 import lombok.extern.slf4j.Slf4j;
@@ -26,13 +27,15 @@ public class BillOverdueJob extends AbstractJob {
     private final BillRepository billRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionTemplate transactionTemplate;
+    private final UserCacheEvictor userCaches;
 
     public BillOverdueJob(BillRepository billRepository, ApplicationEventPublisher eventPublisher,
-                          TransactionTemplate transactionTemplate, Clock clock) {
+                          TransactionTemplate transactionTemplate, UserCacheEvictor userCaches, Clock clock) {
         super(clock);
         this.billRepository = billRepository;
         this.eventPublisher = eventPublisher;
         this.transactionTemplate = transactionTemplate;
+        this.userCaches = userCaches;
     }
 
     @Override
@@ -68,6 +71,7 @@ public class BillOverdueJob extends AbstractJob {
             return false;
         }
         bill.markOverdue();
+        userCaches.evict(bill.getUserId());   // dashboard'daki fatura durumu
         eventPublisher.publishEvent(new BillOverdueEvent(bill.getUserId(), bill.getId(), bill.getName(),
                 bill.getAmount(), bill.getDueDate()));
         return true;

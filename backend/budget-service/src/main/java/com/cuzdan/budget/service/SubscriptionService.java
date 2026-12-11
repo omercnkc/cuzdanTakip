@@ -47,6 +47,7 @@ public class SubscriptionService {
     private final ExpenseCategories expenseCategories;
     private final SubscriptionMapper subscriptionMapper;
     private final Clock clock;
+    private final UserCacheEvictor userCaches;
 
     /** Tüm abonelikler (status verilirse yalnızca o durumdakiler) + aktiflerin aylık/yıllık toplamı. */
     @Transactional(readOnly = true)
@@ -80,6 +81,7 @@ public class SubscriptionService {
 
     @Transactional
     public SubscriptionResponse create(Long userId, SubscriptionRequest request) {
+        userCaches.evict(userId);
         validateDates(request);
         Category category = expenseCategories.resolve(userId, request.categoryId(), null,
                 BudgetErrorCode.SUBSCRIPTION_CATEGORY_NOT_EXPENSE);
@@ -91,6 +93,7 @@ public class SubscriptionService {
 
     @Transactional
     public SubscriptionResponse update(Long userId, Long id, SubscriptionRequest request) {
+        userCaches.evict(userId);
         validateDates(request);
         Subscription subscription = findOwned(userId, id);
         requireNotCancelled(subscription);
@@ -104,6 +107,7 @@ public class SubscriptionService {
 
     @Transactional
     public SubscriptionResponse changeStatus(Long userId, Long id, SubscriptionStatus target) {
+        userCaches.evict(userId);
         Subscription subscription = findOwned(userId, id);
         if (subscription.getStatus() == target) {
             return subscriptionMapper.toResponse(subscription);
@@ -128,6 +132,7 @@ public class SubscriptionService {
     /** Her durumda silinebilir; oluşmuş giderler kalır. */
     @Transactional
     public void delete(Long userId, Long id) {
+        userCaches.evict(userId);
         subscriptionRepository.delete(findOwned(userId, id));
     }
 

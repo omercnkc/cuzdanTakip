@@ -46,6 +46,8 @@ class TransactionListTest {
     private static final Long USER_ID = 7L;
 
     @Mock
+    private UserCacheEvictor userCaches;
+    @Mock
     private TransactionRepository transactionRepository;
     @Mock
     private CategoryRepository categoryRepository;
@@ -55,7 +57,7 @@ class TransactionListTest {
     @BeforeEach
     void setUp() {
         service = new TransactionService(transactionRepository, categoryRepository, new TransactionMapperImpl(),
-                mock(BudgetThresholdChecker.class), Clock.systemUTC());
+                mock(BudgetThresholdChecker.class), Clock.systemUTC(), userCaches);
     }
 
     @Test

@@ -52,6 +52,8 @@ class BudgetServiceTest {
     private static final YearMonth NOVEMBER = YearMonth.parse("2026-11");
 
     @Mock
+    private UserCacheEvictor userCaches;
+    @Mock
     private BudgetRepository budgetRepository;
     @Mock
     private TransactionRepository transactionRepository;
@@ -68,7 +70,7 @@ class BudgetServiceTest {
     @BeforeEach
     void setUp() {
         service = new BudgetService(budgetRepository, transactionRepository, new ExpenseCategories(categoryRepository),
-                new BudgetMapperImpl(), Clock.fixed(NOW, ZoneOffset.UTC));
+                new BudgetMapperImpl(), Clock.fixed(NOW, ZoneOffset.UTC), userCaches);
     }
 
     // ---------- seviye ----------

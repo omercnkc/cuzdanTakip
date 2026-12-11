@@ -56,6 +56,8 @@ class BillServiceTest {
     private static final LocalDate TODAY = LocalDate.parse("2026-12-11");
 
     @Mock
+    private UserCacheEvictor userCaches;
+    @Mock
     private BillRepository billRepository;
     @Mock
     private TransactionRepository transactionRepository;
@@ -73,7 +75,7 @@ class BillServiceTest {
     @BeforeEach
     void setUp() {
         service = new BillService(billRepository, transactionRepository, new ExpenseCategories(categoryRepository),
-                new BillMapperImpl(), budgetThresholdChecker, Clock.fixed(NOW, ZoneOffset.UTC));
+                new BillMapperImpl(), budgetThresholdChecker, Clock.fixed(NOW, ZoneOffset.UTC), userCaches);
     }
 
     // ---------- create / update ----------

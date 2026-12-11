@@ -37,6 +37,8 @@ class CategoryServiceTest {
     private static final Long OTHER_USER_ID = 8L;
 
     @Mock
+    private UserCacheEvictor userCaches;
+    @Mock
     private CategoryRepository categoryRepository;
     @Mock
     private VisibleCategoriesCache visibleCategoriesCache;
@@ -46,7 +48,7 @@ class CategoryServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CategoryService(categoryRepository, categoryMapper, visibleCategoriesCache);
+        service = new CategoryService(categoryRepository, categoryMapper, visibleCategoriesCache, userCaches);
     }
 
     // ---------- list ----------

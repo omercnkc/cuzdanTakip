@@ -21,6 +21,9 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cuzdan.budget.config.CacheNames;
+import com.cuzdan.budget.config.UserScopedKeyGenerator;
+import org.springframework.cache.annotation.Cacheable;
 
 /**
  * Dashboard özeti (4.2): KPI'lar, bütçe çubukları, yaklaşan ödemeler ve son işlemler tek istekte. Her parça tek
@@ -46,6 +49,7 @@ public class DashboardService {
     private final Clock clock;
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheNames.DASHBOARD, keyGenerator = UserScopedKeyGenerator.NAME)
     public DashboardSummaryResponse summary(Long userId, YearMonth period) {
         LocalDate today = TimeConfig.today(clock);
         YearMonth month = period != null ? period : YearMonth.from(today);

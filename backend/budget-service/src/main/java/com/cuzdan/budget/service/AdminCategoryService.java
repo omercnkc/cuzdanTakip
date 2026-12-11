@@ -34,6 +34,7 @@ public class AdminCategoryService {
 
     private final CategoryRepository categoryRepository;
     private final CategoryMapper categoryMapper;
+    private final UserCacheEvictor userCaches;
 
     /** Pasifler dahil tüm sistem kategorileri. Önbelleğe alınmaz: admin ekranı her zaman güncel veriyi görür. */
     @Transactional(readOnly = true)
@@ -73,6 +74,7 @@ public class AdminCategoryService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.CATEGORIES, allEntries = true)
     public AdminCategoryResponse update(Long adminId, Long id, CategoryUpdateRequest request) {
+        userCaches.evictAllUsers();
         Category category = findSystem(id);
         String name = request.name().trim();
 
@@ -90,6 +92,7 @@ public class AdminCategoryService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.CATEGORIES, allEntries = true)
     public CategoryDeleteResponse delete(Long adminId, Long id) {
+        userCaches.evictAllUsers();
         Category category = findSystem(id);
         if (SystemCategoryCodes.isProtected(category.getCode())) {
             throw new ConflictException(BudgetErrorCode.SYSTEM_CATEGORY_PROTECTED, category.getName());

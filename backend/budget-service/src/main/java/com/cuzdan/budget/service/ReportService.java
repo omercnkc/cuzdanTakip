@@ -32,6 +32,9 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cuzdan.budget.config.CacheNames;
+import com.cuzdan.budget.config.UserScopedKeyGenerator;
+import org.springframework.cache.annotation.Cacheable;
 
 /**
  * Grafik verileri (plan §8.2, 4.1). Yanıtlar ApexCharts'ın beklediği biçimde: frontend dönüştürmeden çizer.
@@ -64,6 +67,7 @@ public class ReportService {
 
     /** Kategori dağılımı (donut). Tip verilmezse gider. */
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheNames.REPORT, keyGenerator = UserScopedKeyGenerator.NAME)
     public PieChartResponse categoryDistribution(Long userId, TransactionType type, LocalDate startDate,
                                                  LocalDate endDate) {
         Range range = range(startDate, endDate);
@@ -78,6 +82,7 @@ public class ReportService {
      * x ekseni "2026-01" biçiminde; Türkçe ay adını frontend yazar.
      */
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheNames.REPORT, keyGenerator = UserScopedKeyGenerator.NAME)
     public SeriesChartResponse monthlyTrend(Long userId, Integer months) {
         int count = months != null ? months : DEFAULT_TREND_MONTHS;
         YearMonth last = YearMonth.from(today());
@@ -107,6 +112,7 @@ public class ReportService {
      * bugünden sonraki günler null (henüz yaşanmadı: çizgi sıfıra düşmez, orada biter).
      */
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheNames.REPORT, keyGenerator = UserScopedKeyGenerator.NAME)
     public SeriesChartResponse dailySpending(Long userId, YearMonth period) {
         YearMonth month = period != null ? period : YearMonth.from(today());
         LocalDate today = today();
@@ -128,6 +134,7 @@ public class ReportService {
      * bozar, dashboard'da kendi kartı var. Sıra bütçe durumuyla aynı (kategori adına göre).
      */
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheNames.REPORT, keyGenerator = UserScopedKeyGenerator.NAME)
     public SeriesChartResponse budgetVsActual(Long userId, YearMonth period) {
         List<BudgetStatusResponse> budgets = budgetService.status(userId, period).stream()
                 .filter(b -> b.category() != null)
@@ -140,6 +147,7 @@ public class ReportService {
 
     /** Aktif aboneliklerin aylığa normalize maliyeti (pie). Durdurulan ve iptal edilenler maliyet değildir. */
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheNames.REPORT, keyGenerator = UserScopedKeyGenerator.NAME)
     public PieChartResponse subscriptionsBreakdown(Long userId) {
         List<Subscription> active = subscriptionRepository.findByUserIdOrderByNextBillingDateAscIdAsc(userId).stream()
                 .filter(s -> s.getStatus() == SubscriptionStatus.ACTIVE)
@@ -151,6 +159,7 @@ public class ReportService {
 
     /** Ödeme yöntemi dağılımı (donut). Tip verilmezse gider; yöntemi girilmemişler "Belirtilmedi". */
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheNames.REPORT, keyGenerator = UserScopedKeyGenerator.NAME)
     public PieChartResponse paymentMethods(Long userId, TransactionType type, LocalDate startDate, LocalDate endDate) {
         Range range = range(startDate, endDate);
         List<MethodTotal> rows = reportRepository.sumByPaymentMethod(userId,
