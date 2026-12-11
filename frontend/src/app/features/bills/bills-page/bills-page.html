@@ -1,0 +1,116 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h4 class="mb-0 me-auto">Faturalar</h4>
+  <button type="button" class="btn btn-primary" (click)="openCreate()">
+    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Fatura ekle
+  </button>
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+  @for (tab of tabs; track tab.status) {
+    <li class="nav-item" role="presentation">
+      <button type="button" class="nav-link" role="tab" [class.active]="activeStatus() === tab.status"
+              [attr.aria-selected]="activeStatus() === tab.status" (click)="selectTab(tab.status)">
+        {{ tab.label }}
+        @if (tab.status === 'OVERDUE' && overdueCount() > 0) {
+          <span class="badge rounded-pill text-bg-danger ms-1" data-testid="overdue-count"
+                [attr.aria-label]="overdueCount() + ' gecikmiş fatura'">{{ overdueCount() }}</span>
+        }
+      </button>
+    </li>
+  }
+</ul>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <span class="small text-body-secondary">Son ödeme tarihi:</span>
+  <app-date-range-picker [formControl]="dateRange" />
+  @if (query.activeFilterCount() > 0) {
+    <button type="button" class="btn btn-sm btn-link" (click)="query.clear()">Temizle</button>
+  }
+</div>
+
+@if (loadFailed()) {
+  <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span class="me-auto">Faturalar yüklenemedi.</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="retry()">Tekrar dene</button>
+  </div>
+} @else {
+  <app-paged-table [page]="page()" [loading]="loading()" emptyIcon="bi-receipt"
+                   [emptyTitle]="query.activeFilterCount() > 0 ? 'Bu tarih aralığında fatura yok' : emptyTitle()"
+                   [emptyDescription]="activeStatus() === 'PENDING' && query.activeFilterCount() === 0 ? 'Elektrik, su, internet gibi faturalarını ekle; son günü yaklaşınca hatırlatalım' : undefined"
+                   (pageChange)="query.setPage($event)" (sizeChange)="query.setSize($event)">
+    <table class="table table-hover align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Fatura</th>
+          <th appSortHeader="dueDate" [sort]="query.state().sort" (sortChange)="query.toggleSort($event)">Son ödeme</th>
+          @if (isPaidTab()) {
+            <th appSortHeader="paidDate" [sort]="query.state().sort" (sortChange)="query.toggleSort($event)">Ödeme tarihi</th>
+          }
+          <th class="text-end" appSortHeader="amount" [sort]="query.state().sort" (sortChange)="query.toggleSort($event)">Tutar</th>
+          <th class="text-end"><span class="visually-hidden">İşlemler</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (bill of page()?.content ?? []; track bill.id) {
+          <tr [attr.data-id]="bill.id">
+            <td>
+              <div class="fw-medium" data-testid="name">{{ bill.name }}</div>
+              <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                <app-category-badge [name]="bill.category.name" [icon]="bill.category.icon" [color]="bill.category.color" />
+                @if (bill.recurrence === 'MONTHLY') {
+                  <span class="badge rounded-pill text-bg-light border fw-normal" title="Ödenince gelecek ayın faturası açılır">
+                    <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Her ay {{ bill.dueDay }}. gün
+                  </span>
+                }
+              </div>
+            </td>
+            <td class="text-nowrap">
+              {{ bill.dueDate | date: 'd MMM y' }}
+              @if (bill.status !== 'PAID') {
+                @let badge = due(bill);
+                <div><span class="badge rounded-pill mt-1" data-testid="due"
+                           [class.text-bg-danger]="badge.tone === 'danger'" [class.text-bg-warning]="badge.tone === 'warning'"
+                           [class.text-bg-success]="badge.tone === 'success'">{{ badge.label }}</span></div>
+              }
+            </td>
+            @if (isPaidTab()) {
+              <td class="text-nowrap">{{ bill.paidDate | date: 'd MMM y' }}</td>
+            }
+            <td class="text-end text-nowrap tabular-nums" data-testid="amount">
+              @if (bill.status === 'PAID' && bill.paidAmount !== null) {
+                <span class="fw-semibold">{{ bill.paidAmount | money }}</span>
+                @if (bill.paidAmount !== bill.amount) {
+                  <div class="small text-body-secondary">Fatura: {{ bill.amount | money }}</div>
+                }
+              } @else {
+                <span class="fw-semibold">{{ bill.amount | money }}</span>
+              }
+            </td>
+            <td class="text-end text-nowrap">
+              @if (bill.status !== 'PAID') {
+                <button type="button" class="btn btn-sm btn-success me-1" [disabled]="busyId() === bill.id"
+                        (click)="paying.set(bill)"><i class="bi bi-check2 me-1" aria-hidden="true"></i>Öde</button>
+                <button type="button" class="btn btn-sm btn-link text-body-secondary" [attr.aria-label]="'Düzenle: ' + bill.name"
+                        [disabled]="busyId() === bill.id" (click)="openEdit(bill)"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+              }
+              <button type="button" class="btn btn-sm btn-link text-danger" [attr.aria-label]="'Sil: ' + bill.name"
+                      [disabled]="busyId() === bill.id" (click)="remove(bill)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (activeStatus() === 'PENDING' && query.activeFilterCount() === 0) {
+      <button empty type="button" class="btn btn-primary btn-sm" (click)="openCreate()">Fatura ekle</button>
+    }
+  </app-paged-table>
+}
+
+@if (editing() !== undefined) {
+  <app-bill-form-modal [bill]="editing() ?? null" [categories]="categories()"
+                       (saved)="onSaved()" (closed)="editing.set(undefined)" />
+}
+@if (paying(); as bill) {
+  <app-bill-pay-modal [bill]="bill" (paid)="onPaid($event)" (closed)="paying.set(null)" />
+}

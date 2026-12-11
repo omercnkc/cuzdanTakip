@@ -60,14 +60,6 @@ export interface SubscriptionRequest {
   autoCreateExpense: boolean;
 }
 
-/** "2026-12-14" ile bugün arasındaki takvim günü farkı (saat ve yaz saati etkisiz). */
-export function daysUntil(isoDate: string, today: Date): number {
-  const [year, month, day] = isoDate.split('-').map(Number);
-  const target = Date.UTC(year, month - 1, day);
-  const base = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  return Math.round((target - base) / 86_400_000);
-}
-
 /** Kartta sonraki ödeme: "Bugün", "Yarın", "5 gün sonra"; geçmiş (job henüz işlemedi) "Bugün işlenecek". */
 export function relativeDay(days: number): string {
   if (days <= 0) {

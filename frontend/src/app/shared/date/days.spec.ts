@@ -1,6 +1,7 @@
-import { daysUntil, relativeDay } from './subscription.models';
+import { relativeDay } from '../../features/subscriptions/subscription.models';
+import { daysUntil } from './days';
 
-describe('abonelik tarih yardımcıları', () => {
+describe('daysUntil', () => {
   const today = new Date(2026, 11, 11, 23, 30); // saat farkı sonucu değiştirmemeli
 
   it('takvim günü farkını verir', () => {
@@ -14,7 +15,7 @@ describe('abonelik tarih yardımcıları', () => {
     expect(daysUntil('2027-04-01', new Date(2027, 2, 1))).toBe(31);
   });
 
-  it('göreli metin', () => {
+  it('abonelik kartındaki göreli metin', () => {
     expect(relativeDay(0)).toBe('Bugün');
     expect(relativeDay(1)).toBe('Yarın');
     expect(relativeDay(5)).toBe('5 gün sonra');

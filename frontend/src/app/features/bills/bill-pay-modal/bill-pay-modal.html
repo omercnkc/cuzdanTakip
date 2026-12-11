@@ -1,0 +1,67 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="bill-pay-title"
+     (click)="cancel()">
+  <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+    <form class="modal-content" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title" id="bill-pay-title">Faturayı öde</h5>
+        <button type="button" class="btn-close" aria-label="Kapat" [disabled]="saving()" (click)="cancel()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (formError(); as message) {
+          <div class="alert alert-danger py-2 small" role="alert">{{ message }}</div>
+        }
+
+        <p class="mb-3">
+          <span class="fw-semibold">{{ bill().name }}</span>
+          <span class="text-body-secondary"> · fatura tutarı {{ bill().amount | money }}</span>
+        </p>
+
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label for="pay-amount" class="form-label">Ödenen tutar (₺)</label>
+            <input #amountInput id="pay-amount" type="text" inputmode="decimal" class="form-control" autocomplete="off"
+                   formControlName="paidAmount"
+                   [class.is-invalid]="form.controls.paidAmount.touched && form.controls.paidAmount.invalid" />
+            <app-field-error [control]="form.controls.paidAmount" />
+          </div>
+
+          <div class="col-sm-6">
+            <label for="pay-date" class="form-label">Ödeme tarihi</label>
+            <input id="pay-date" type="date" class="form-control" formControlName="paidDate" [attr.max]="maxDate"
+                   [class.is-invalid]="form.controls.paidDate.touched && form.controls.paidDate.invalid" />
+            <app-field-error [control]="form.controls.paidDate" />
+          </div>
+
+          <div class="col-12">
+            <label for="pay-method" class="form-label">Ödeme yöntemi <span class="text-body-secondary small">(isteğe bağlı)</span></label>
+            <select id="pay-method" class="form-select" formControlName="paymentMethod">
+              <option [ngValue]="null">Belirtilmedi</option>
+              @for (method of methods; track method) {
+                <option [ngValue]="method">{{ methodLabels[method] }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="col-12 form-text mt-1" data-testid="pay-note">
+            Ödeme, Giderler ekranına bu kategoriyle kaydedilir.
+            @if (bill().recurrence === 'MONTHLY') {
+              Her ay tekrarlanan fatura olduğu için gelecek ayın faturası otomatik açılır.
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="cancel()">Vazgeç</button>
+        <button type="submit" class="btn btn-success" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          Öde
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -6,13 +6,13 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { TODAY } from '../../../shared/date/date-range';
+import { daysUntil } from '../../../shared/date/days';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { CategoriesService } from '../../categories/categories.service';
 import { SubscriptionFormModal } from '../subscription-form-modal/subscription-form-modal';
 import {
   CYCLE_LABELS,
   CYCLE_UNITS,
-  daysUntil,
   relativeDay,
   STATUS_LABELS,
   Subscription,

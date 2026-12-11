@@ -1,0 +1,79 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="bill-form-title"
+     (click)="cancel()">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" (click)="$event.stopPropagation()">
+    <form class="modal-content" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title" id="bill-form-title">{{ isEdit() ? 'Faturayı düzenle' : 'Fatura ekle' }}</h5>
+        <button type="button" class="btn-close" aria-label="Kapat" [disabled]="saving()" (click)="cancel()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (formError(); as message) {
+          <div class="alert alert-danger py-2 small" role="alert">{{ message }}</div>
+        }
+
+        <div class="row g-3">
+          <div class="col-12">
+            <label for="bill-name" class="form-label">Ad</label>
+            <input #nameInput id="bill-name" type="text" class="form-control" autocomplete="off" placeholder="ör. Elektrik"
+                   formControlName="name" [attr.maxlength]="nameMax"
+                   [class.is-invalid]="form.controls.name.touched && form.controls.name.invalid" />
+            <app-field-error [control]="form.controls.name" />
+          </div>
+
+          <div class="col-sm-6">
+            <label for="bill-amount" class="form-label">Tutar (₺)</label>
+            <input id="bill-amount" type="text" inputmode="decimal" class="form-control" autocomplete="off"
+                   placeholder="0,00" formControlName="amount"
+                   [class.is-invalid]="form.controls.amount.touched && form.controls.amount.invalid" />
+            <app-field-error [control]="form.controls.amount" />
+          </div>
+
+          <div class="col-sm-6">
+            <label for="bill-category" class="form-label">Kategori</label>
+            <select id="bill-category" class="form-select" formControlName="categoryId"
+                    [class.is-invalid]="form.controls.categoryId.touched && form.controls.categoryId.invalid">
+              <option [ngValue]="null" disabled>Kategori seçin</option>
+              @for (category of selectableCategories(); track category.id) {
+                <option [ngValue]="category.id">{{ category.name }}{{ category.active ? '' : ' (pasif)' }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.categoryId" />
+          </div>
+
+          <div class="col-sm-6">
+            <label for="bill-due" class="form-label">Son ödeme tarihi</label>
+            <input id="bill-due" type="date" class="form-control" formControlName="dueDate"
+                   [class.is-invalid]="form.controls.dueDate.touched && form.controls.dueDate.invalid" />
+            <app-field-error [control]="form.controls.dueDate" />
+          </div>
+
+          <div class="col-sm-6 d-flex align-items-center">
+            <div class="form-check form-switch mt-sm-3">
+              <input id="bill-monthly" type="checkbox" class="form-check-input" role="switch"
+                     [checked]="form.controls.recurrence.value === 'MONTHLY'"
+                     (change)="form.controls.recurrence.setValue($any($event.target).checked ? 'MONTHLY' : 'NONE')" />
+              <label for="bill-monthly" class="form-check-label">Her ay tekrarlansın</label>
+            </div>
+          </div>
+
+          <div class="col-12 form-text mt-1">
+            Her ay tekrarlanan fatura ödenince gelecek ayın faturası aynı günle açılır (31'i olmayan aylarda ayın son
+            günü). Geçmiş bir tarih seçersen fatura gecikmiş olarak eklenir. Son günden 3 gün önce ve son gün hatırlatılır.
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="cancel()">Vazgeç</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          Kaydet
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
