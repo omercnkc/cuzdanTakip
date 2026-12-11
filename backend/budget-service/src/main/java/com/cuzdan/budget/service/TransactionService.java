@@ -17,6 +17,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 import com.cuzdan.budget.entity.Category;
 import com.cuzdan.budget.entity.Transaction;
+import com.cuzdan.budget.entity.TransactionType;
 import com.cuzdan.budget.exception.BudgetErrorCode;
 import com.cuzdan.budget.mapper.TransactionMapper;
 import com.cuzdan.budget.repository.CategoryRepository;
@@ -37,7 +38,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>Düzenlenebilirlik: kaynağa göre (TransactionSource); abonelik/grup kayıtları → 409</li>
  *   <li>Kategori: kullanıcıya görünür, işlemle aynı tipte ve aktif olmalı</li>
  * </ul>
- * Faz 3.6: create/update sonrası bütçe eşiği kontrolü. Faz 4: dashboard/rapor önbelleği temizliği.
+ * Bütçe eşiği (3.6): gider eklenince, güncellenince ve silinince ilgili ayın bütçeleri kontrol edilir
+ * ({@link BudgetThresholdChecker}). Faz 4: dashboard/rapor önbelleği temizliği.
  */
 @Service
 @RequiredArgsConstructor
@@ -46,6 +48,7 @@ public class TransactionService {
     private final TransactionRepository transactionRepository;
     private final CategoryRepository categoryRepository;
     private final TransactionMapper transactionMapper;
+    private final BudgetThresholdChecker budgetThresholdChecker;
     private final Clock clock;
 
     /** Tarih aralığı üst sınırı (plan §15). Yalnızca iki uç birlikte verildiğinde uygulanır. */
@@ -76,6 +79,9 @@ public class TransactionService {
         Transaction transaction = transactionRepository.save(Transaction.createManual(userId, category,
                 request.type(), request.amount(), request.transactionDate(), request.description(),
                 request.paymentMethod()));
+        if (transaction.getType() == TransactionType.EXPENSE) {
+            budgetThresholdChecker.check(userId, transaction.getTransactionDate());
+        }
         return transactionMapper.toResponse(transaction);
     }
 
@@ -83,8 +89,19 @@ public class TransactionService {
     public TransactionResponse update(Long userId, Long id, TransactionRequest request) {
         Transaction transaction = findEditable(userId, id);
         Category category = resolveCategory(userId, request, transaction.getCategory());
+        // Eski ay da kontrol edilir: gider başka aya taşındıysa ya da gelire çevrildiyse oradaki seviye düşer
+        List<LocalDate> affected = new ArrayList<>(2);
+        if (transaction.getType() == TransactionType.EXPENSE) {
+            affected.add(transaction.getTransactionDate());
+        }
         transaction.update(category, request.type(), request.amount(), request.transactionDate(),
                 request.description(), request.paymentMethod());
+        if (transaction.getType() == TransactionType.EXPENSE) {
+            affected.add(transaction.getTransactionDate());
+        }
+        if (!affected.isEmpty()) {
+            budgetThresholdChecker.check(userId, affected);
+        }
         // save gerekmez: değişiklikleri Hibernate commit sırasında yazar (dirty checking)
         return transactionMapper.toResponse(transaction);
     }
@@ -92,7 +109,12 @@ public class TransactionService {
     /** Soft delete: satır kalır, deleted_at dolar; bundan sonra hiçbir JPQL sorgusunda görünmez. */
     @Transactional
     public void delete(Long userId, Long id) {
-        findEditable(userId, id).softDelete(Instant.now(clock));
+        Transaction transaction = findEditable(userId, id);
+        transaction.softDelete(Instant.now(clock));
+        if (transaction.getType() == TransactionType.EXPENSE) {
+            // Yalnızca seviye düşürür: eşik yeniden aşılırsa kullanıcı tekrar uyarılsın
+            budgetThresholdChecker.check(userId, transaction.getTransactionDate());
+        }
     }
 
     private static void validateRanges(TransactionFilter filter) {

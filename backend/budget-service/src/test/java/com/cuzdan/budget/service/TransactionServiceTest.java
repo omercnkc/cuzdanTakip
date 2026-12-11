@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.cuzdan.budget.dto.request.TransactionRequest;
@@ -29,6 +30,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.time.ZoneOffset;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,6 +53,8 @@ class TransactionServiceTest {
     private TransactionRepository transactionRepository;
     @Mock
     private CategoryRepository categoryRepository;
+    @Mock
+    private BudgetThresholdChecker budgetThresholdChecker;
 
     private TransactionService service;
 
@@ -61,7 +65,7 @@ class TransactionServiceTest {
     @BeforeEach
     void setUp() {
         service = new TransactionService(transactionRepository, categoryRepository, new TransactionMapperImpl(),
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                budgetThresholdChecker, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     // ---------- create ----------
@@ -206,6 +210,52 @@ class TransactionServiceTest {
         when(transactionRepository.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.empty());
 
         assertError(() -> service.delete(USER_ID, 5L), ResourceNotFoundException.class, BudgetErrorCode.TRANSACTION_NOT_FOUND);
+    }
+
+    // ---------- bütçe eşiği (3.6) ----------
+
+    @Test
+    void giderEkleninceEsikKontrolEdilirGelirdeEdilmez() {
+        when(categoryRepository.findVisibleById(4L, USER_ID)).thenReturn(Optional.of(market));
+        when(categoryRepository.findVisibleById(1L, USER_ID)).thenReturn(Optional.of(salary));
+        when(transactionRepository.save(any(Transaction.class))).thenAnswer(inv -> withId(inv.getArgument(0), 1L));
+
+        service.create(USER_ID, request(TransactionType.EXPENSE, 4L, "10", null));
+        verify(budgetThresholdChecker).check(USER_ID, DATE);
+
+        service.create(USER_ID, request(TransactionType.INCOME, 1L, "10", null));
+        verifyNoMoreInteractions(budgetThresholdChecker);
+    }
+
+    @Test
+    void guncellemeEskiVeYeniAyiKontrolEder() {
+        Transaction tx = manual(5L, market);   // 2026-12-05 gider
+        when(transactionRepository.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(tx));
+
+        service.update(USER_ID, 5L, new TransactionRequest(TransactionType.EXPENSE, 4L, new BigDecimal("10"),
+                LocalDate.parse("2027-01-02"), null, null));
+
+        verify(budgetThresholdChecker).check(USER_ID, List.of(DATE, LocalDate.parse("2027-01-02")));
+    }
+
+    @Test
+    void giderGelireCevrilinceYalnizcaEskiAyKontrolEdilir() {
+        Transaction tx = manual(5L, market);
+        when(transactionRepository.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(tx));
+        when(categoryRepository.findVisibleById(1L, USER_ID)).thenReturn(Optional.of(salary));
+
+        service.update(USER_ID, 5L, request(TransactionType.INCOME, 1L, "10", null));
+
+        verify(budgetThresholdChecker).check(USER_ID, List.of(DATE));
+    }
+
+    @Test
+    void giderSilinceSeviyeDusurulebilsinDiyeKontrolEdilir() {
+        when(transactionRepository.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(manual(5L, market)));
+
+        service.delete(USER_ID, 5L);
+
+        verify(budgetThresholdChecker).check(USER_ID, DATE);
     }
 
     // ---------- yardımcılar ----------

@@ -12,7 +12,6 @@ import com.cuzdan.budget.entity.Category;
 import com.cuzdan.budget.exception.BudgetErrorCode;
 import com.cuzdan.budget.mapper.BudgetMapper;
 import com.cuzdan.budget.repository.BudgetRepository;
-import com.cuzdan.budget.repository.CategorySpend;
 import com.cuzdan.budget.repository.TransactionRepository;
 import com.cuzdan.common.exception.BaseException;
 import com.cuzdan.common.exception.ConflictException;
@@ -22,7 +21,6 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.YearMonth;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -67,16 +65,8 @@ public class BudgetService {
         if (budgets.isEmpty()) {
             return List.of();
         }
-        Map<Long, BigDecimal> spentByCategory = transactionRepository
-                .sumExpensesByCategory(userId, month.atDay(1), month.atEndOfMonth()).stream()
-                .collect(Collectors.toMap(CategorySpend::getCategoryId, CategorySpend::getTotal));
-        BigDecimal totalSpent = spentByCategory.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        return budgets.stream().map(budget -> {
-            BigDecimal spent = budget.getCategory() == null ? totalSpent
-                    : spentByCategory.getOrDefault(budget.getCategory().getId(), BigDecimal.ZERO);
-            return toStatus(budget, spent.setScale(2, RoundingMode.UNNECESSARY));
-        }).toList();
+        MonthlySpending spending = MonthlySpending.load(transactionRepository, userId, month);
+        return budgets.stream().map(budget -> toStatus(budget, spending.of(budget))).toList();
     }
 
     @Transactional
@@ -140,10 +130,15 @@ public class BudgetService {
 
     private BudgetStatusResponse toStatus(Budget budget, BigDecimal spent) {
         BigDecimal limit = budget.getLimitAmount();
-        BigDecimal percent = spent.multiply(HUNDRED).divide(limit, 1, RoundingMode.HALF_UP);
+        BigDecimal percent = percent(spent, limit);
         return new BudgetStatusResponse(budget.getId(), budgetMapper.toCategorySummary(budget.getCategory()),
                 budget.getPeriodMonth(), limit, budget.getAlertThreshold(), spent, limit.subtract(spent), percent,
                 level(spent, limit, budget.getAlertThreshold()));
+    }
+
+    /** harcanan / limit × 100, bir ondalık (aşımda 100'den büyük). */
+    static BigDecimal percent(BigDecimal spent, BigDecimal limit) {
+        return spent.multiply(HUNDRED).divide(limit, 1, RoundingMode.HALF_UP);
     }
 
     /** Yuvarlanmış yüzdeyle değil tam değerlerle karşılaştırılır: %79,96 "80,0" görünse de eşik altıdır. */

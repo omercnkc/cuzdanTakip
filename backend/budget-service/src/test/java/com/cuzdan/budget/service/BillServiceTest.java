@@ -61,6 +61,8 @@ class BillServiceTest {
     private TransactionRepository transactionRepository;
     @Mock
     private CategoryRepository categoryRepository;
+    @Mock
+    private BudgetThresholdChecker budgetThresholdChecker;
 
     private BillService service;
     private final AtomicLong ids = new AtomicLong(100);
@@ -71,7 +73,7 @@ class BillServiceTest {
     @BeforeEach
     void setUp() {
         service = new BillService(billRepository, transactionRepository, new ExpenseCategories(categoryRepository),
-                new BillMapperImpl(), Clock.fixed(NOW, ZoneOffset.UTC));
+                new BillMapperImpl(), budgetThresholdChecker, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     // ---------- create / update ----------
@@ -144,6 +146,7 @@ class BillServiceTest {
         assertThat(response.bill().paidTransactionId()).isEqualTo(expense.getId());
         assertThat(response.nextBill()).isNull();
         verify(billRepository, never()).save(any());
+        verify(budgetThresholdChecker).check(USER_ID, TODAY);   // ödeme bir gider: bütçe eşiği kontrol edilir
     }
 
     @Test
@@ -158,6 +161,7 @@ class BillServiceTest {
         assertThat(response.bill().paidAmount()).hasToString("870.25");
         assertThat(response.bill().paidDate()).isEqualTo("2026-12-09");
         assertThat(response.bill().amount()).hasToString("845.50");
+        verify(budgetThresholdChecker).check(USER_ID, LocalDate.parse("2026-12-09"));
     }
 
     @Test

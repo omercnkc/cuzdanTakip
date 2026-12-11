@@ -38,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>Ödeme: tek transaction'da gider kaydı (source = BILL) + fatura PAID + MONTHLY ise sonraki ay.
  *       Çift gönderimde ikinci istek ya PAID görür (409) ya da @Version çakışması alır (409); ikisinde de
  *       ikinci gider kaydı commit edilmez.</li>
+ *   <li>Ödeme bir gider olduğu için bütçe eşiği kontrol edilir ({@link BudgetThresholdChecker})</li>
  * </ul>
  * Silme her durumda fizikseldir; ödemeyle oluşmuş gider kaydı kalır.
  */
@@ -53,6 +54,7 @@ public class BillService {
     private final TransactionRepository transactionRepository;
     private final ExpenseCategories expenseCategories;
     private final BillMapper billMapper;
+    private final BudgetThresholdChecker budgetThresholdChecker;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -104,7 +106,7 @@ public class BillService {
         Bill next = bill.getRecurrence() == BillRecurrence.MONTHLY ? billRepository.save(bill.nextMonth(today)) : null;
         log.info("Fatura ödendi: billId={}, userId={}, transactionId={}, nextBillId={}", id, userId,
                 expense.getId(), next != null ? next.getId() : null);
-        // Faz 3.6: gider eklendiği için bütçe eşiği kontrolü buraya bağlanacak
+        budgetThresholdChecker.check(userId, paidDate);
         return new BillPayResponse(billMapper.toResponse(bill), expense.getId(),
                 next != null ? billMapper.toResponse(next) : null);
     }

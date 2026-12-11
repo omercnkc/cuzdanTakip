@@ -71,6 +71,11 @@ public class Budget extends BaseEntity {
         this.lastAlertLevel = 0;
     }
 
+    /** Eşik kontrolü (3.6): gönderilen son uyarı seviyesi; harcama düşünce de indirilir (yeniden uyarılabilsin). */
+    public void setLastAlertLevel(int level) {
+        this.lastAlertLevel = level;
+    }
+
     /** Aynı kategori, limit ve eşikle başka ayın bütçesi; uyarı geçmişi taşınmaz. */
     public Budget copyTo(YearMonth target) {
         return create(userId, category, target, limitAmount, alertThreshold);
