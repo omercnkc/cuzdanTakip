@@ -19,6 +19,8 @@ public enum CommonErrorCode implements ErrorCode {
     ROUTE_NOT_FOUND(HttpStatus.NOT_FOUND, "İstenen adres bulunamadı"),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Bu adres için {0} metodu desteklenmiyor"),
     DATA_CONFLICT(HttpStatus.CONFLICT, "Kayıt mevcut verilerle çakışıyor"),
+    /** İyimser kilit (@Version): kayıt okunduktan sonra başka bir istek ya da job tarafından değiştirildi. */
+    CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "Kayıt bu sırada başka bir işlemle değişti, sayfayı yenileyip tekrar deneyin"),
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Çok fazla istek gönderildi, lütfen biraz bekleyin"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Beklenmeyen bir hata oluştu"),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Bağımlı servis şu anda yanıt vermiyor");

@@ -17,8 +17,4 @@ public record TransactionResponse(Long id, TransactionType type, CategorySummary
                                   String currency, LocalDate transactionDate, String description,
                                   PaymentMethod paymentMethod, TransactionSource source, Long sourceRefId,
                                   boolean editable) {
-
-    /** Listede kategori rozetini çizmek için yeterli bilgi; ayrı istek gerekmez. */
-    public record CategorySummary(Long id, String name, String icon, String color) {
-    }
 }

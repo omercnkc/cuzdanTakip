@@ -1,5 +1,6 @@
 package com.cuzdan.budget.mapper;
 
+import com.cuzdan.budget.dto.response.CategorySummary;
 import com.cuzdan.budget.dto.response.TransactionResponse;
 import com.cuzdan.budget.entity.Category;
 import com.cuzdan.budget.entity.Transaction;
@@ -14,5 +15,5 @@ public interface TransactionMapper {
 
     TransactionResponse toResponse(Transaction transaction);
 
-    TransactionResponse.CategorySummary toCategorySummary(Category category);
+    CategorySummary toCategorySummary(Category category);
 }

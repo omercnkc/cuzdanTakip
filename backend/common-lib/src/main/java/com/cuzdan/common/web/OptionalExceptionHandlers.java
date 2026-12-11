@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
@@ -40,7 +41,10 @@ public final class OptionalExceptionHandlers {
         }
     }
 
-    /** Unique/foreign key ihlalleri → 409 (SQL detayı kullanıcıya gösterilmez). */
+    /**
+     * Unique/foreign key ihlalleri → 409 (SQL detayı kullanıcıya gösterilmez).
+     * İyimser kilit çakışması → 409 CONCURRENT_MODIFICATION (ör. kullanıcı aboneliği durdururken job ücretlendirdi).
+     */
     @RestControllerAdvice
     @Order(Ordered.HIGHEST_PRECEDENCE)
     public static class DataHandler {
@@ -50,6 +54,13 @@ public final class OptionalExceptionHandlers {
                                                                  HttpServletRequest request) {
             log.warn("Veri bütünlüğü ihlali: {}", ex.getMostSpecificCause().getMessage());
             return GlobalExceptionHandler.build(CommonErrorCode.DATA_CONFLICT, request, List.of());
+        }
+
+        @ExceptionHandler(OptimisticLockingFailureException.class)
+        public ResponseEntity<ErrorResponse> handleOptimisticLock(OptimisticLockingFailureException ex,
+                                                                  HttpServletRequest request) {
+            log.info("İyimser kilit çakışması: {}", ex.getMessage());
+            return GlobalExceptionHandler.build(CommonErrorCode.CONCURRENT_MODIFICATION, request, List.of());
         }
     }
 

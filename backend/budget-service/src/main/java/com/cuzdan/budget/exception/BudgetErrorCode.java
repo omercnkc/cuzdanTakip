@@ -24,6 +24,18 @@ public enum BudgetErrorCode implements ErrorCode {
     /** Abonelik / grup kaynaklı kayıtlar kullanıcı tarafından değiştirilemez ve silinemez. */
     TRANSACTION_NOT_EDITABLE(HttpStatus.CONFLICT, "Bu kayıt {0} üzerinden otomatik oluşturuldu; buradan düzenlenemez veya silinemez"),
 
+    // ---- Abonelikler (3.3) ----
+    /** Abonelik yok ya da başka kullanıcıya ait (varlığı sızdırılmaz). */
+    SUBSCRIPTION_NOT_FOUND(HttpStatus.NOT_FOUND, "Abonelik bulunamadı"),
+    /** Abonelik gider olarak işlenir; gelir kategorisi seçilemez. */
+    SUBSCRIPTION_CATEGORY_NOT_EXPENSE(HttpStatus.UNPROCESSABLE_CONTENT, "Abonelik için bir gider kategorisi seçilmeli"),
+    /** DB'de de CHECK var; burada alan bazında anlaşılır mesaj için önceden denetlenir. */
+    SUBSCRIPTION_END_BEFORE_START(HttpStatus.BAD_REQUEST, "Bitiş tarihi başlangıç tarihinden önce olamaz"),
+    /** CANCELLED son durumdur: ne düzenlenir ne de başka duruma geçer (silinebilir). */
+    SUBSCRIPTION_CANCELLED(HttpStatus.CONFLICT, "İptal edilmiş abonelik değiştirilemez"),
+    /** Bitiş tarihi geçmiş abonelik devam ettirilemez (job zaten iptal edecek). */
+    SUBSCRIPTION_ENDED(HttpStatus.UNPROCESSABLE_CONTENT, "Aboneliğin bitiş tarihi geçmiş; devam ettirmek için bitiş tarihini güncelleyin"),
+
     // ---- Liste filtreleri (400: istemci düzeltebilir) ----
     FILTER_INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "Başlangıç tarihi bitiş tarihinden sonra olamaz"),
     FILTER_DATE_RANGE_TOO_LONG(HttpStatus.BAD_REQUEST, "Tarih aralığı en fazla {0} yıl olabilir"),

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.cuzdan.budget.dto.request.TransactionRequest;
+import com.cuzdan.budget.dto.response.CategorySummary;
 import com.cuzdan.budget.dto.response.TransactionResponse;
 import com.cuzdan.budget.entity.Category;
 import com.cuzdan.budget.entity.PaymentMethod;
@@ -73,7 +74,7 @@ class TransactionServiceTest {
         TransactionResponse result = service.create(USER_ID, request(TransactionType.EXPENSE, 4L, "845.5", "  Haftalık market "));
 
         assertThat(result).isEqualTo(new TransactionResponse(1021L, TransactionType.EXPENSE,
-                new TransactionResponse.CategorySummary(4L, "Market", "bi-tag", "#22C55E"),
+                new CategorySummary(4L, "Market", "bi-tag", "#22C55E"),
                 new BigDecimal("845.50"), "TRY", DATE, "Haftalık market", PaymentMethod.CARD,
                 TransactionSource.MANUAL, null, true));
     }
