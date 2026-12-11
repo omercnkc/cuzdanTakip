@@ -44,6 +44,19 @@ public interface BillRepository extends JpaRepository<Bill, Long> {
             """)
     List<Long> findIdsToMarkOverdue(@Param("today") LocalDate today);
 
+    /**
+     * Dashboard "yaklaşan ödemeler": ödenmemiş (bekleyen ya da gecikmiş) ve son günü verilen güne kadar olanlar,
+     * en acil önce. Gecikmişlerin hepsi gelir: en çok onların görünmesi gerekir. Gece job'u henüz çalışmadıysa
+     * günü geçmiş PENDING fatura da burada.
+     */
+    @EntityGraph(attributePaths = "category")
+    @Query("""
+            select b from Bill b
+            where b.userId = :userId and b.status <> com.cuzdan.budget.entity.BillStatus.PAID and b.dueDate <= :until
+            order by b.dueDate, b.id
+            """)
+    List<Bill> findUnpaidDueBy(@Param("userId") Long userId, @Param("until") LocalDate until);
+
     /** BillReminderJob: son ödeme günü verilen günlerden biri olan bekleyen faturalar. */
     @Query("""
             select b from Bill b

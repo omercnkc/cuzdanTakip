@@ -32,6 +32,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     @EntityGraph(attributePaths = "category")
     Optional<Transaction> findByIdAndUserId(Long id, Long userId);
 
+    /** Dashboard "son işlemler": en yeni işlem tarihi önce, aynı günde son eklenen önce. */
+    @EntityGraph(attributePaths = "category")
+    List<Transaction> findTop5ByUserIdOrderByTransactionDateDescCreatedAtDescIdDesc(Long userId);
+
     /**
      * Tarih aralığındaki giderlerin kategori bazında toplamı (bütçe durumu, 3.6 eşik kontrolü). Kaynak ayırt
      * edilmez: elle girilen, abonelik, fatura ve grup payı hepsi harcamadır. Silinmiş kayıtlar @SQLRestriction

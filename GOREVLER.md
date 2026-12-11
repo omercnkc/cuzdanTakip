@@ -130,8 +130,8 @@
 **Hedef:** ApexCharts ile görsel raporlama.
 
 ### budget-service
-- [ ] **4.1 Rapor sorguları:** kategori dağılımı, aylık trend (verisi olmayan aylar 0 ile doldurulur), günlük harcama, bütçe vs gerçekleşen, abonelik dağılımı, ödeme yöntemleri. `GROUP BY` sorguları, ApexCharts'ın beklediği formatta DTO'lar
-- [ ] **4.2 Dashboard özeti:** KPI'lar, yaklaşan abonelik ve faturalar, son işlemler, bütçe durumu. *`groupSummary` Faz 5'te eklenir.*
+- [x] **4.1 Rapor sorguları:** kategori dağılımı, aylık trend (verisi olmayan aylar 0 ile doldurulur), günlük harcama, bütçe vs gerçekleşen, abonelik dağılımı, ödeme yöntemleri. `GROUP BY` sorguları, ApexCharts'ın beklediği formatta DTO'lar
+- [x] **4.2 Dashboard özeti:** KPI'lar, yaklaşan abonelik ve faturalar, son işlemler, bütçe durumu. *`groupSummary` Faz 5'te eklenir.*
 - [ ] **4.3 Cache:** dashboard ve raporlar Redis'te; işlem veya bütçe değişince o kullanıcının anahtarları silinir
 - [ ] **4.4 MonthlySummaryJob:** geçen ayın özeti, `MonthlySummaryReadyEvent`
 - [ ] **4.5 Performans:** ~10.000 işlemlik test verisi üreten betik; ana sorgular `EXPLAIN` ile kontrol edilir, index'ler doğrulanır
