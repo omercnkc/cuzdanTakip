@@ -1,6 +1,6 @@
 package com.cuzdan.budget.entity;
 
-/** Abonelik ödeme periyodu. Sonraki tarih hesabı 3.2'de (ay sonu kuralı start_date'in gününe göre). */
+/** Abonelik ödeme periyodu. Sonraki tarih hesabı: {@link com.cuzdan.budget.service.BillingDates} (çapa start_date). */
 public enum BillingCycle {
     WEEKLY,
     MONTHLY,
