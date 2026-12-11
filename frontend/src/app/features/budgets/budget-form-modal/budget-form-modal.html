@@ -1,0 +1,85 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="budget-form-title"
+     (click)="cancel()">
+  <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+    <form class="modal-content" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title" id="budget-form-title">{{ title() }}</h5>
+          <div class="small text-body-secondary" data-testid="period">{{ periodLabel() }}</div>
+        </div>
+        <button type="button" class="btn-close" aria-label="Kapat" [disabled]="saving()" (click)="cancel()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (formError(); as message) {
+          <div class="alert alert-danger py-2 small" role="alert">{{ message }}</div>
+        }
+
+        <div class="row g-3">
+          @if (!isEdit()) {
+            <fieldset class="col-12">
+              <legend class="form-label fs-6">Bütçe türü</legend>
+              <div class="btn-group w-100" role="group">
+                <input type="radio" class="btn-check" id="budget-scope-TOTAL" value="TOTAL" formControlName="scope" />
+                <label class="btn btn-outline-secondary" for="budget-scope-TOTAL">Toplam (tüm giderler)</label>
+                <input type="radio" class="btn-check" id="budget-scope-CATEGORY" value="CATEGORY" formControlName="scope" />
+                <label class="btn btn-outline-secondary" for="budget-scope-CATEGORY">Kategori</label>
+              </div>
+              @if (totalTaken()) {
+                <div class="form-text">Bu ay için toplam bütçe zaten var.</div>
+              }
+            </fieldset>
+
+            @if (form.controls.scope.value === 'CATEGORY') {
+              <div class="col-12">
+                <label for="budget-category" class="form-label">Kategori</label>
+                <select id="budget-category" class="form-select" formControlName="categoryId"
+                        [class.is-invalid]="form.controls.categoryId.touched && form.controls.categoryId.invalid">
+                  <option [ngValue]="null" disabled>Kategori seçin</option>
+                  @for (category of selectableCategories(); track category.id) {
+                    <option [ngValue]="category.id">{{ category.name }}</option>
+                  }
+                </select>
+                <app-field-error [control]="form.controls.categoryId" />
+                @if (selectableCategories().length === 0) {
+                  <div class="form-text">Bütçesi olmayan aktif gider kategorisi kalmadı.</div>
+                }
+              </div>
+            }
+          }
+
+          <div class="col-sm-7">
+            <label for="budget-limit" class="form-label">Aylık limit (₺)</label>
+            <input #limitInput id="budget-limit" type="text" inputmode="decimal" class="form-control" autocomplete="off"
+                   placeholder="0,00" formControlName="limitAmount"
+                   [class.is-invalid]="form.controls.limitAmount.touched && form.controls.limitAmount.invalid" />
+            <app-field-error [control]="form.controls.limitAmount" />
+          </div>
+
+          <div class="col-sm-5">
+            <label for="budget-threshold" class="form-label">Uyarı eşiği (%)</label>
+            <input id="budget-threshold" type="number" class="form-control" min="1" max="100" formControlName="alertThreshold"
+                   [class.is-invalid]="form.controls.alertThreshold.touched && form.controls.alertThreshold.invalid" />
+            <app-field-error [control]="form.controls.alertThreshold" />
+          </div>
+
+          <div class="col-12 form-text mt-1">
+            Harcama limitin bu yüzdesine ulaşınca ve limiti aştığında bildirim gelir; çubuk eşikte sarıya, aşımda
+            kırmızıya döner. Abonelik, fatura ve grup giderleri de harcamaya dahildir.
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="cancel()">Vazgeç</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          Kaydet
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

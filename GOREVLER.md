@@ -116,7 +116,7 @@
 ### Frontend
 - [x] **3.10 Abonelikler:** kart görünümü, durum sekmeleri ve arama (frontend'de filtrelenir), aylık ve yıllık toplam maliyet
 - [x] **3.11 Faturalar:** durum sekmeleri, kalan gün rozeti (kırmızı/sarı/yeşil), ödeme modalı
-- [ ] **3.12 Bütçeler:** ay seçici, renkli ilerleme çubukları (<%80 yeşil, %80–100 sarı, >%100 kırmızı), “geçen ayı kopyala”
+- [x] **3.12 Bütçeler:** ay seçici, renkli ilerleme çubukları (<%80 yeşil, %80–100 sarı, >%100 kırmızı), “geçen ayı kopyala”
 
 **Bitti sayılır:**
 - Job elle tetiklenince, tarihi gelmiş abonelik için gider kaydı oluşuyor ve sonraki ödeme tarihi doğru ilerliyor
