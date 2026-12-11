@@ -109,7 +109,7 @@
 - [x] **3.4 Faturalar:** CRUD, `pay` (gider kaydı oluşur; `MONTHLY` ise sonraki ayın faturası açılır), durum geçiş kuralları
 - [x] **3.5 Bütçeler:** CRUD, geçen ayı kopyalama, `status` uç noktası (limit / harcanan / kalan / yüzde)
 - [x] **3.6 Bütçe eşiği kontrolü:** işlem eklenince veya güncellenince %80 ve %100 eşiklerini kontrol eder. `last_alert_level` aynı uyarının tekrar gitmesini engeller. `BudgetThresholdExceededEvent`
-- [ ] **3.7 ShedLock:** Redis lock provider, `@EnableSchedulerLock`, saat dilimi Europe/Istanbul
+- [x] **3.7 ShedLock:** Redis lock provider, `@EnableSchedulerLock`, saat dilimi Europe/Istanbul
 - [ ] **3.8 Job'lar:** `SubscriptionChargeJob` (kaçırılmış günleri telafi eder, `end_date` kontrolü), `SubscriptionReminderJob`, `BillReminderJob`, `BillOverdueJob`. Cron ifadeleri `application.yml`'da. Job'ları elle tetiklemek için sadece `dev` profilinde `POST /internal/jobs/{name}/run`
 - [ ] **3.9 Testler:** job senaryoları (3 gün kapalı kalan servisin telafisi, bitiş tarihi geçmiş abonelik), bütçe eşik testleri
 

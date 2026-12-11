@@ -38,7 +38,9 @@ import tools.jackson.databind.ObjectMapper;
         // .env olmayan bir makinede de yer tutucular çözülebilsin; gerçek değerleri @ServiceConnection verir
         "spring.datasource.password=unused",
         "spring.data.redis.password=",
-        "eureka.client.enabled=false"
+        "eureka.client.enabled=false",
+        // Cron'lar test sırasında kendiliğinden tetiklenip veriyi değiştirmesin; job'lar testlerde elle çağrılır
+        "jobs.enabled=false"
 })
 @AutoConfigureMockMvc
 @Import(TestContainersConfig.class)

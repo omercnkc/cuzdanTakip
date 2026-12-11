@@ -32,6 +32,13 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD}
+  task:
+    scheduling:
+      thread-name-prefix: job-
+      # Kapanırken çalışan job'un bitmesi beklenir; yarıda kesilen job kilidini lockAtMostFor'a kadar tutmaz
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
 
 cuzdan:
   security:
@@ -44,6 +51,11 @@ cuzdan:
       categories: 1h
       dashboard: 10m
       report: 10m
+
+# Zamanlanmış işler (plan §12). Cron'lar Europe/Istanbul saatiyle yorumlanır (TimeConfig.BUSINESS_ZONE_ID).
+# enabled=false: cron'lar kurulmaz, ShedLock kilidi ve elle tetikleme yine çalışır.
+jobs:
+  enabled: ${JOBS_ENABLED:true}
 
 eureka:
   client:
