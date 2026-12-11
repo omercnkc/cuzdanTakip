@@ -36,6 +36,26 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     List<Category> findSameName(@Param("userId") Long userId, @Param("type") TransactionType type,
                                 @Param("name") String name);
 
+    /**
+     * Kategori herhangi bir kayıtta kullanılıyor mu: işlem (soft delete edilmişler dahil), abonelik, fatura
+     * ya da bütçe. Dördü de category_id FK'sıyla kategoriyi gösterir; biri bile varsa fiziksel silme FK
+     * hatası verir, kategori pasifleştirilmelidir. Native sorgu bilerek: Transaction'daki @SQLRestriction
+     * silinmiş işlemleri gizlerdi. Her EXISTS ilk eşleşmede durur, OR kısa devre yapar (category_id
+     * kolonlarının hepsinde FK indeksi var).
+     */
+    default boolean isInUse(Long categoryId) {
+        return categoryUsageFlag(categoryId) == 1L;
+    }
+
+    /** MySQL boolean ifadeyi 0/1 döner. */
+    @Query(value = """
+            select exists(select 1 from transactions t where t.category_id = :categoryId)
+                or exists(select 1 from subscriptions s where s.category_id = :categoryId)
+                or exists(select 1 from bills b where b.category_id = :categoryId)
+                or exists(select 1 from budgets g where g.category_id = :categoryId)
+            """, nativeQuery = true)
+    long categoryUsageFlag(@Param("categoryId") Long categoryId);
+
     // ---- Admin: yalnızca sistem kategorileri (user_id NULL) ----
 
     @Query("select c from Category c where c.userId is null order by c.type, c.name")

@@ -8,8 +8,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 
 /** JPQL sorguları soft delete edilmiş kayıtları otomatik dışlar (Transaction üzerindeki @SQLRestriction). */
 public interface TransactionRepository extends JpaRepository<Transaction, Long>,
@@ -29,17 +27,4 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
      */
     @EntityGraph(attributePaths = "category")
     Optional<Transaction> findByIdAndUserId(Long id, Long userId);
-
-    /**
-     * Kategoriye bağlı işlem var mı? Soft delete edilmiş işlemler de sayılır: FK hâlâ onları gösterir,
-     * kategori fiziksel olarak silinemez. Native sorgu bilerek: @SQLRestriction'a takılmaz.
-     * Faz 3: subscriptions, bills ve budgets tabloları eklenince kategori kullanım kontrolü genişletilmeli.
-     */
-    default boolean existsByCategoryIdIncludingDeleted(Long categoryId) {
-        return categoryUsageFlag(categoryId) == 1L;
-    }
-
-    /** MySQL EXISTS 0/1 döner; ilk eşleşmede durur (COUNT gibi tüm satırları saymaz). */
-    @Query(value = "select exists(select 1 from transactions t where t.category_id = :categoryId)", nativeQuery = true)
-    long categoryUsageFlag(@Param("categoryId") Long categoryId);
 }

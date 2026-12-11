@@ -8,8 +8,6 @@ import com.cuzdan.budget.repository.TransactionRepository;
 import com.cuzdan.budget.support.AbstractIntegrationTest;
 import com.cuzdan.budget.entity.TransactionType;
 import java.math.BigDecimal;
-import java.sql.SQLException;
-import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -77,8 +75,8 @@ class SchemaConstraintsIntegrationTest extends AbstractIntegrationTest {
         // @SQLRestriction: JPA sorguları silinmiş kaydı görmez
         assertThat(transactionRepository.findAll()).isEmpty();
         // Native sorgu kısıtlamayı atlar: geçmiş kayıtların kategorisi fiziksel silinmemeli (pasifleşir)
-        assertThat(transactionRepository.existsByCategoryIdIncludingDeleted(GROCERY)).isTrue();
-        assertThat(transactionRepository.existsByCategoryIdIncludingDeleted(BILL)).isFalse();
+        assertThat(categoryRepository.isInUse(GROCERY)).isTrue();
+        assertThat(categoryRepository.isInUse(BILL)).isFalse();
     }
 
     @Test
@@ -92,18 +90,6 @@ class SchemaConstraintsIntegrationTest extends AbstractIntegrationTest {
                 TransactionType.EXPENSE, "market")).isPresent();
         assertThat(categoryRepository.findVisibleTo(4002L))
                 .extracting(c -> c.getId()).doesNotContain(userCategory);
-    }
-
-    /**
-     * MySQL CHECK ihlali (hata 3819, SQLState HY000) Spring'in hata çevirisinde DataIntegrityViolationException'a
-     * eşlenmez, UncategorizedSQLException olarak gelir. Bu yüzden MySQL hata kodu ve kısıt adı birlikte kontrol edilir:
-     * böylece beklenen kısıtın devreye girdiği de doğrulanır.
-     */
-    private static void assertCheckViolated(String constraint, ThrowingCallable insert) {
-        assertThatThrownBy(insert)
-                .rootCause()
-                .isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getErrorCode()).isEqualTo(3819))
-                .hasMessageContaining(constraint);
     }
 
     private void insertCategory(Long userId, String name, String type, String color) {

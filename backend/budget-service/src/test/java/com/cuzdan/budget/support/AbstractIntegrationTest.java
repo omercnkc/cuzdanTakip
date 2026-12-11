@@ -1,12 +1,17 @@
 package com.cuzdan.budget.support;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.cuzdan.common.security.JwtClaimNames;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -61,8 +66,14 @@ public abstract class AbstractIntegrationTest {
 
     @AfterEach
     void cleanUp() {
+        // FK sırası: bills.paid_transaction_id → transactions; dördü de categories'e bağlı
+        jdbc.update("DELETE FROM bills");
+        jdbc.update("DELETE FROM subscriptions");
+        jdbc.update("DELETE FROM budgets");
         jdbc.update("DELETE FROM transactions");
         jdbc.update("DELETE FROM categories WHERE user_id IS NOT NULL OR id > ?", SYSTEM_CATEGORY_COUNT);
+        // Admin silme testleri kullanılan sistem kategorisini pasifleştirir; sonraki test 12 aktif kategori bekler
+        jdbc.update("UPDATE categories SET active = TRUE WHERE user_id IS NULL");
         redis.execute(connection -> {
             connection.serverCommands().flushDb();
             return null;
@@ -85,6 +96,18 @@ public abstract class AbstractIntegrationTest {
                 .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
                 .compact();
         return "Bearer " + jwt;
+    }
+
+    /**
+     * MySQL CHECK ihlali (hata 3819, SQLState HY000) Spring'in hata çevirisinde DataIntegrityViolationException'a
+     * eşlenmez, UncategorizedSQLException olarak gelir. Bu yüzden MySQL hata kodu ve kısıt adı birlikte kontrol edilir:
+     * böylece beklenen kısıtın devreye girdiği de doğrulanır.
+     */
+    protected static void assertCheckViolated(String constraint, ThrowingCallable insert) {
+        assertThatThrownBy(insert)
+                .rootCause()
+                .isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getErrorCode()).isEqualTo(3819))
+                .hasMessageContaining(constraint);
     }
 
     protected JsonNode json(String body) {

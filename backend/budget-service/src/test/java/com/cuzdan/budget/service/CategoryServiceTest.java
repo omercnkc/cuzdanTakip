@@ -17,7 +17,6 @@ import com.cuzdan.budget.exception.BudgetErrorCode;
 import com.cuzdan.budget.mapper.CategoryMapper;
 import com.cuzdan.budget.mapper.CategoryMapperImpl;
 import com.cuzdan.budget.repository.CategoryRepository;
-import com.cuzdan.budget.repository.TransactionRepository;
 import com.cuzdan.common.exception.BaseException;
 import com.cuzdan.common.exception.ConflictException;
 import com.cuzdan.common.exception.ForbiddenException;
@@ -40,8 +39,6 @@ class CategoryServiceTest {
     @Mock
     private CategoryRepository categoryRepository;
     @Mock
-    private TransactionRepository transactionRepository;
-    @Mock
     private VisibleCategoriesCache visibleCategoriesCache;
 
     private final CategoryMapper categoryMapper = new CategoryMapperImpl();
@@ -49,7 +46,7 @@ class CategoryServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CategoryService(categoryRepository, transactionRepository, categoryMapper, visibleCategoriesCache);
+        service = new CategoryService(categoryRepository, categoryMapper, visibleCategoriesCache);
     }
 
     // ---------- list ----------
@@ -181,7 +178,7 @@ class CategoryServiceTest {
     void deleteKullanilmayanKategoriyiSiler() {
         Category own = userCategory(20L, USER_ID, "Kahve");
         when(categoryRepository.findVisibleById(20L, USER_ID)).thenReturn(Optional.of(own));
-        when(transactionRepository.existsByCategoryIdIncludingDeleted(20L)).thenReturn(false);
+        when(categoryRepository.isInUse(20L)).thenReturn(false);
 
         assertThat(service.delete(USER_ID, 20L)).isEqualTo(CategoryDeleteResponse.deleted(20L));
         verify(categoryRepository).delete(own);
@@ -191,7 +188,7 @@ class CategoryServiceTest {
     void deleteKullanilanKategoriyiPasiflestirir() {
         Category own = userCategory(20L, USER_ID, "Kahve");
         when(categoryRepository.findVisibleById(20L, USER_ID)).thenReturn(Optional.of(own));
-        when(transactionRepository.existsByCategoryIdIncludingDeleted(20L)).thenReturn(true);
+        when(categoryRepository.isInUse(20L)).thenReturn(true);
 
         assertThat(service.delete(USER_ID, 20L)).isEqualTo(CategoryDeleteResponse.deactivated(20L));
         assertThat(own.isActive()).isFalse();

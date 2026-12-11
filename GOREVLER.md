@@ -103,7 +103,7 @@
 **Hedef:** Düzenli ödemeler, bütçe limitleri ve zamanlanmış işler.
 
 ### budget-service
-- [ ] **3.1 Şema:** `subscriptions`, `bills`, `budgets` tabloları. *Not: `CategoryService.isUsed` şu an yalnızca `transactions`'a bakıyor; bu üç tablo da kontrol edilecek şekilde genişletilmeli (yoksa kullanılan kategori silinmeye çalışılınca FK hatası alınır).*
+- [x] **3.1 Şema:** `subscriptions`, `bills`, `budgets` tabloları. *Not: `CategoryService.isUsed` şu an yalnızca `transactions`'a bakıyor; bu üç tablo da kontrol edilecek şekilde genişletilmeli (yoksa kullanılan kategori silinmeye çalışılınca FK hatası alınır).*
 - [ ] **3.2 Tarih yardımcısı:** sonraki ödeme tarihi hesaplama (haftalık/aylık/yıllık; ay sonu durumları: 31 Ocak → 28/29 Şubat → 31 Mart) ve birim testleri
 - [ ] **3.3 Abonelikler:** CRUD, durum değiştirme (durdur/devam/iptal), yaklaşan yenilemeler, aylığa normalize edilmiş toplam maliyet
 - [ ] **3.4 Faturalar:** CRUD, `pay` (gider kaydı oluşur; `MONTHLY` ise sonraki ayın faturası açılır), durum geçiş kuralları

@@ -17,7 +17,6 @@ import com.cuzdan.budget.entity.TransactionType;
 import com.cuzdan.budget.exception.BudgetErrorCode;
 import com.cuzdan.budget.mapper.CategoryMapperImpl;
 import com.cuzdan.budget.repository.CategoryRepository;
-import com.cuzdan.budget.repository.TransactionRepository;
 import com.cuzdan.common.exception.BaseException;
 import com.cuzdan.common.exception.ConflictException;
 import com.cuzdan.common.exception.ResourceNotFoundException;
@@ -37,14 +36,12 @@ class AdminCategoryServiceTest {
 
     @Mock
     private CategoryRepository categoryRepository;
-    @Mock
-    private TransactionRepository transactionRepository;
 
     private AdminCategoryService service;
 
     @BeforeEach
     void setUp() {
-        service = new AdminCategoryService(categoryRepository, transactionRepository, new CategoryMapperImpl());
+        service = new AdminCategoryService(categoryRepository, new CategoryMapperImpl());
     }
 
     @Test
@@ -148,7 +145,7 @@ class AdminCategoryServiceTest {
     void deleteKullanilanKategoriPasiflesir() {
         Category market = system(4L, "GROCERY", "Market", TransactionType.EXPENSE);
         when(categoryRepository.findSystemById(4L)).thenReturn(Optional.of(market));
-        when(transactionRepository.existsByCategoryIdIncludingDeleted(4L)).thenReturn(true);
+        when(categoryRepository.isInUse(4L)).thenReturn(true);
 
         assertThat(service.delete(ADMIN_ID, 4L)).isEqualTo(CategoryDeleteResponse.deactivated(4L));
         assertThat(market.isActive()).isFalse();
@@ -159,7 +156,7 @@ class AdminCategoryServiceTest {
     void deleteKullanilmayanKategoriSilinir() {
         Category unused = system(30L, null, "Eğitim", TransactionType.EXPENSE);
         when(categoryRepository.findSystemById(30L)).thenReturn(Optional.of(unused));
-        when(transactionRepository.existsByCategoryIdIncludingDeleted(30L)).thenReturn(false);
+        when(categoryRepository.isInUse(30L)).thenReturn(false);
 
         assertThat(service.delete(ADMIN_ID, 30L)).isEqualTo(CategoryDeleteResponse.deleted(30L));
         verify(categoryRepository).delete(unused);

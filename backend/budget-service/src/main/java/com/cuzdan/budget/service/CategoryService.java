@@ -10,7 +10,6 @@ import com.cuzdan.budget.entity.TransactionType;
 import com.cuzdan.budget.exception.BudgetErrorCode;
 import com.cuzdan.budget.mapper.CategoryMapper;
 import com.cuzdan.budget.repository.CategoryRepository;
-import com.cuzdan.budget.repository.TransactionRepository;
 import com.cuzdan.common.exception.ConflictException;
 import com.cuzdan.common.exception.ForbiddenException;
 import com.cuzdan.common.exception.ResourceNotFoundException;
@@ -32,7 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
-    private final TransactionRepository transactionRepository;
     private final CategoryMapper categoryMapper;
     private final VisibleCategoriesCache visibleCategoriesCache;
 
@@ -93,20 +91,12 @@ public class CategoryService {
     @CacheEvict(cacheNames = CacheNames.CATEGORIES, key = "#userId")
     public CategoryDeleteResponse delete(Long userId, Long id) {
         Category category = findOwned(userId, id);
-        if (isUsed(id)) {
+        if (categoryRepository.isInUse(id)) {
             category.deactivate();
             return CategoryDeleteResponse.deactivated(id);
         }
         categoryRepository.delete(category);
         return CategoryDeleteResponse.deleted(id);
-    }
-
-    /**
-     * Kategori bir kayıtta kullanılıyor mu (soft delete edilmiş işlemler dahil; FK onları da gösterir).
-     * Faz 3: abonelik, fatura ve bütçe tabloları gelince buraya eklenmeli; yoksa silme FK hatası verir.
-     */
-    private boolean isUsed(Long categoryId) {
-        return transactionRepository.existsByCategoryIdIncludingDeleted(categoryId);
     }
 
     /** Sistem kategorisi → 403 (zaten herkese görünür); başkasının ya da olmayan kategori → 404. */

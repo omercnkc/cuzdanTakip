@@ -11,7 +11,6 @@ import com.cuzdan.budget.entity.TransactionType;
 import com.cuzdan.budget.exception.BudgetErrorCode;
 import com.cuzdan.budget.mapper.CategoryMapper;
 import com.cuzdan.budget.repository.CategoryRepository;
-import com.cuzdan.budget.repository.TransactionRepository;
 import com.cuzdan.common.exception.ConflictException;
 import com.cuzdan.common.exception.ResourceNotFoundException;
 import java.util.List;
@@ -34,7 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminCategoryService {
 
     private final CategoryRepository categoryRepository;
-    private final TransactionRepository transactionRepository;
     private final CategoryMapper categoryMapper;
 
     /** Pasifler dahil tüm sistem kategorileri. Önbelleğe alınmaz: admin ekranı her zaman güncel veriyi görür. */
@@ -88,7 +86,7 @@ public class AdminCategoryService {
         return categoryMapper.toAdminResponse(category);
     }
 
-    /** Kod tarafından kullanılan kategori → 409. Herhangi bir kullanıcının işleminde geçiyorsa pasifleşir. */
+    /** Kod tarafından kullanılan kategori → 409. Herhangi bir kullanıcının işlem, abonelik, fatura ya da bütçesinde geçiyorsa pasifleşir. */
     @Transactional
     @CacheEvict(cacheNames = CacheNames.CATEGORIES, allEntries = true)
     public CategoryDeleteResponse delete(Long adminId, Long id) {
@@ -96,8 +94,7 @@ public class AdminCategoryService {
         if (SystemCategoryCodes.isProtected(category.getCode())) {
             throw new ConflictException(BudgetErrorCode.SYSTEM_CATEGORY_PROTECTED, category.getName());
         }
-        // Faz 3: abonelik, fatura ve bütçe tabloları da kontrol edilmeli (CategoryService.isUsed ile birlikte)
-        if (transactionRepository.existsByCategoryIdIncludingDeleted(id)) {
+        if (categoryRepository.isInUse(id)) {
             category.deactivate();
             log.info("Sistem kategorisi pasifleştirildi (kullanımda): categoryId={}, adminId={}", id, adminId);
             return CategoryDeleteResponse.deactivated(id);
