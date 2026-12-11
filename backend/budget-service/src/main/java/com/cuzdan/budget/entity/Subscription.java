@@ -21,7 +21,8 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * Düzenli abonelik (plan §7.2). Oluşturma, güncelleme ve durum geçişleri burada (3.3); ücretlendirme 3.8'de.
+ * Düzenli abonelik (plan §7.2). Oluşturma, güncelleme ve durum geçişleri burada (3.3); ücretlendirmeyi
+ * SubscriptionCharger (3.8) {@link #advance()} ile yapar.
  * <p>
  * {@code nextBillingDate} her zaman {@link BillingDates} ile çapadan ({@code startDate}) hesaplanır; geçmiş
  * dönemler geriye dönük ücretlendirilmez (oluşturma ve "devam et" ilk ödemeyi bugüne ya da sonrasına koyar).
@@ -122,6 +123,11 @@ public class Subscription extends BaseEntity {
 
     public void cancel() {
         this.status = SubscriptionStatus.CANCELLED;
+    }
+
+    /** Sıradaki ödeme işlendi: tarih çapadan bir dönem ileri alınır (31 Oca → 28 Şub → 31 Mar). */
+    public void advance() {
+        this.nextBillingDate = BillingDates.nextBillingDateAfter(startDate, billingCycle, nextBillingDate);
     }
 
     /** Bitiş tarihi verilen günden önce mi (o gün artık ödeme yapılmaz). */

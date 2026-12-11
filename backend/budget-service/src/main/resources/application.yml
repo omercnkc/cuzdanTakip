@@ -56,6 +56,15 @@ cuzdan:
 # enabled=false: cron'lar kurulmaz, ShedLock kilidi ve elle tetikleme yine çalışır.
 jobs:
   enabled: ${JOBS_ENABLED:true}
+  # saniye dakika saat gün ay haftanın-günü
+  subscription-charge:
+    cron: "0 10 0 * * *"
+  bill-overdue:
+    cron: "0 20 0 * * *"
+  subscription-reminder:
+    cron: "0 0 9 * * *"
+  bill-reminder:
+    cron: "0 0 9 * * *"
 
 eureka:
   client:

@@ -55,6 +55,11 @@ public enum BudgetErrorCode implements ErrorCode {
     BUDGET_CATEGORY_NOT_EXPENSE(HttpStatus.UNPROCESSABLE_CONTENT, "Bütçe için bir gider kategorisi seçilmeli"),
     BUDGET_COPY_SAME_PERIOD(HttpStatus.BAD_REQUEST, "Kaynak ve hedef ay aynı olamaz"),
 
+    // ---- Job'lar (3.8, yalnızca dev profilindeki elle tetikleme) ----
+    JOB_NOT_FOUND(HttpStatus.NOT_FOUND, "\"{0}\" adında bir job yok"),
+    /** Kilit başka bir kopyada ya da job son 1 dakika içinde çalıştı (lockAtLeastFor). */
+    JOB_LOCKED(HttpStatus.CONFLICT, "\"{0}\" şu anda çalışıyor ya da az önce çalıştı; biraz sonra tekrar deneyin"),
+
     // ---- Liste filtreleri (400: istemci düzeltebilir) ----
     FILTER_INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "Başlangıç tarihi bitiş tarihinden sonra olamaz"),
     FILTER_DATE_RANGE_TOO_LONG(HttpStatus.BAD_REQUEST, "Tarih aralığı en fazla {0} yıl olabilir"),

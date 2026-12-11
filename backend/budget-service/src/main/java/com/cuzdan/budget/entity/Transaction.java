@@ -104,6 +104,21 @@ public class Transaction extends BaseEntity {
         return transaction;
     }
 
+    /**
+     * Abonelik job'unun ürettiği gider (source = SUBSCRIPTION, sourceRefId = abonelik id'si). Tarih, ödemenin
+     * gerçekten düştüğü gündür (job geç çalışıp telafi etse de); açıklama abonelik adıdır.
+     */
+    public static Transaction createForSubscription(Long userId, Long subscriptionId, Category category,
+                                                    BigDecimal amount, LocalDate billingDate, String name) {
+        Transaction transaction = new Transaction();
+        transaction.userId = userId;
+        transaction.source = TransactionSource.SUBSCRIPTION;
+        transaction.sourceRefId = subscriptionId;
+        transaction.currency = DEFAULT_CURRENCY;
+        transaction.apply(category, TransactionType.EXPENSE, amount, billingDate, name, null);
+        return transaction;
+    }
+
     /** Kaynak ve sahip değişmez; düzenlenebilirlik kontrolü serviste yapılır. */
     public void update(Category category, TransactionType type, BigDecimal amount, LocalDate transactionDate,
                        String description, PaymentMethod paymentMethod) {

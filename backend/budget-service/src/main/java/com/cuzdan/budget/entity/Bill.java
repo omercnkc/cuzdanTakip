@@ -103,6 +103,11 @@ public class Bill extends BaseEntity {
         this.paidTransactionId = transactionId;
     }
 
+    /** Gece BillOverdueJob: son ödeme günü geçmiş, hâlâ ödenmemiş. */
+    public void markOverdue() {
+        this.status = BillStatus.OVERDUE;
+    }
+
     public boolean isPaid() {
         return status == BillStatus.PAID;
     }

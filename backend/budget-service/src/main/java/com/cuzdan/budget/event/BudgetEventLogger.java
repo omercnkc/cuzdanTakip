@@ -19,4 +19,30 @@ public class BudgetEventLogger {
                 BudgetThresholdExceededEvent.EVENT_TYPE, event.userId(), event.budgetId(), event.period(),
                 event.alertLevel(), event.percent());
     }
+
+    @TransactionalEventListener
+    public void onSubscriptionCharged(SubscriptionChargedEvent event) {
+        log.info("Olay yayınlandı: {} userId={} subscriptionId={} billingDate={} transactionId={} next={}",
+                SubscriptionChargedEvent.EVENT_TYPE, event.userId(), event.subscriptionId(), event.billingDate(),
+                event.transactionId(), event.nextBillingDate());
+    }
+
+    @TransactionalEventListener
+    public void onSubscriptionReminder(SubscriptionReminderEvent event) {
+        log.info("Olay yayınlandı: {} userId={} subscriptionId={} billingDate={} daysLeft={}",
+                SubscriptionReminderEvent.EVENT_TYPE, event.userId(), event.subscriptionId(), event.billingDate(),
+                event.daysLeft());
+    }
+
+    @TransactionalEventListener
+    public void onBillDueReminder(BillDueReminderEvent event) {
+        log.info("Olay yayınlandı: {} userId={} billId={} dueDate={} daysLeft={}",
+                BillDueReminderEvent.EVENT_TYPE, event.userId(), event.billId(), event.dueDate(), event.daysLeft());
+    }
+
+    @TransactionalEventListener
+    public void onBillOverdue(BillOverdueEvent event) {
+        log.info("Olay yayınlandı: {} userId={} billId={} dueDate={}",
+                BillOverdueEvent.EVENT_TYPE, event.userId(), event.billId(), event.dueDate());
+    }
 }
