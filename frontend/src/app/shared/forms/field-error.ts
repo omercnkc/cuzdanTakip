@@ -12,6 +12,8 @@ const MESSAGES: Record<string, MessageFn> = {
   maxlength: (e) => `En fazla ${(e as { requiredLength: number }).requiredLength} karakter olabilir`,
   passwordPattern: () => 'Şifre en az bir harf ve bir rakam içermelidir',
   mismatch: () => 'Şifreler eşleşmiyor',
+  min: (e) => `En az ${(e as { min: number }).min} olmalıdır`,
+  max: (e) => `En fazla ${(e as { max: number }).max} olabilir`,
   server: (message) => String(message),
   // Özel doğrulayıcılar mesajını kendisi verir: { message: 'Tutar 0'dan büyük olmalı' }
   message: (message) => String(message),

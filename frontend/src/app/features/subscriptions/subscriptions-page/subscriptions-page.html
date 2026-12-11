@@ -1,0 +1,182 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h4 class="mb-0 me-auto">Abonelikler</h4>
+  <button type="button" class="btn btn-primary" (click)="openCreate()">
+    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Abonelik ekle
+  </button>
+</div>
+
+<!-- Toplamlar: yalnızca aktif abonelikler; haftalık ve yıllıklar aya/yıla çevrilerek -->
+<div class="row g-3 mb-3" data-testid="totals">
+  <div class="col-sm-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="small text-body-secondary">Aylık toplam</div>
+      <div class="stat-value" data-testid="monthly-total">
+        @if (summary(); as s) { {{ s.monthlyTotal | money }} } @else { <span class="placeholder col-6 rounded"></span> }
+      </div>
+    </div></div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="small text-body-secondary">Yıllık toplam</div>
+      <div class="stat-value" data-testid="yearly-total">
+        @if (summary(); as s) { {{ s.yearlyTotal | money }} } @else { <span class="placeholder col-6 rounded"></span> }
+      </div>
+    </div></div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="small text-body-secondary">Aktif abonelik</div>
+      <div class="stat-value" data-testid="active-count">
+        @if (summary(); as s) { {{ s.activeCount }} } @else { <span class="placeholder col-3 rounded"></span> }
+      </div>
+    </div></div>
+  </div>
+</div>
+<p class="small text-body-secondary mt-n2 mb-3">
+  Toplamlar yalnızca aktif aboneliklerden hesaplanır; haftalık ve yıllık ödemeler aya ve yıla çevrilir.
+</p>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+  @for (tab of tabs; track tab.value) {
+    <li class="nav-item" role="presentation">
+      <button type="button" class="nav-link" role="tab" [class.active]="activeTab() === tab.value"
+              [attr.aria-selected]="activeTab() === tab.value" (click)="selectTab(tab.value)">
+        {{ tab.label }}
+        <span class="badge rounded-pill text-bg-light border ms-1">{{ counts()[tab.value] }}</span>
+      </button>
+    </li>
+  }
+</ul>
+
+<div class="input-group input-group-sm mb-3" style="max-width: 22rem">
+  <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+  <input type="search" class="form-control" placeholder="Abonelik ya da kategori ara" aria-label="Abonelik ara"
+         [value]="search()" (input)="onSearch($event)" />
+</div>
+
+@if (loadFailed()) {
+  <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span class="me-auto">Abonelikler yüklenemedi.</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="retry()">Tekrar dene</button>
+  </div>
+} @else if (loading() && !summary()) {
+  <div class="row g-3" aria-busy="true">
+    @for (i of [1, 2, 3]; track i) {
+      <div class="col-sm-6 col-xl-4">
+        <div class="card placeholder-glow"><div class="card-body">
+          <span class="placeholder col-7 rounded mb-2"></span><span class="placeholder col-4 rounded"></span>
+        </div></div>
+      </div>
+    }
+  </div>
+} @else if (visible().length === 0) {
+  <div class="card">
+    @if (search()) {
+      <app-empty-state icon="bi-search" title="Aramaya uyan abonelik yok" />
+    } @else if (counts().ALL === 0) {
+      <app-empty-state icon="bi-arrow-repeat" title="Henüz abonelik yok"
+                       description="Netflix, Spotify, spor salonu gibi düzenli ödemelerini ekle; ödeme günü gider olarak yazılsın"
+                       actionText="Abonelik ekle" (action)="openCreate()" />
+    } @else {
+      <app-empty-state icon="bi-arrow-repeat" title="Bu sekmede abonelik yok" />
+    }
+  </div>
+} @else {
+  <div class="row g-3" data-testid="cards">
+    @for (sub of visible(); track sub.id) {
+      <div class="col-sm-6 col-xl-4">
+        <article class="card h-100 subscription-card" [class.inactive]="sub.status !== 'ACTIVE'"
+                 [attr.data-id]="sub.id" [attr.aria-label]="sub.name">
+          <div class="card-body">
+            <div class="d-flex align-items-start gap-3">
+              <span class="sub-icon" [style.--cat-color]="sub.category.color" [title]="sub.category.name">
+                <i class="bi {{ sub.category.icon }}" aria-hidden="true"></i>
+              </span>
+              <div class="flex-grow-1" style="min-width: 0">
+                <h6 class="mb-0 text-truncate" data-testid="name">{{ sub.name }}</h6>
+                <div class="small text-body-secondary text-truncate">{{ sub.category.name }} · {{ cycleLabels[sub.billingCycle] }}</div>
+              </div>
+              @if (sub.status !== 'ACTIVE') {
+                <span class="badge" data-testid="status"
+                      [class.text-bg-secondary]="sub.status === 'PAUSED'" [class.text-bg-dark]="sub.status === 'CANCELLED'">
+                  {{ statusLabels[sub.status] }}
+                </span>
+              }
+            </div>
+
+            <div class="mt-3">
+              <span class="fs-5 fw-semibold" data-testid="amount">{{ sub.amount | money: sub.currency }}</span>
+              <span class="text-body-secondary small"> / {{ cycleUnits[sub.billingCycle] }}</span>
+              @if (sub.billingCycle !== 'MONTHLY') {
+                <div class="small text-body-secondary" data-testid="monthly-cost">≈ {{ sub.monthlyCost | money: sub.currency }} / ay</div>
+              }
+            </div>
+
+            <div class="mt-3 small" data-testid="next">
+              @switch (sub.status) {
+                @case ('ACTIVE') {
+                  <i class="bi bi-calendar-event me-1 text-body-secondary" aria-hidden="true"></i>
+                  Sonraki ödeme: <span class="fw-medium">{{ sub.nextBillingDate | date: 'd MMM y' }}</span>
+                  @let next = nextPayment(sub);
+                  <span class="badge rounded-pill ms-1" [class.text-bg-warning]="next.soon"
+                        [class.text-bg-light]="!next.soon" [class.border]="!next.soon">{{ next.label }}</span>
+                }
+                @case ('PAUSED') {
+                  <span class="text-body-secondary">Ödeme yazılmaz. Devam ettirince sonraki ödeme yeniden hesaplanır.</span>
+                }
+                @default {
+                  <span class="text-body-secondary">Ödeme yazılmaz.</span>
+                }
+              }
+            </div>
+
+            @if (sub.endDate || !sub.autoCreateExpense) {
+              <div class="d-flex flex-wrap gap-1 mt-2">
+                @if (sub.endDate) {
+                  <span class="badge rounded-pill text-bg-light border fw-normal">
+                    <i class="bi bi-flag me-1" aria-hidden="true"></i>Bitiş: {{ sub.endDate | date: 'd MMM y' }}
+                  </span>
+                }
+                @if (!sub.autoCreateExpense) {
+                  <span class="badge rounded-pill text-bg-light border fw-normal" title="Ödeme günü gider kaydı oluşturulmaz">
+                    <i class="bi bi-bell me-1" aria-hidden="true"></i>Yalnızca hatırlatma
+                  </span>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="card-footer bg-transparent d-flex flex-wrap justify-content-end gap-1">
+            @if (sub.status !== 'CANCELLED') {
+              <button type="button" class="btn btn-sm btn-link text-body-secondary" [attr.aria-label]="'Düzenle: ' + sub.name"
+                      [disabled]="busyId() === sub.id" (click)="openEdit(sub)"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+            }
+            @if (sub.status === 'ACTIVE') {
+              <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="busyId() === sub.id" (click)="pause(sub)">
+                <i class="bi bi-pause-fill me-1" aria-hidden="true"></i>Durdur
+              </button>
+            }
+            @if (sub.status === 'PAUSED') {
+              <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="busyId() === sub.id" (click)="resume(sub)">
+                <i class="bi bi-play-fill me-1" aria-hidden="true"></i>Devam et
+              </button>
+            }
+            @if (sub.status !== 'CANCELLED') {
+              <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="busyId() === sub.id" (click)="cancel(sub)">
+                İptal et
+              </button>
+            }
+            <button type="button" class="btn btn-sm btn-link text-danger" [attr.aria-label]="'Sil: ' + sub.name"
+                    [disabled]="busyId() === sub.id" (click)="remove(sub)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+          </div>
+        </article>
+      </div>
+    }
+  </div>
+}
+
+@if (editing() !== undefined) {
+  <app-subscription-form-modal [subscription]="editing() ?? null" [categories]="categories()"
+                               (saved)="onSaved()" (closed)="editing.set(undefined)" />
+}

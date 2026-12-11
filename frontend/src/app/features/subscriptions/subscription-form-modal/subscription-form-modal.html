@@ -1,0 +1,104 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sub-form-title"
+     (click)="cancel()">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" (click)="$event.stopPropagation()">
+    <form class="modal-content" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title" id="sub-form-title">{{ isEdit() ? 'Aboneliği düzenle' : 'Abonelik ekle' }}</h5>
+        <button type="button" class="btn-close" aria-label="Kapat" [disabled]="saving()" (click)="cancel()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (formError(); as message) {
+          <div class="alert alert-danger py-2 small" role="alert">{{ message }}</div>
+        }
+
+        <div class="row g-3">
+          <div class="col-12">
+            <label for="sub-name" class="form-label">Ad</label>
+            <input #nameInput id="sub-name" type="text" class="form-control" autocomplete="off" placeholder="ör. Netflix"
+                   formControlName="name" [attr.maxlength]="nameMax"
+                   [class.is-invalid]="form.controls.name.touched && form.controls.name.invalid" />
+            <app-field-error [control]="form.controls.name" />
+          </div>
+
+          <div class="col-sm-6">
+            <label for="sub-amount" class="form-label">Tutar (₺)</label>
+            <input id="sub-amount" type="text" inputmode="decimal" class="form-control" autocomplete="off"
+                   placeholder="0,00" formControlName="amount"
+                   [class.is-invalid]="form.controls.amount.touched && form.controls.amount.invalid" />
+            <app-field-error [control]="form.controls.amount" />
+          </div>
+
+          <div class="col-sm-6">
+            <label for="sub-category" class="form-label">Kategori</label>
+            <select id="sub-category" class="form-select" formControlName="categoryId"
+                    [class.is-invalid]="form.controls.categoryId.touched && form.controls.categoryId.invalid">
+              <option [ngValue]="null" disabled>Kategori seçin</option>
+              @for (category of selectableCategories(); track category.id) {
+                <option [ngValue]="category.id">{{ category.name }}{{ category.active ? '' : ' (pasif)' }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.categoryId" />
+          </div>
+
+          <fieldset class="col-12">
+            <legend class="form-label fs-6">Ödeme periyodu</legend>
+            <div class="btn-group w-100" role="group">
+              @for (cycle of cycles; track cycle) {
+                <input type="radio" class="btn-check" [id]="'sub-cycle-' + cycle" [value]="cycle" formControlName="billingCycle" />
+                <label class="btn btn-outline-secondary" [for]="'sub-cycle-' + cycle">{{ cycleLabels[cycle] }}</label>
+              }
+            </div>
+          </fieldset>
+
+          <div class="col-sm-6">
+            <label for="sub-start" class="form-label">Başlangıç tarihi</label>
+            <input id="sub-start" type="date" class="form-control" formControlName="startDate"
+                   [class.is-invalid]="form.controls.startDate.touched && form.controls.startDate.invalid" />
+            <app-field-error [control]="form.controls.startDate" />
+          </div>
+
+          <div class="col-sm-6">
+            <label for="sub-end" class="form-label">Bitiş tarihi <span class="text-body-secondary small">(isteğe bağlı)</span></label>
+            <input id="sub-end" type="date" class="form-control" formControlName="endDate"
+                   [class.is-invalid]="form.controls.endDate.touched && form.controls.endDate.invalid" />
+            <app-field-error [control]="form.controls.endDate" />
+          </div>
+
+          <div class="col-12 form-text mt-1">
+            Ödeme günü başlangıç tarihine göre tekrar eder (31'inde başlayan aylık abonelik kısa aylarda ayın son günü
+            ödenir). Geçmiş bir tarih seçersen geçmiş dönemler gider olarak yazılmaz; ilk ödeme bugün ya da sonraki
+            dönem günüdür.
+          </div>
+
+          <div class="col-sm-6">
+            <label for="sub-reminder" class="form-label">Kaç gün önce hatırlatılsın?</label>
+            <input id="sub-reminder" type="number" class="form-control" min="0" [attr.max]="reminderMax"
+                   formControlName="reminderDaysBefore"
+                   [class.is-invalid]="form.controls.reminderDaysBefore.touched && form.controls.reminderDaysBefore.invalid" />
+            <app-field-error [control]="form.controls.reminderDaysBefore" />
+            <div class="form-text">0: ayrıca hatırlatılmaz, ödeme günü bildirimi gelir.</div>
+          </div>
+
+          <div class="col-sm-6 d-flex align-items-center">
+            <div class="form-check form-switch mt-sm-3">
+              <input id="sub-auto" type="checkbox" class="form-check-input" role="switch" formControlName="autoCreateExpense" />
+              <label for="sub-auto" class="form-check-label">Ödeme günü gider olarak ekle</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="cancel()">Vazgeç</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          Kaydet
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
