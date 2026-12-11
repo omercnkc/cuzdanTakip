@@ -151,6 +151,22 @@ class BudgetThresholdIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void toplamButceTumKategorilerinGiderleriyleUyarir() throws Exception {
+        long total = createBudget("{\"period\":\"%s\",\"limitAmount\":\"2000\"}".formatted(DEC));
+        expense("900.00", "2026-12-01");                             // Market: kategori bütçesi %90 → kendi uyarısı
+        as(post("/api/transactions"), """
+                {"type":"EXPENSE","categoryId":%d,"amount":"700.00","transactionDate":"2026-12-02"}""".formatted(RENT))
+                .andExpect(status().isCreated());                    // toplam 1600 = %80
+
+        assertThat(collector.events).extracting(BudgetThresholdExceededEvent::budgetId,
+                        BudgetThresholdExceededEvent::categoryName, BudgetThresholdExceededEvent::alertLevel)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(groceryBudget, "Market", 80),
+                        org.assertj.core.groups.Tuple.tuple(total, null, 80));
+        assertThat(collector.events.get(1).categoryId()).isNull();
+        assertThat(collector.events.get(1).spentAmount()).isEqualByComparingTo("1600.00");
+    }
+
+    @Test
     void rollbackOlursaOlayGitmezSeviyeKaydedilmez() {
         transactionTemplate.executeWithoutResult(status -> {
             jdbc.update("""

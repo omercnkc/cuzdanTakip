@@ -1,6 +1,7 @@
 package com.cuzdan.budget.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -18,12 +19,21 @@ import com.cuzdan.budget.job.BillReminderJob;
 import com.cuzdan.budget.job.JobResult;
 import com.cuzdan.budget.job.ScheduledJob;
 import com.cuzdan.budget.job.SubscriptionChargeJob;
+import com.cuzdan.budget.job.SubscriptionCharger;
+import com.cuzdan.budget.repository.SubscriptionRepository;
 import com.cuzdan.budget.job.SubscriptionReminderJob;
 import com.cuzdan.budget.support.AbstractIntegrationTest;
 import com.cuzdan.budget.support.MutableClock;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,11 +41,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Job'lar gerçek şema üzerinde (3.8): veri API ile "geçmiş bir günde" eklenir, saat ileri sarılır, job bean'i
@@ -103,6 +117,14 @@ class JobsIntegrationTest extends AbstractIntegrationTest {
     private StringRedisTemplate redisTemplate;
     @Autowired
     private SubscriptionChargeJob subscriptionChargeJob;
+    @Autowired
+    private SubscriptionCharger subscriptionCharger;
+    @Autowired
+    private SubscriptionRepository subscriptionRepository;
+    @Autowired
+    private TransactionTemplate transactionTemplate;
+    @Autowired
+    private PlatformTransactionManager transactionManager;
     @Autowired
     private SubscriptionReminderJob subscriptionReminderJob;
     @Autowired
@@ -201,6 +223,55 @@ class JobsIntegrationTest extends AbstractIntegrationTest {
 
         assertThat(events.of(BudgetThresholdExceededEvent.class)).singleElement()
                 .satisfies(e -> assertThat(e.alertLevel()).isEqualTo(100));
+    }
+
+    @Test
+    void ikiKopyaAyniAndaCalistirirsaAbonelikBirKezUcretlendirilir() throws Exception {
+        // ShedLock'un asıl amacı (3.7): iki sunucu 00:10'da aynı anda tetiklenir, aynı Redis'i paylaşır
+        subscription("Netflix", "229.99", "MONTHLY", "2026-12-01", null, 3, true);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        List<JobResult> results;
+        try {
+            List<Future<JobResult>> futures = List.of(
+                    pool.submit(() -> { start.await(); return subscriptionChargeJob.run(); }),
+                    pool.submit(() -> { start.await(); return subscriptionChargeJob.run(); }));
+            start.countDown();
+            results = new ArrayList<>();
+            for (Future<JobResult> future : futures) {
+                results.add(future.get(30, TimeUnit.SECONDS));
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(results).filteredOn(Objects::nonNull).singleElement()
+                .satisfies(result -> assertThat(result.counts()).containsEntry("charged", 1));
+        assertThat(results).filteredOn(Objects::isNull).hasSize(1);   // diğer kopya kilidi alamadı, hiç çalışmadı
+        assertThat(transactionCount()).isEqualTo(1);
+        assertThat(events.of(SubscriptionChargedEvent.class)).hasSize(1);
+    }
+
+    @Test
+    void jobCalisirkenKullaniciDegistirirseJobunYazdigiTamamenGeriAlinir() throws Exception {
+        long id = subscription("Netflix", "229.99", "MONTHLY", "2026-12-01", null, 3, true);
+        TransactionTemplate userRequest = new TransactionTemplate(transactionManager);
+        userRequest.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        // Job aboneliği okudu (version 0); o arada kullanıcı durdurdu (version 1); job eski kopyayla yazmaya çalışır
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> {
+            subscriptionRepository.findById(id).orElseThrow();
+            userRequest.executeWithoutResult(inner -> jdbc.update(
+                    "UPDATE subscriptions SET status = 'PAUSED', version = version + 1 WHERE id = ?", id));
+            subscriptionCharger.charge(id, day("2026-12-01"));
+        })).isInstanceOf(OptimisticLockingFailureException.class);
+
+        // Gider de tarih ilerlemesi de geri alındı, olay gitmedi; kullanıcının değişikliği kaldı
+        assertThat(transactionCount()).isZero();
+        assertThat(nextBillingDate(id)).isEqualTo("2026-12-01");
+        assertThat(jdbc.queryForObject("SELECT status FROM subscriptions WHERE id = ?", String.class, id))
+                .isEqualTo("PAUSED");
+        assertThat(events.all).isEmpty();
     }
 
     // ---------- SubscriptionReminderJob ----------
