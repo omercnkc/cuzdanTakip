@@ -71,6 +71,7 @@ public class GroupExpenseService {
     private final GroupExpenseRepository expenseRepository;
     private final GroupMemberRepository memberRepository;
     private final GroupAccessService access;
+    private final BalanceQuery balanceQuery;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
@@ -126,6 +127,7 @@ public class GroupExpenseService {
                 request.description().trim(), categoryOf(request), request.expenseDate(), request.splitType(), userId);
         shares.forEach(s -> expense.addShare(s.userId(), s.amount(), s.percent()));
         expenseRepository.save(expense);
+        balanceQuery.evict(groupId); // commit sonrası uygulanır
 
         events.publishEvent(new GroupExpenseCreatedEvent(expense.getId(), groupId, group.getName(), userId,
                 me.getDisplayName(), expense.getPaidByUserId(), expense.getAmount(), expense.getCurrency(),
@@ -153,6 +155,7 @@ public class GroupExpenseService {
         Map<Long, ShareValues> values = new LinkedHashMap<>();
         shares.forEach(s -> values.put(s.userId(), new ShareValues(s.amount(), s.percent())));
         expense.replaceShares(values);
+        balanceQuery.evict(groupId);
         // Olaydaki version commit'te yazılacak değer olsun: flush UPDATE'i çalıştırır ve @Version'ı artırır
         expenseRepository.flush();
 
@@ -173,6 +176,7 @@ public class GroupExpenseService {
         access.lockForWrite(me.getGroup());
         List<Long> participants = expense.getShares().stream().map(ExpenseShare::getUserId).toList();
         expense.softDelete(clock.instant());
+        balanceQuery.evict(groupId);
 
         events.publishEvent(new GroupExpenseDeletedEvent(expenseId, groupId, me.getGroup().getName(), userId,
                 me.getDisplayName(), expense.getDescription(), expense.getAmount(), participants));

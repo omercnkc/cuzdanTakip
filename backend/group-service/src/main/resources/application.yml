@@ -56,6 +56,9 @@ cuzdan:
       retry-max-attempts: 2
       retry-wait: 300ms
       cache-ttl: 1h
+  # Redis önbellekleri (plan §10): group:balances:{groupId}, harcama/ödeme değişince commit sonrası silinir
+  cache:
+    balances-ttl: 30m
 
 jobs:
   enabled: ${JOBS_ENABLED:true}

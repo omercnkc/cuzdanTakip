@@ -88,6 +88,11 @@
 
         <!-- Kullanıcı bilgisi cache'i: group:user-info:{userId} -->
         <dependency>
+            <!-- Spring Cache soyutlaması (@Cacheable/@CacheEvict); deposu Redis (plan §10) -->
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-cache</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>

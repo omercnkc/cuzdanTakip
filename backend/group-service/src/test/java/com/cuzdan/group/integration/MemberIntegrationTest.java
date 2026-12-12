@@ -175,6 +175,8 @@ class MemberIntegrationTest extends AbstractIntegrationTest {
                 ExpenseCategory.FOOD, LocalDate.of(2026, 12, 5), SplitType.EXACT, paidBy);
         shares.forEach((userId, share) -> expense.addShare(userId, new BigDecimal(share), null));
         expenseRepository.save(expense);
+        // Servisi atlayarak yazıldı: önbelleği servis yerine test siler (join sırasında 0 bakiye önbelleğe yazıldı)
+        redis.delete("group:balances:" + groupId);
     }
 
     private long addSettlement(long from, long to, String amount) {

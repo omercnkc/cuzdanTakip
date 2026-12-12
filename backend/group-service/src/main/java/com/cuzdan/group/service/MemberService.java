@@ -93,7 +93,7 @@ public class MemberService {
         if (settlementRepository.existsPendingInvolving(groupId, userId)) {
             throw new BusinessException(GROUP_PENDING_SETTLEMENTS);
         }
-        BigDecimal balance = balances.netBalances(groupId).getOrDefault(userId, BigDecimal.ZERO);
+        BigDecimal balance = balances.freshBalances(groupId).getOrDefault(userId, BigDecimal.ZERO); // önbellek değil, DB
         if (balance.signum() != 0) {
             throw new BusinessException(GROUP_BALANCE_NOT_ZERO);
         }
