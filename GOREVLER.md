@@ -139,7 +139,7 @@
 ### Frontend
 - [x] **4.6 Grafik bileşenleri:** donut, bar, line ve area için sarmalayıcı bileşenler. Ortak tema: ₺ formatı, Türkçe ay adları, kategori renkleri, boş veri ve yükleniyor durumları
 - [x] **4.7 Dashboard:** KPI kartları, 3 grafik, yaklaşan ödemeler, son işlemler, bütçe çubukları, ay seçici; ilk kullanım için boş durum (“İlk gelirini ekle”)
-- [ ] **4.8 Raporlar:** tarih aralığı filtresiyle tüm grafiklerin büyük hali
+- [x] **4.8 Raporlar:** tarih aralığı filtresiyle tüm grafiklerin büyük hali
 
 **Bitti sayılır:**
 - Grafikler gerçek veriyle doğru toplamları gösteriyor (elle hesapla karşılaştırılır)

@@ -1,0 +1,103 @@
+@let f = filter();
+
+<!-- Filtreler: tarih aralığı ve tür (URL'de) -->
+<section class="card mb-3" aria-label="Rapor filtreleri">
+  <div class="card-body d-flex flex-wrap align-items-start gap-3">
+    <div>
+      <div class="small text-body-secondary mb-1">Tarih aralığı</div>
+      <app-date-range-picker label="Rapor tarihi" [formControl]="rangeControl" />
+    </div>
+    <div>
+      <div class="small text-body-secondary mb-1">Tür</div>
+      <div class="btn-group btn-group-sm" role="group" aria-label="İşlem türü">
+        <button type="button" class="btn btn-outline-danger" [class.active]="f.type === 'EXPENSE'"
+                [attr.aria-pressed]="f.type === 'EXPENSE'" (click)="setType('EXPENSE')">Gider</button>
+        <button type="button" class="btn btn-outline-success" [class.active]="f.type === 'INCOME'"
+                [attr.aria-pressed]="f.type === 'INCOME'" (click)="setType('INCOME')">Gelir</button>
+      </div>
+    </div>
+    <div class="ms-auto text-end align-self-center">
+      <div class="fw-semibold" data-testid="range-label">
+        {{ f.startDate | date: 'd MMMM y' }} – {{ f.endDate | date: 'd MMMM y' }}
+      </div>
+      @if (f.customRange) {
+        <button type="button" class="btn btn-link btn-sm p-0" (click)="resetRange()">Bu aya dön</button>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Aralık grafikleri -->
+<div class="row g-3 mb-3">
+  <div class="col-12 col-xl-6">
+    <section class="card h-100" aria-labelledby="report-category">
+      <div class="card-header">
+        <h2 class="h6 mb-0" id="report-category">Kategori dağılımı <small class="text-body-secondary fw-normal">({{ typeLabel() }})</small></h2>
+      </div>
+      <div class="card-body">
+        <app-donut-chart [data]="distribution.value()" [loading]="distribution.isLoading()" [height]="380"
+                         [emptyTitle]="'Bu aralıkta ' + typeLabel().toLocaleLowerCase('tr-TR') + ' yok'"
+                         (sliceClick)="openCategory($event)" />
+      </div>
+    </section>
+  </div>
+  <div class="col-12 col-xl-6">
+    <section class="card h-100" aria-labelledby="report-methods">
+      <div class="card-header">
+        <h2 class="h6 mb-0" id="report-methods">Ödeme yöntemleri <small class="text-body-secondary fw-normal">({{ typeLabel() }})</small></h2>
+      </div>
+      <div class="card-body">
+        <app-donut-chart [data]="paymentMethods.value()" [loading]="paymentMethods.isLoading()" [height]="380"
+                         [emptyTitle]="'Bu aralıkta ' + typeLabel().toLocaleLowerCase('tr-TR') + ' yok'"
+                         (sliceClick)="openPaymentMethod($event)" />
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Trend: kendi ay seçeneğiyle -->
+<section class="card mb-3" aria-labelledby="report-trend">
+  <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <h2 class="h6 mb-0" id="report-trend">Gelir – gider trendi <small class="text-body-secondary fw-normal">(son {{ f.months }} ay)</small></h2>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Ay sayısı">
+      @for (m of trendOptions; track m) {
+        <button type="button" class="btn btn-outline-secondary" [class.active]="f.months === m"
+                [attr.aria-pressed]="f.months === m" (click)="setMonths(m)">{{ m }} ay</button>
+      }
+    </div>
+  </div>
+  <div class="card-body">
+    <app-line-chart [data]="trend.value()" [loading]="trend.isLoading()" [height]="360" />
+  </div>
+</section>
+
+<!-- Ay grafikleri: aralığın bitiş ayı -->
+<div class="row g-3">
+  <div class="col-12 col-xl-7">
+    <section class="card h-100" aria-labelledby="report-daily">
+      <div class="card-header">
+        <h2 class="h6 mb-0" id="report-daily">Günlük harcama <small class="text-body-secondary fw-normal">({{ periodLabel() }})</small></h2>
+      </div>
+      <div class="card-body">
+        <app-area-chart [data]="daily.value()" [loading]="daily.isLoading()" [height]="320" emptyTitle="Bu ay gider yok" />
+      </div>
+    </section>
+  </div>
+  <div class="col-12 col-xl-5">
+    <section class="card h-100" aria-labelledby="report-budget">
+      <div class="card-header">
+        <h2 class="h6 mb-0" id="report-budget">Bütçe vs gerçekleşen <small class="text-body-secondary fw-normal">({{ periodLabel() }})</small></h2>
+      </div>
+      <div class="card-body">
+        <app-bar-chart horizontal [data]="budgetVsActual.value()" [loading]="budgetVsActual.isLoading()"
+                       [height]="budgetChartHeight()" emptyTitle="Bu ay kategori bütçesi yok" />
+      </div>
+    </section>
+  </div>
+</div>
+@if (f.period !== f.startDate.slice(0, 7)) {
+  <p class="small text-body-secondary mt-2 mb-0">
+    <i class="bi bi-info-circle" aria-hidden="true"></i>
+    Günlük harcama ve bütçe grafikleri aylıktır; seçili aralığın son ayı ({{ periodLabel() }}) gösteriliyor.
+  </p>
+}
