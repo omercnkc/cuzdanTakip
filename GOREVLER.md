@@ -162,7 +162,7 @@
 - [x] **5.7 Bölüştürme hesaplayıcı:** `SplitCalculator` (EQUAL / EXACT / PERCENTAGE, kuruş yuvarlama). Bağımsız sınıf; kapsamlı birim testleri (100 TL / 3 kişi, %33,33 senaryoları)
 - [x] **5.8 Grup harcamaları:** CRUD, filtreleme ve sayfalama, düzenleme yetkisi (harcamayı ekleyen veya OWNER), `GroupExpenseCreated/Updated/DeletedEvent`
 - [x] **5.9 Bakiye ve borç sadeleştirme:** net bakiye hesabı, sadeleştirme algoritması, Redis cache (harcama veya ödeme değişince silinir), birim testleri
-- [ ] **5.10 Borç kapatma (settlement):** oluşturma (tutar borçtan fazla olamaz), onaylama ve reddetme (sadece alacaklı)
+- [x] **5.10 Borç kapatma (settlement):** oluşturma (tutar borçtan fazla olamaz), onaylama ve reddetme (sadece alacaklı)
 - [ ] **5.11 Özetler ve raporlar:** `/api/groups/me/summary`, `/internal/groups/users/{id}/balance-summary`, `/internal/stats`, grup grafik uç noktaları
 - [ ] **5.12 DebtReminderJob:** borçlu üyeleri bulur, `DebtReminderEvent`
 

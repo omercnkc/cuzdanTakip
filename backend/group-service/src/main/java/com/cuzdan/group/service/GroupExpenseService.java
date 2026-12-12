@@ -87,7 +87,7 @@ public class GroupExpenseService {
         GroupMember me = access.requireMember(groupId, userId);
         validateRanges(filter);
         Page<GroupExpense> page = expenseRepository.findAll(toSpecification(groupId, filter),
-                ExpenseSorts.sanitize(pageable));
+                SortWhitelist.EXPENSES.sanitize(pageable));
 
         List<Long> ids = page.getContent().stream().map(GroupExpense::getId).toList();
         Map<Long, List<ShareRow>> sharesByExpense = ids.isEmpty() ? Map.of()

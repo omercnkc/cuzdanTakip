@@ -59,8 +59,23 @@ public class Settlement extends BaseEntity {
         this.group = group;
         this.fromUserId = fromUserId;
         this.toUserId = toUserId;
-        this.amount = amount;
+        this.amount = Money.normalize(amount);
         this.note = note;
         this.status = SettlementStatus.PENDING;
+    }
+
+    public boolean isPending() {
+        return status == SettlementStatus.PENDING;
+    }
+
+    /** Alacaklı parayı aldığını onaylar: bundan sonra bakiyeye girer. */
+    public void confirm(Instant now) {
+        this.status = SettlementStatus.CONFIRMED;
+        this.confirmedAt = now;
+    }
+
+    /** Alacaklı reddeder: bakiyeye hiç girmez, kayıt geçmişte kalır. */
+    public void reject() {
+        this.status = SettlementStatus.REJECTED;
     }
 }

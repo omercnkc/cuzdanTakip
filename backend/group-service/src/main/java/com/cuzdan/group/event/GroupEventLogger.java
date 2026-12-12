@@ -51,4 +51,17 @@ public class GroupEventLogger {
         log.info("Olay yayınlandı: {} expenseId={} groupId={} actorId={}",
                 GroupExpenseDeletedEvent.EVENT_TYPE, event.expenseId(), event.groupId(), event.actorId());
     }
+
+    @TransactionalEventListener
+    public void onSettlementCreated(GroupSettlementCreatedEvent event) {
+        log.info("Olay yayınlandı: {} settlementId={} groupId={} from={} to={} amount={}",
+                GroupSettlementCreatedEvent.EVENT_TYPE, event.settlementId(), event.groupId(), event.fromUserId(),
+                event.toUserId(), event.amount());
+    }
+
+    @TransactionalEventListener
+    public void onSettlementResponded(GroupSettlementRespondedEvent event) {
+        log.info("Olay yayınlandı: {} settlementId={} groupId={} from={} to={} amount={}", event.eventType(),
+                event.settlementId(), event.groupId(), event.fromUserId(), event.toUserId(), event.amount());
+    }
 }

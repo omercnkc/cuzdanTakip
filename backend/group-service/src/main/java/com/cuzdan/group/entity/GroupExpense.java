@@ -86,7 +86,7 @@ public class GroupExpense extends BaseEntity {
                         ExpenseCategory category, LocalDate expenseDate, SplitType splitType, Long createdBy) {
         this.group = group;
         this.paidByUserId = paidByUserId;
-        this.amount = amount;
+        this.amount = Money.normalize(amount);
         this.currency = group.getCurrency();
         this.description = description;
         this.category = category;
@@ -112,7 +112,7 @@ public class GroupExpense extends BaseEntity {
     public void update(Long paidByUserId, BigDecimal amount, String description, ExpenseCategory category,
                        LocalDate expenseDate, SplitType splitType) {
         this.paidByUserId = paidByUserId;
-        this.amount = amount;
+        this.amount = Money.normalize(amount);
         this.description = description;
         this.category = category;
         this.expenseDate = expenseDate;

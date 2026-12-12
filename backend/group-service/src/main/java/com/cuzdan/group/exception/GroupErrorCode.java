@@ -76,7 +76,21 @@ public enum GroupErrorCode implements ErrorCode {
     FILTER_INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "Başlangıç tarihi bitiş tarihinden sonra olamaz"),
     FILTER_INVALID_AMOUNT_RANGE(HttpStatus.BAD_REQUEST, "En düşük tutar en yüksek tutardan büyük olamaz"),
     /** budget-service'teki kodla aynı ad: frontend iki serviste aynı hatayı aynı şekilde işler. */
-    INVALID_SORT_FIELD(HttpStatus.BAD_REQUEST, "\"{0}\" alanına göre sıralanamaz. Geçerli alanlar: {1}");
+    INVALID_SORT_FIELD(HttpStatus.BAD_REQUEST, "\"{0}\" alanına göre sıralanamaz. Geçerli alanlar: {1}"),
+
+    // ---- Borç kapatma (5.10) ----
+    /** Ödeme yok ya da başka gruba ait. */
+    SETTLEMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Ödeme bulunamadı"),
+    SETTLEMENT_SELF(HttpStatus.UNPROCESSABLE_CONTENT, "Kendine ödeme bildiremezsin"),
+    SETTLEMENT_RECIPIENT_NOT_MEMBER(HttpStatus.UNPROCESSABLE_CONTENT, "Ödeme yapılan kişi grubun aktif üyesi değil"),
+    /** Plan §10: ödeme bildirimi yalnızca borçlu üyenin. */
+    SETTLEMENT_NOT_DEBTOR(HttpStatus.UNPROCESSABLE_CONTENT, "Bu grupta borcun yok"),
+    SETTLEMENT_RECIPIENT_NOT_CREDITOR(HttpStatus.UNPROCESSABLE_CONTENT, "Ödeme yapılan kişinin bu grupta alacağı yok"),
+    /** Plan §9.3. Sınır, onay bekleyen ödemeler düşüldükten sonra kalan borç ve alıcının kalan alacağıdır. */
+    SETTLEMENT_EXCEEDS_DEBT(HttpStatus.UNPROCESSABLE_CONTENT, "Ödenen tutar borçtan fazla olamaz (en fazla {0})"),
+    /** Plan §10: parayı aldığını yalnızca alan kişi bilebilir; OWNER da başkasının ödemesini onaylayamaz. */
+    SETTLEMENT_RESPOND_FORBIDDEN(HttpStatus.FORBIDDEN, "Bu ödemeyi yalnızca alacaklı onaylayabilir veya reddedebilir"),
+    SETTLEMENT_NOT_PENDING(HttpStatus.CONFLICT, "Bu ödeme zaten yanıtlanmış");
 
     private final HttpStatus httpStatus;
     private final String defaultMessage;
