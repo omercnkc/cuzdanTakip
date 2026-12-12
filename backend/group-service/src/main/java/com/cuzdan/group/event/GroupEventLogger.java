@@ -31,4 +31,24 @@ public class GroupEventLogger {
         log.info("Olay yayınlandı: {} groupId={} userId={} via={}",
                 GroupMemberJoinedEvent.EVENT_TYPE, event.groupId(), event.userId(), event.via());
     }
+
+    @TransactionalEventListener
+    public void onExpenseCreated(GroupExpenseCreatedEvent event) {
+        log.info("Olay yayınlandı: {} expenseId={} groupId={} actorId={} amount={} shares={}",
+                GroupExpenseCreatedEvent.EVENT_TYPE, event.expenseId(), event.groupId(), event.actorId(),
+                event.amount(), event.shares().size());
+    }
+
+    @TransactionalEventListener
+    public void onExpenseUpdated(GroupExpenseUpdatedEvent event) {
+        log.info("Olay yayınlandı: {} expenseId={} version={} groupId={} actorId={} amount={} shares={}",
+                GroupExpenseUpdatedEvent.EVENT_TYPE, event.expenseId(), event.version(), event.groupId(),
+                event.actorId(), event.amount(), event.shares().size());
+    }
+
+    @TransactionalEventListener
+    public void onExpenseDeleted(GroupExpenseDeletedEvent event) {
+        log.info("Olay yayınlandı: {} expenseId={} groupId={} actorId={}",
+                GroupExpenseDeletedEvent.EVENT_TYPE, event.expenseId(), event.groupId(), event.actorId());
+    }
 }

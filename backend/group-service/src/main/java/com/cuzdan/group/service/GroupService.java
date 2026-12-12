@@ -98,6 +98,7 @@ public class GroupService {
     @Transactional
     public void archive(Long groupId, Long userId) {
         ExpenseGroup group = access.requireOwner(groupId, userId).getGroup();
+        access.lockForWrite(group); // eşzamanlı harcama bakiye kontrolüyle arşiv arasına giremesin
         if (settlementRepository.existsByGroupIdAndStatus(groupId, SettlementStatus.PENDING)) {
             throw new BusinessException(GROUP_PENDING_SETTLEMENTS);
         }

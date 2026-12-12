@@ -66,7 +66,17 @@ public enum GroupErrorCode implements ErrorCode {
      */
     SPLIT_INVALID_AMOUNT(HttpStatus.UNPROCESSABLE_CONTENT, "Tutar 0'dan büyük ve en fazla 2 ondalık basamaklı olmalı"),
     /** Pay tutarı negatif / 2 ondalıktan fazla ya da yüzde 0–100 dışında. */
-    SPLIT_INVALID_SHARE(HttpStatus.UNPROCESSABLE_CONTENT, "Geçersiz pay değeri: {0}");
+    SPLIT_INVALID_SHARE(HttpStatus.UNPROCESSABLE_CONTENT, "Geçersiz pay değeri: {0}"),
+    /** Plan §8.3: EQUAL → yalnızca participantIds; EXACT → shares[].amount; PERCENTAGE → shares[].percent. */
+    SPLIT_FIELDS_MISMATCH(HttpStatus.UNPROCESSABLE_CONTENT, "{0} bölüştürmede {1} gönderilmeli"),
+
+    // ---- Grup harcamaları (5.8) ----
+    /** Ödeyen ve paylaşanlar grubun aktif üyesi olmalı (plan §8.3). */
+    GROUP_EXPENSE_USER_NOT_MEMBER(HttpStatus.UNPROCESSABLE_CONTENT, "{0} kimlikli kullanıcı grubun aktif üyesi değil"),
+    FILTER_INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "Başlangıç tarihi bitiş tarihinden sonra olamaz"),
+    FILTER_INVALID_AMOUNT_RANGE(HttpStatus.BAD_REQUEST, "En düşük tutar en yüksek tutardan büyük olamaz"),
+    /** budget-service'teki kodla aynı ad: frontend iki serviste aynı hatayı aynı şekilde işler. */
+    INVALID_SORT_FIELD(HttpStatus.BAD_REQUEST, "\"{0}\" alanına göre sıralanamaz. Geçerli alanlar: {1}");
 
     private final HttpStatus httpStatus;
     private final String defaultMessage;

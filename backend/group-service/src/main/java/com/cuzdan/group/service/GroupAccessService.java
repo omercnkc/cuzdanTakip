@@ -16,8 +16,11 @@ import com.cuzdan.group.entity.GroupMember;
 import com.cuzdan.group.repository.ExpenseGroupRepository;
 import com.cuzdan.group.repository.GroupExpenseRepository;
 import com.cuzdan.group.repository.GroupMemberRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -38,6 +41,7 @@ public class GroupAccessService {
     private final ExpenseGroupRepository groupRepository;
     private final GroupMemberRepository memberRepository;
     private final GroupExpenseRepository expenseRepository;
+    private final EntityManager entityManager;
 
     /**
      * Okuma yetkisi: kullanıcı grubun aktif üyesi. Arşivlenmiş grup da okunabilir (geçmiş harcamalar, bakiyeler).
@@ -99,6 +103,24 @@ public class GroupAccessService {
         }
         ensureActive(member.getGroup());
         return expense;
+    }
+
+    /**
+     * Grubun satırını işlem sonuna kadar kilitler ({@code SELECT ... FOR UPDATE}) ve durumunu yeniden okur.
+     * Bakiyeyi değiştiren yazmalar (harcama ekle/düzenle/sil) ile bakiyenin 0 olmasına dayanan işlemler
+     * (arşivleme, ayrılma, üye çıkarma) aynı satırda sıraya girer. Kilit olmasaydı: arşivleme "bakiyeler 0"
+     * gördükten hemen sonra, commit'inden önce, eşzamanlı bir harcama eklenebilir ve arşivli grupta borç kalırdı.
+     * <p>
+     * {@code refresh}: grup bu işlemde yetki sorgusuyla zaten okunmuştu; kilit beklerken başka işlem arşivleyip
+     * commit etmiş olabilir. Önbellekteki eski "ACTIVE" yerine güncel durum okunur, sonra yeniden kontrol edilir.
+     * MANDATORY: kilit ancak çağıranın işlemi içinde anlamlıdır (işlem yoksa hemen bırakılırdı).
+     *
+     * @throws ConflictException GROUP_ARCHIVED – kilit beklerken grup arşivlenmiş
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockForWrite(ExpenseGroup group) {
+        entityManager.refresh(group, LockModeType.PESSIMISTIC_WRITE);
+        ensureActive(group);
     }
 
     private static void ensureActive(ExpenseGroup group) {

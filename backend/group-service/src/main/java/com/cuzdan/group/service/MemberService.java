@@ -63,6 +63,7 @@ public class MemberService {
     @Transactional
     public void remove(Long groupId, Long targetUserId, Long userId) {
         GroupMember owner = access.requireOwner(groupId, userId);
+        access.lockForWrite(owner.getGroup()); // bakiye kontrolüyle LEFT arasına harcama giremesin
         if (targetUserId.equals(userId)) {
             throw new BusinessException(GROUP_CANNOT_REMOVE_SELF);
         }
@@ -78,6 +79,7 @@ public class MemberService {
     @Transactional
     public void leave(Long groupId, Long userId) {
         GroupMember me = access.requireActiveGroupMember(groupId, userId);
+        access.lockForWrite(me.getGroup());
         if (me.isOwner()) {
             throw new BusinessException(GROUP_OWNER_MUST_TRANSFER);
         }

@@ -18,7 +18,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -104,5 +106,46 @@ public class GroupExpense extends BaseEntity {
 
     public boolean isDeleted() {
         return deletedAt != null;
+    }
+
+    /** Düzenleme: grup, para birimi ve ekleyen değişmez; paylar {@link #replaceShares} ile ayrıca yazılır. */
+    public void update(Long paidByUserId, BigDecimal amount, String description, ExpenseCategory category,
+                       LocalDate expenseDate, SplitType splitType) {
+        this.paidByUserId = paidByUserId;
+        this.amount = amount;
+        this.description = description;
+        this.category = category;
+        this.expenseDate = expenseDate;
+        this.splitType = splitType;
+    }
+
+    /**
+     * Payları yeni listeyle eşitler: aynı kişinin satırı yerinde güncellenir, listede olmayanınki silinir, yeni
+     * kişiye satır eklenir. "Hepsini sil, yeniden ekle" çalışmazdı: Hibernate flush sırasında INSERT'leri
+     * DELETE'lerden önce çalıştırır, aynı kişinin yeni satırı UNIQUE(group_expense_id, user_id)'ye takılırdı.
+     *
+     * @param newShares kullanıcı → (tutar, yüzde); sırası korunmaz, okumada {@code @OrderBy("userId")} sıralar
+     */
+    public void replaceShares(Map<Long, ShareValues> newShares) {
+        shares.removeIf(share -> !newShares.containsKey(share.getUserId()));
+        Map<Long, ExpenseShare> existing = new HashMap<>();
+        shares.forEach(share -> existing.put(share.getUserId(), share));
+        newShares.forEach((userId, values) -> {
+            ExpenseShare share = existing.get(userId);
+            if (share != null) {
+                share.change(values.amount(), values.percent());
+            } else {
+                addShare(userId, values.amount(), values.percent());
+            }
+        });
+    }
+
+    /** Soft delete: satır ve payları kalır, bakiye ve listeler {@code deleted_at IS NULL} ile süzer. */
+    public void softDelete(Instant now) {
+        this.deletedAt = now;
+    }
+
+    /** Bir payın değerleri; {@code percent} yalnızca PERCENTAGE'de dolu. */
+    public record ShareValues(BigDecimal amount, BigDecimal percent) {
     }
 }

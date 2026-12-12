@@ -42,4 +42,10 @@ public class ExpenseShare extends BaseEntity {
         this.shareAmount = shareAmount;
         this.sharePercent = sharePercent;
     }
+
+    /** Harcama düzenlenince aynı kişinin payı yerinde güncellenir (bkz. GroupExpense#replaceShares). */
+    void change(BigDecimal shareAmount, BigDecimal sharePercent) {
+        this.shareAmount = shareAmount;
+        this.sharePercent = sharePercent;
+    }
 }
