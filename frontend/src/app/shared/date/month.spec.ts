@@ -1,4 +1,4 @@
-import { formatPeriod, isValidPeriod, shiftPeriod, toPeriod } from './month';
+import { formatPeriod, isValidPeriod, periodRange, shiftPeriod, toPeriod } from './month';
 
 describe('month', () => {
   it('toPeriod yerel tarihin ayını verir', () => {
@@ -25,5 +25,12 @@ describe('month', () => {
   it('formatPeriod Türkçe ay adı', () => {
     expect(formatPeriod('2026-12')).toBe('Aralık 2026');
     expect(formatPeriod('2027-01')).toBe('Ocak 2027');
+  });
+
+  it('periodRange ayın ilk ve son günü; şubat ve artık yıl dahil', () => {
+    expect(periodRange('2026-12')).toEqual({ startDate: '2026-12-01', endDate: '2026-12-31' });
+    expect(periodRange('2026-02')).toEqual({ startDate: '2026-02-01', endDate: '2026-02-28' });
+    expect(periodRange('2028-02')).toEqual({ startDate: '2028-02-01', endDate: '2028-02-29' });
+    expect(periodRange('2026-04').endDate).toBe('2026-04-30');
   });
 });

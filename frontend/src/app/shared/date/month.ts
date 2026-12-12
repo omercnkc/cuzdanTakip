@@ -22,3 +22,10 @@ export function formatPeriod(period: string): string {
   const [year, month] = period.split('-').map(Number);
   return new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1));
 }
+
+/** Ayın ilk ve son günü: "2026-02" → { startDate: "2026-02-01", endDate: "2026-02-28" } (rapor uçları ve liste filtresi). */
+export function periodRange(period: string): { startDate: string; endDate: string } {
+  const [year, month] = period.split('-').map(Number);
+  const lastDay = new Date(year, month, 0).getDate(); // 0. gün = önceki ayın son günü
+  return { startDate: `${period}-01`, endDate: `${period}-${String(lastDay).padStart(2, '0')}` };
+}

@@ -1,112 +1,242 @@
-<div class="alert alert-primary d-flex align-items-center gap-2 py-2" role="note">
-  <i class="bi bi-info-circle" aria-hidden="true"></i>
-  <span class="small">Faz 0 altyapı ekranı. Gerçek dashboard Faz 4'te gelecek; aşağıdaki tutarlar örnektir.</span>
+<!-- Üst çubuk: ay seçici ve hızlı ekleme -->
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h2 class="h5 mb-0 me-auto" data-testid="period-title">{{ periodLabel() }} özeti</h2>
+  <app-month-picker [value]="activePeriod()" (valueChange)="selectPeriod($event)" [current]="thisMonth" />
+  <button type="button" class="btn btn-outline-success" (click)="adding.set('INCOME')">
+    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Gelir ekle
+  </button>
+  <button type="button" class="btn btn-outline-danger" (click)="adding.set('EXPENSE')">
+    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Gider ekle
+  </button>
 </div>
 
-<!-- KPI kartları (örnek veri) -->
-<div class="row g-3 mb-3">
-  <div class="col-12 col-md-4">
-    <div class="card h-100"><div class="card-body">
-      <div class="text-body-secondary small mb-1">Bu ay gelir</div>
-      <div class="fs-4 fw-semibold text-income tabular-nums">{{ sample.income | money }}</div>
-    </div></div>
+@if (loadFailed()) {
+  <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span class="me-auto">Dashboard yüklenemedi.</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="reload()">Tekrar dene</button>
   </div>
-  <div class="col-12 col-md-4">
-    <div class="card h-100"><div class="card-body">
-      <div class="text-body-secondary small mb-1">Bu ay gider</div>
-      <div class="fs-4 fw-semibold text-expense tabular-nums">{{ sample.expense | money }}</div>
-    </div></div>
+} @else if (firstUse()) {
+  <!-- İlk kullanım: hiç işlem yok -->
+  <div class="card">
+    <app-empty-state icon="bi-wallet2" title="Cüzdanına hoş geldin"
+                     description="İlk gelirini ekle; harcamaların, bütçelerin ve grafiklerin burada görünecek."
+                     actionText="İlk gelirini ekle" (action)="adding.set('INCOME')" />
   </div>
-  <div class="col-12 col-md-4">
-    <div class="card h-100"><div class="card-body">
-      <div class="text-body-secondary small mb-1">Net</div>
-      <div class="fs-4 fw-semibold tabular-nums">{{ sample.net | money: 'TRY' : true }}</div>
-    </div></div>
-  </div>
-</div>
-
-<div class="row g-3">
-  <!-- Servis durumu: gateway → Eureka → servis -->
-  <div class="col-12 col-xl-5">
-    <div class="card h-100">
-      <div class="card-header d-flex align-items-center justify-content-between">
-        <h2 class="h6 mb-0">Servis durumu</h2>
-        <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="checking()" (click)="refreshStatus()">
-          <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Yenile
-        </button>
-      </div>
-      <ul class="list-group list-group-flush">
-        @for (service of services() ?? []; track service.name) {
-          <li class="list-group-item d-flex justify-content-between align-items-center">
-            <span class="font-monospace small">{{ service.name }}-service</span>
-            @if (service.up) {
-              <span class="badge text-bg-success"><i class="bi bi-check-lg" aria-hidden="true"></i> Ayakta</span>
+} @else {
+  <!-- KPI kartları -->
+  @let s = data();
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="card h-100" aria-label="Gelir">
+        <div class="card-body d-flex gap-3 align-items-start">
+          <div class="kpi-icon bg-income-subtle text-income"><i class="bi bi-arrow-down-left" aria-hidden="true"></i></div>
+          <div class="min-w-0">
+            <div class="text-body-secondary small">Gelir</div>
+            @if (s) {
+              <div class="fs-4 fw-semibold text-income tabular-nums" data-testid="kpi-income">{{ s.totalIncome | money }}</div>
             } @else {
-              <span class="badge text-bg-danger"><i class="bi bi-x-lg" aria-hidden="true"></i> Ulaşılamıyor</span>
+              <div class="placeholder-glow"><span class="placeholder col-8 fs-4"></span></div>
             }
-          </li>
-        } @empty {
-          <li class="list-group-item text-body-secondary small">Kontrol ediliyor…</li>
-        }
-      </ul>
-      <div class="card-footer bg-transparent mt-auto d-flex flex-wrap align-items-center gap-2">
-        <button type="button" class="btn btn-sm btn-outline-danger" (click)="triggerError()">
-          <i class="bi bi-bug" aria-hidden="true"></i> Hata örneği (404)
-        </button>
-        <button type="button" class="btn btn-sm btn-outline-primary" (click)="askConfirm()">
-          <i class="bi bi-question-circle" aria-hidden="true"></i> Onay penceresi
-        </button>
-      </div>
+          </div>
+        </div>
+      </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="card h-100" aria-label="Gider">
+        <div class="card-body d-flex gap-3 align-items-start">
+          <div class="kpi-icon bg-expense-subtle text-expense"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
+          <div class="min-w-0">
+            <div class="text-body-secondary small">Gider</div>
+            @if (s) {
+              <div class="fs-4 fw-semibold text-expense tabular-nums" data-testid="kpi-expense">{{ s.totalExpense | money }}</div>
+            } @else {
+              <div class="placeholder-glow"><span class="placeholder col-8 fs-4"></span></div>
+            }
+          </div>
+        </div>
+      </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="card h-100" aria-label="Net">
+        <div class="card-body d-flex gap-3 align-items-start">
+          <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-wallet2" aria-hidden="true"></i></div>
+          <div class="min-w-0">
+            <div class="text-body-secondary small">Net</div>
+            @if (s) {
+              <div class="fs-4 fw-semibold tabular-nums" data-testid="kpi-net" [class.text-income]="s.net > 0"
+                   [class.text-expense]="s.net < 0">{{ s.net | money: 'TRY' : true }}</div>
+            } @else {
+              <div class="placeholder-glow"><span class="placeholder col-8 fs-4"></span></div>
+            }
+          </div>
+        </div>
+      </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="card h-100" aria-label="Bütçe kullanımı">
+        <div class="card-body">
+          <div class="d-flex gap-3 align-items-start">
+            <div class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-pie-chart" aria-hidden="true"></i></div>
+            <div class="min-w-0 flex-grow-1">
+              <div class="text-body-secondary small">Bütçe kullanımı</div>
+              @if (!s) {
+                <div class="placeholder-glow"><span class="placeholder col-6 fs-4"></span></div>
+              } @else if (totalBudget(); as total) {
+                <div class="fs-4 fw-semibold tabular-nums text-{{ tones[total.level] }}" data-testid="kpi-budget">
+                  %{{ total.percent | number: '1.0-0' }}
+                </div>
+                <div class="small text-body-secondary">{{ total.spent | money }} / {{ total.limitAmount | money }}</div>
+              } @else {
+                <div class="fs-6 fw-semibold mt-1" data-testid="kpi-budget">Toplam bütçe yok</div>
+                <a class="small" routerLink="/budgets" [queryParams]="{ period: activePeriod() }">Bütçe tanımla</a>
+              }
+            </div>
+          </div>
+          @if (totalBudget(); as total) {
+            <app-budget-bar class="mt-2" [budget]="total" />
+          }
+        </div>
+      </article>
     </div>
   </div>
 
-  <!-- Grafik bileşenleri önizlemesi (4.6): gerçek rapor verisi -->
-  <div class="col-12 col-md-6 col-xl-4">
-    <div class="card h-100">
-      <div class="card-header"><h2 class="h6 mb-0">Kategori dağılımı <small class="text-body-secondary">(bu ay)</small></h2></div>
-      <div class="card-body">
-        <app-donut-chart [data]="distribution.value()" [loading]="distribution.isLoading()"
-                         emptyDescription="Gider ekledikçe dağılım burada görünür" (sliceClick)="openCategory($event)" />
-      </div>
+  <!-- Grafikler -->
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-lg-5">
+      <section class="card h-100" aria-labelledby="chart-distribution">
+        <div class="card-header"><h2 class="h6 mb-0" id="chart-distribution">Kategori dağılımı</h2></div>
+        <div class="card-body">
+          <app-donut-chart [data]="distribution.value()" [loading]="distribution.isLoading()" [height]="300"
+                           emptyTitle="Bu ay gider yok" emptyDescription="Gider ekledikçe dağılım burada görünür"
+                           (sliceClick)="openCategory($event)" />
+        </div>
+      </section>
+    </div>
+    <div class="col-12 col-lg-7">
+      <section class="card h-100" aria-labelledby="chart-trend">
+        <div class="card-header"><h2 class="h6 mb-0" id="chart-trend">Son 6 ay gelir – gider</h2></div>
+        <div class="card-body">
+          <app-bar-chart [data]="trend.value()" [loading]="trend.isLoading()" [height]="300" />
+        </div>
+      </section>
     </div>
   </div>
-  <!-- EmptyState örneği -->
-  <div class="col-12 col-md-6 col-xl-3">
-    <div class="card h-100">
-      <div class="card-header"><h2 class="h6 mb-0">Son işlemler</h2></div>
-      <app-empty-state icon="bi-wallet2" title="Henüz işlem yok"
-                       description="İlk gelirini ekleyerek başla" actionText="Gelir ekle"
-                       (action)="onEmptyAction()" />
-    </div>
-  </div>
-</div>
 
-<div class="row g-3 mt-0">
-  <div class="col-12 col-xl-6">
-    <div class="card h-100">
-      <div class="card-header"><h2 class="h6 mb-0">Son 6 ay gelir – gider <small class="text-body-secondary">(sütun)</small></h2></div>
-      <div class="card-body"><app-bar-chart [data]="trend.value()" [loading]="trend.isLoading()" /></div>
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-lg-7">
+      <section class="card h-100" aria-labelledby="chart-daily">
+        <div class="card-header"><h2 class="h6 mb-0" id="chart-daily">Günlük harcama</h2></div>
+        <div class="card-body">
+          <app-area-chart [data]="daily.value()" [loading]="daily.isLoading()" [height]="260"
+                          emptyTitle="Bu ay gider yok" />
+        </div>
+      </section>
+    </div>
+
+    <!-- Bütçe çubukları -->
+    <div class="col-12 col-lg-5">
+      <section class="card h-100" aria-labelledby="dash-budgets">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <h2 class="h6 mb-0" id="dash-budgets">Bütçeler</h2>
+          <a class="small" routerLink="/budgets" [queryParams]="{ period: activePeriod() }">Tüm bütçeler</a>
+        </div>
+        <div class="card-body">
+          @if (!s) {
+            <div class="placeholder-glow">
+              @for (i of [1, 2, 3]; track i) { <span class="placeholder col-12 mb-3"></span> }
+            </div>
+          } @else {
+            @for (b of categoryBudgets(); track b.id) {
+              <div class="mb-3" data-testid="budget-row">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                  <app-category-badge [name]="b.category!.name" [icon]="b.category!.icon" [color]="b.category!.color" />
+                  <span class="small tabular-nums text-nowrap">
+                    {{ b.spent | money }} / {{ b.limitAmount | money }}
+                    <span class="fw-semibold text-{{ tones[b.level] }}">%{{ b.percent | number: '1.0-0' }}</span>
+                  </span>
+                </div>
+                <app-budget-bar [budget]="b" />
+              </div>
+            } @empty {
+              <app-empty-state icon="bi-pie-chart" title="Bu ay kategori bütçesi yok"
+                               description="Harcamalarını sınırlamak için kategori bütçesi tanımla" />
+            }
+            @if (hiddenBudgets() > 0) {
+              <div class="small text-body-secondary">+{{ hiddenBudgets() }} bütçe daha</div>
+            }
+          }
+        </div>
+      </section>
     </div>
   </div>
-  <div class="col-12 col-xl-6">
-    <div class="card h-100">
-      <div class="card-header"><h2 class="h6 mb-0">Son 6 ay gelir – gider <small class="text-body-secondary">(çizgi)</small></h2></div>
-      <div class="card-body"><app-line-chart [data]="trend.value()" [loading]="trend.isLoading()" /></div>
+
+  <div class="row g-3">
+    <!-- Yaklaşan ödemeler (bugüne göre 7 gün) -->
+    <div class="col-12 col-lg-6">
+      <section class="card h-100" aria-labelledby="dash-upcoming">
+        <div class="card-header">
+          <h2 class="h6 mb-0" id="dash-upcoming">Yaklaşan ödemeler <small class="text-body-secondary fw-normal">(7 gün)</small></h2>
+        </div>
+        <div class="card-body py-1">
+          <ul class="list-group list-group-flush">
+            @for (p of upcoming(); track p.kind + p.id) {
+              <li class="list-group-item d-flex align-items-center gap-3" data-testid="upcoming-row">
+                <i class="bi fs-5 text-body-secondary" [class.bi-receipt]="p.kind === 'bill'"
+                   [class.bi-arrow-repeat]="p.kind === 'subscription'"
+                   [attr.aria-label]="p.kind === 'bill' ? 'Fatura' : 'Abonelik'"></i>
+                <div class="min-w-0 flex-grow-1">
+                  <a class="fw-medium text-body text-decoration-none d-block text-truncate" [routerLink]="p.link">{{ p.name }}</a>
+                  <span class="small text-body-secondary">{{ p.date | date: 'd MMMM EEEE' }}</span>
+                </div>
+                <span class="badge text-bg-{{ p.tone }}">{{ p.label }}</span>
+                <span class="fw-semibold tabular-nums row-amount">{{ p.amount | money }}</span>
+              </li>
+            } @empty {
+              <li class="list-group-item text-body-secondary small py-4 text-center">
+                Önümüzdeki 7 günde ödeme yok
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- Son işlemler (aydan bağımsız) -->
+    <div class="col-12 col-lg-6">
+      <section class="card h-100" aria-labelledby="dash-recent">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <h2 class="h6 mb-0" id="dash-recent">Son işlemler</h2>
+          <span class="small"><a routerLink="/incomes">Gelirler</a> · <a routerLink="/expenses">Giderler</a></span>
+        </div>
+        <div class="card-body py-1">
+          <ul class="list-group list-group-flush">
+            @for (t of s?.recentTransactions ?? []; track t.id) {
+              <li class="list-group-item d-flex align-items-center gap-3" data-testid="recent-row">
+                <div class="min-w-0 flex-grow-1">
+                  <app-category-badge [name]="t.category.name" [icon]="t.category.icon" [color]="t.category.color" />
+                  <div class="small text-body-secondary text-truncate mt-1">
+                    {{ t.transactionDate | date: 'd MMM' }}@if (t.description) { · {{ t.description }} }
+                  </div>
+                </div>
+                <span class="fw-semibold tabular-nums row-amount"
+                      [class.text-income]="t.type === 'INCOME'" [class.text-expense]="t.type === 'EXPENSE'">
+                  {{ (t.type === 'INCOME' ? t.amount : -t.amount) | money: t.currency : true }}
+                </span>
+              </li>
+            } @empty {
+              @if (!s) {
+                <li class="list-group-item placeholder-glow"><span class="placeholder col-12"></span></li>
+              }
+            }
+          </ul>
+        </div>
+      </section>
     </div>
   </div>
-  <div class="col-12 col-xl-6">
-    <div class="card h-100">
-      <div class="card-header"><h2 class="h6 mb-0">Bu ay günlük harcama <small class="text-body-secondary">(alan)</small></h2></div>
-      <div class="card-body"><app-area-chart [data]="daily.value()" [loading]="daily.isLoading()" [height]="260" /></div>
-    </div>
-  </div>
-  <div class="col-12 col-xl-6">
-    <div class="card h-100">
-      <div class="card-header"><h2 class="h6 mb-0">Bütçe vs gerçekleşen <small class="text-body-secondary">(yatay sütun)</small></h2></div>
-      <div class="card-body">
-        <app-bar-chart horizontal [data]="budgetVsActual.value()" [loading]="budgetVsActual.isLoading()" [height]="260"
-                       emptyTitle="Bu ay kategori bütçesi yok" />
-      </div>
-    </div>
-  </div>
-</div>
+}
+
+@if (adding(); as type) {
+  <app-transaction-form-modal [type]="type" [categories]="categories()"
+                              (saved)="onSaved()" (closed)="adding.set(undefined)" />
+}
