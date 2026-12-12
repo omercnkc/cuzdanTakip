@@ -154,7 +154,7 @@
 
 ### group-service
 - [x] **5.1 Şema:** `expense_groups`, `group_members`, `group_invitations`, `group_expenses`, `expense_shares`, `settlements`, `processed_events`
-- [ ] **5.2 Yetki servisi:** `GroupAccessService` (`requireMember`, `requireOwner`, `requireExpenseEditor`). Tüm grup uç noktaları bu kontrolleri kullanır
+- [x] **5.2 Yetki servisi:** `GroupAccessService` (`requireMember`, `requireOwner`, `requireExpenseEditor`). Tüm grup uç noktaları bu kontrolleri kullanır
 - [ ] **5.3 Gruplar:** CRUD, davet kodu üretimi ve yenileme, arşivleme (bakiyeler 0 olmalı), sahiplik devri. `inviteCode` alanı sadece OWNER'a döner
 - [ ] **5.4 Feign → auth (S1, S2):** Resilience4j (circuit breaker, timeout, retry), kullanıcı bilgisi Redis cache'i, fallback davranışları
 - [ ] **5.5 Davetler:** gönderme ve iptal (OWNER), grubun bekleyen davetleri, davetlerim, kabul/ret, kod ile katılma, `InvitationExpiryJob`. Kayıtlı olmayan e-postaya gönderilen davet, kullanıcı kayıt olunca eşleşir
