@@ -159,7 +159,7 @@
 - [x] **5.4 Feign → auth (S1, S2):** Resilience4j (circuit breaker, timeout, retry), kullanıcı bilgisi Redis cache'i, fallback davranışları
 - [x] **5.5 Davetler:** gönderme ve iptal (OWNER), grubun bekleyen davetleri, davetlerim, kabul/ret, kod ile katılma, `InvitationExpiryJob`. Kayıtlı olmayan e-postaya gönderilen davet, kullanıcı kayıt olunca eşleşir
 - [x] **5.6 Üyeler:** listeleme, çıkarma (OWNER; üyenin bakiyesi 0 olmalı), ayrılma (OWNER önce sahipliği devretmeli)
-- [ ] **5.7 Bölüştürme hesaplayıcı:** `SplitCalculator` (EQUAL / EXACT / PERCENTAGE, kuruş yuvarlama). Bağımsız sınıf; kapsamlı birim testleri (100 TL / 3 kişi, %33,33 senaryoları)
+- [x] **5.7 Bölüştürme hesaplayıcı:** `SplitCalculator` (EQUAL / EXACT / PERCENTAGE, kuruş yuvarlama). Bağımsız sınıf; kapsamlı birim testleri (100 TL / 3 kişi, %33,33 senaryoları)
 - [ ] **5.8 Grup harcamaları:** CRUD, filtreleme ve sayfalama, düzenleme yetkisi (harcamayı ekleyen veya OWNER), `GroupExpenseCreated/Updated/DeletedEvent`
 - [ ] **5.9 Bakiye ve borç sadeleştirme:** net bakiye hesabı, sadeleştirme algoritması, Redis cache (harcama veya ödeme değişince silinir), birim testleri
 - [ ] **5.10 Borç kapatma (settlement):** oluşturma (tutar borçtan fazla olamaz), onaylama ve reddetme (sadece alacaklı)

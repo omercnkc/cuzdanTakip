@@ -52,7 +52,21 @@ public enum GroupErrorCode implements ErrorCode {
             "Kendini gruptan çıkaramazsın; ayrılmak için önce sahipliği devret"),
     /** Plan §8.3: OWNER önce sahipliği devretmeli. */
     GROUP_OWNER_MUST_TRANSFER(HttpStatus.UNPROCESSABLE_CONTENT,
-            "Grup sahibi ayrılmadan önce sahipliği başka bir üyeye devretmeli");
+            "Grup sahibi ayrılmadan önce sahipliği başka bir üyeye devretmeli"),
+
+    // ---- Bölüştürme (5.7, SplitCalculator) ----
+    /** Plan §9.3. Mesajdaki tutarlar Türkçe sayı biçimiyle yazılır (MessageFormat, tr-TR). */
+    SPLIT_SUM_MISMATCH(HttpStatus.UNPROCESSABLE_CONTENT, "Payların toplamı ({0}) harcama tutarına ({1}) eşit değil"),
+    SPLIT_PERCENT_SUM_MISMATCH(HttpStatus.UNPROCESSABLE_CONTENT, "Yüzdelerin toplamı 100 olmalı (şu an: {0})"),
+    SPLIT_NO_PARTICIPANTS(HttpStatus.UNPROCESSABLE_CONTENT, "Harcamayı paylaşacak en az bir kişi seçilmeli"),
+    SPLIT_DUPLICATE_PARTICIPANT(HttpStatus.UNPROCESSABLE_CONTENT, "Bir kişi pay listesinde birden fazla kez olamaz"),
+    /**
+     * Tutar 0'dan büyük ve en fazla 2 ondalık (kuruş) olmalı. Argümansız: BaseException MessageFormat'ı yalnızca
+     * argüman varsa uygular, bu yüzden kesme işareti burada kaçışsız (') yazılır.
+     */
+    SPLIT_INVALID_AMOUNT(HttpStatus.UNPROCESSABLE_CONTENT, "Tutar 0'dan büyük ve en fazla 2 ondalık basamaklı olmalı"),
+    /** Pay tutarı negatif / 2 ondalıktan fazla ya da yüzde 0–100 dışında. */
+    SPLIT_INVALID_SHARE(HttpStatus.UNPROCESSABLE_CONTENT, "Geçersiz pay değeri: {0}");
 
     private final HttpStatus httpStatus;
     private final String defaultMessage;
