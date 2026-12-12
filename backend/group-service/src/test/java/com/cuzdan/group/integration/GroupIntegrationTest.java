@@ -80,7 +80,7 @@ class GroupIntegrationTest extends AbstractIntegrationTest {
 
         Map<String, Object> owner = jdbc.queryForMap("SELECT role, status, display_name, email FROM group_members");
         assertThat(owner).containsEntry("role", "OWNER").containsEntry("status", "ACTIVE")
-                .containsEntry("display_name", "kullanici1").containsEntry("email", "kullanici1@example.com");
+                .containsEntry("display_name", "Ad1 Soyad1").containsEntry("email", "kullanici1@example.com");
     }
 
     @Test

@@ -3,8 +3,8 @@ package com.cuzdan.group.service;
 import com.cuzdan.common.security.CurrentUser;
 
 /**
- * Üye satırına yazılacak ad/e-posta kopyasının kaynağı. 5.4'te auth-service'e Feign (S2) + Redis cache ile
- * giden gerçek uygulama gelecek; servisler yalnızca bu arayüzü bilir, değişim onlara dokunmaz.
+ * Üye satırına yazılacak ad/e-posta kopyasının kaynağı. Uygulaması AuthUserDirectory: auth-service (Feign S2)
+ * + Redis cache. Servisler yalnızca bu arayüzü bilir; kaynağın nasıl çalıştığı onlara sızmaz.
  */
 public interface UserDirectory {
 

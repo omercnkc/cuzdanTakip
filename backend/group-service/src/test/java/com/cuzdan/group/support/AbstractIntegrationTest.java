@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.cuzdan.common.security.JwtClaimNames;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
@@ -17,7 +18,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -32,6 +36,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         "cuzdan.security.internal-api-key=test-internal-key",
         // .env olmayan bir makinede de yer tutucular çözülebilsin; gerçek değerleri @ServiceConnection verir
         "spring.datasource.password=unused",
+        "spring.data.redis.password=",
+        // Hata senaryoları hızlı bitsin: 500 ms zaman aşımı, denemeler arası 10 ms; devre testte kendiliğinden kapanmasın
+        "spring.cloud.openfeign.client.config.auth-service.read-timeout=500",
+        "cuzdan.clients.auth.retry-wait=10ms",
+        "cuzdan.clients.auth.wait-in-open-state=10m",
         "eureka.client.enabled=false"
 })
 @AutoConfigureMockMvc
@@ -41,10 +50,22 @@ public abstract class AbstractIntegrationTest {
 
     static final String SECRET = "integration-test-secret-at-least-32-bytes-long!!";
 
+    /** auth-service yerine geçen sahte sunucu; Feign istemcisi Eureka yerine doğrudan bu adrese gider. */
+    protected static final FakeAuthService authService = FakeAuthService.instance();
+
     @Autowired
     protected MockMvc mvc;
     @Autowired
     protected JdbcTemplate jdbc;
+    @Autowired
+    protected StringRedisTemplate redis;
+    @Autowired
+    protected CircuitBreaker authServiceCircuitBreaker;
+
+    @DynamicPropertySource
+    static void authServiceUrl(DynamicPropertyRegistry registry) {
+        registry.add("spring.cloud.openfeign.client.config.auth-service.url", authService::baseUrl);
+    }
 
     @AfterEach
     void cleanUp() {
@@ -56,6 +77,12 @@ public abstract class AbstractIntegrationTest {
         jdbc.update("DELETE FROM group_members");
         jdbc.update("DELETE FROM expense_groups");
         jdbc.update("DELETE FROM processed_events");
+        var keys = redis.keys("group:*");
+        if (!keys.isEmpty()) {
+            redis.delete(keys);
+        }
+        authService.reset();
+        authServiceCircuitBreaker.reset();
     }
 
     /** Gateway'den geçmiş gibi imzalı access token; JwtAuthenticationFilter bunu CurrentUser'a çevirir. */

@@ -22,11 +22,35 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+  cloud:
+    openfeign:
+      client:
+        config:
+          # Plan §5.1: her Feign çağrısında 2 sn zaman aşımı. Aşılırsa Feign RetryableException fırlatır
+          auth-service:
+            connect-timeout: 2000
+            read-timeout: 2000
 
 cuzdan:
   security:
     jwt-secret: ${JWT_SECRET}
     internal-api-key: ${INTERNAL_API_KEY}
+  # auth-service (S1, S2) devre kesici / yeniden deneme / cache; değerler AuthClientProperties varsayılanlarıyla aynı
+  clients:
+    auth:
+      failure-rate-threshold: 50
+      sliding-window-size: 10
+      minimum-number-of-calls: 5
+      wait-in-open-state: 30s
+      permitted-calls-in-half-open: 3
+      retry-max-attempts: 2
+      retry-wait: 300ms
+      cache-ttl: 1h
 
 eureka:
   client:
