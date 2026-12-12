@@ -2,6 +2,7 @@ package com.cuzdan.group.repository;
 
 import com.cuzdan.group.entity.GroupMember;
 import com.cuzdan.group.entity.MemberStatus;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -24,4 +25,26 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
             where m.group.id = :groupId and m.userId = :userId
               and m.status = com.cuzdan.group.entity.MemberStatus.ACTIVE""")
     Optional<GroupMember> findActiveWithGroup(@Param("groupId") Long groupId, @Param("userId") Long userId);
+
+    /** "Gruplarım": aktif üyeliklerim ve grupları; önce aktif gruplar, her biri içinde en yeni grup üstte. */
+    @Query("""
+            select m from GroupMember m join fetch m.group g
+            where m.userId = :userId and m.status = com.cuzdan.group.entity.MemberStatus.ACTIVE
+            order by case when g.status = com.cuzdan.group.entity.GroupStatus.ACTIVE then 0 else 1 end,
+                     g.createdAt desc, g.id desc""")
+    List<GroupMember> findMyMemberships(@Param("userId") Long userId);
+
+    /** Grup başına aktif üye sayısı; liste için N sorgu yerine tek GROUP BY. */
+    @Query("""
+            select m.group.id as groupId, count(m) as memberCount from GroupMember m
+            where m.group.id in :groupIds and m.status = com.cuzdan.group.entity.MemberStatus.ACTIVE
+            group by m.group.id""")
+    List<MemberCount> countActiveMembers(@Param("groupIds") Collection<Long> groupIds);
+
+    /** JPQL'deki takma adlarla (as groupId) eşleşen arayüz projeksiyonu: Spring Data uygulamasını üretir. */
+    interface MemberCount {
+        Long getGroupId();
+
+        long getMemberCount();
+    }
 }

@@ -19,7 +19,18 @@ public enum GroupErrorCode implements ErrorCode {
     GROUP_EXPENSE_NOT_FOUND(HttpStatus.NOT_FOUND, "Harcama bulunamadı"),
     /** Harcamayı yalnızca ekleyen kişi ya da grubun OWNER'ı değiştirebilir veya silebilir. */
     GROUP_EXPENSE_EDIT_FORBIDDEN(HttpStatus.FORBIDDEN,
-            "Bu harcamayı yalnızca ekleyen kişi veya grup sahibi değiştirebilir");
+            "Bu harcamayı yalnızca ekleyen kişi veya grup sahibi değiştirebilir"),
+
+    // ---- Gruplar (5.3) ----
+    /** Arşivleme, ayrılma ve üye çıkarma için ilgili bakiyeler 0 olmalı (plan §9.3). */
+    GROUP_BALANCE_NOT_ZERO(HttpStatus.UNPROCESSABLE_CONTENT, "Bakiye sıfır değil; önce borçlar kapatılmalı"),
+    /** Onay bekleyen ödeme, onaylanınca bakiyeyi değiştirir; arşivli grupta da onaylanamazdı. */
+    GROUP_PENDING_SETTLEMENTS(HttpStatus.UNPROCESSABLE_CONTENT,
+            "Onay bekleyen ödemeler var; önce onaylanmalı ya da reddedilmeli"),
+    /** Sahiplik yalnızca grubun aktif bir üyesine devredilebilir. */
+    GROUP_NEW_OWNER_NOT_MEMBER(HttpStatus.UNPROCESSABLE_CONTENT,
+            "Sahiplik yalnızca grubun aktif bir üyesine devredilebilir"),
+    GROUP_ALREADY_OWNER(HttpStatus.UNPROCESSABLE_CONTENT, "Grubun sahibi zaten sensin");
 
     private final HttpStatus httpStatus;
     private final String defaultMessage;

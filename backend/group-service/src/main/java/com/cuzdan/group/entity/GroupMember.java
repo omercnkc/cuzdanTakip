@@ -66,4 +66,16 @@ public class GroupMember extends BaseEntity {
         this.status = MemberStatus.ACTIVE;
         this.joinedAt = joinedAt;
     }
+
+    public boolean isOwner() {
+        return role == MemberRole.OWNER;
+    }
+
+    public void promoteToOwner() {
+        this.role = MemberRole.OWNER;
+    }
+
+    public void demoteToMember() {
+        this.role = MemberRole.MEMBER;
+    }
 }

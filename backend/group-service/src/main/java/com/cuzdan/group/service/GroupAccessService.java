@@ -13,8 +13,6 @@ import com.cuzdan.common.exception.ResourceNotFoundException;
 import com.cuzdan.group.entity.ExpenseGroup;
 import com.cuzdan.group.entity.GroupExpense;
 import com.cuzdan.group.entity.GroupMember;
-import com.cuzdan.group.entity.GroupStatus;
-import com.cuzdan.group.entity.MemberRole;
 import com.cuzdan.group.repository.ExpenseGroupRepository;
 import com.cuzdan.group.repository.GroupExpenseRepository;
 import com.cuzdan.group.repository.GroupMemberRepository;
@@ -75,7 +73,7 @@ public class GroupAccessService {
      */
     public GroupMember requireOwner(Long groupId, Long userId) {
         GroupMember member = requireMember(groupId, userId);
-        if (member.getRole() != MemberRole.OWNER) {
+        if (!member.isOwner()) {
             throw new ForbiddenException(GROUP_OWNER_REQUIRED);
         }
         ensureActive(member.getGroup());
@@ -96,7 +94,7 @@ public class GroupAccessService {
         GroupExpense expense = expenseRepository.findByIdAndGroupIdAndDeletedAtIsNull(expenseId, groupId)
                 .orElseThrow(() -> new ResourceNotFoundException(GROUP_EXPENSE_NOT_FOUND));
         boolean creator = expense.getCreatedBy().equals(userId);
-        if (!creator && member.getRole() != MemberRole.OWNER) {
+        if (!creator && !member.isOwner()) {
             throw new ForbiddenException(GROUP_EXPENSE_EDIT_FORBIDDEN);
         }
         ensureActive(member.getGroup());
@@ -104,7 +102,7 @@ public class GroupAccessService {
     }
 
     private static void ensureActive(ExpenseGroup group) {
-        if (group.getStatus() != GroupStatus.ACTIVE) {
+        if (!group.isActive()) {
             throw new ConflictException(GROUP_ARCHIVED);
         }
     }

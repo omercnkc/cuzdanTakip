@@ -61,4 +61,27 @@ public class ExpenseGroup extends BaseEntity {
         this.currency = DEFAULT_CURRENCY;
         this.status = GroupStatus.ACTIVE;
     }
+
+    public void rename(String name, String description) {
+        this.name = name;
+        this.description = description;
+    }
+
+    /** Eski kod anında geçersiz olur: tablo kodla aranır ve eski değer hiçbir satırda kalmaz. */
+    public void changeInviteCode(String inviteCode) {
+        this.inviteCode = inviteCode;
+    }
+
+    /** Kopya alan; asıl rol değişimi GroupMember satırlarında aynı işlem içinde yapılır. */
+    public void changeOwner(Long newOwnerId) {
+        this.ownerId = newOwnerId;
+    }
+
+    public void archive() {
+        this.status = GroupStatus.ARCHIVED;
+    }
+
+    public boolean isActive() {
+        return status == GroupStatus.ACTIVE;
+    }
 }
