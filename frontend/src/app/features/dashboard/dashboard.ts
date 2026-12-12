@@ -1,18 +1,22 @@
 import { Component, inject, signal } from '@angular/core';
-import { ApexOptions, ChartComponent } from 'ng-apexcharts';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AreaChart, BarChart, LineChart } from '../../shared/charts/axis-charts';
+import { DonutChart } from '../../shared/charts/donut-chart';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { ReportsService } from '../reports/reports.service';
 import { ServiceStatus, SystemStatusService } from './system-status.service';
 
 /**
  * Faz 0 altyapı vitrini: servis durumu, tema, para formatı, grafik ve ortak bileşenler.
- * Faz 4'te gerçek dashboard (KPI'lar ve grafikler) ile değiştirilecek.
+ * Grafik bileşenleri (4.6) burada gerçek rapor verisiyle önizlenir; 4.7'de gerçek dashboard ile değiştirilecek.
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [ChartComponent, EmptyState, MoneyPipe],
+  imports: [DonutChart, BarChart, LineChart, AreaChart, EmptyState, MoneyPipe],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
@@ -25,18 +29,19 @@ export class Dashboard {
 
   protected readonly sample = { income: 42500, expense: 31874.35, net: 10625.65 };
 
-  protected readonly chart: ApexOptions = {
-    chart: { type: 'donut', height: 280, fontFamily: 'inherit' },
-    series: [5200, 3100, 1850, 950, 640],
-    labels: ['Kira', 'Market', 'Ulaşım', 'Faturalar', 'Eğlence'],
-    colors: ['#8b5cf6', '#f97316', '#0ea5e9', '#eab308', '#ec4899'],
-    legend: { position: 'bottom' },
-    dataLabels: { enabled: false },
-    plotOptions: { pie: { donut: { size: '65%' } } },
-    tooltip: {
-      y: { formatter: (v: number) => new MoneyPipe().transform(v) },
-    },
-  };
+  // ---------- Grafik önizlemesi (gerçek veri, bu ay) ----------
+  private readonly reports = inject(ReportsService);
+  private readonly router = inject(Router);
+
+  protected readonly distribution = rxResource({ stream: () => this.reports.categoryDistribution() });
+  protected readonly trend = rxResource({ stream: () => this.reports.monthlyTrend(6) });
+  protected readonly daily = rxResource({ stream: () => this.reports.dailySpending() });
+  protected readonly budgetVsActual = rxResource({ stream: () => this.reports.budgetVsActual() });
+
+  /** Donut dilimine tıklayınca o kategorinin işlemleri. */
+  protected openCategory(categoryId: string): void {
+    this.router.navigate(['/expenses'], { queryParams: { categoryIds: categoryId } });
+  }
 
   constructor() {
     this.refreshStatus();

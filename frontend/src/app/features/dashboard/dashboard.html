@@ -60,18 +60,16 @@
     </div>
   </div>
 
-  <!-- ApexCharts kurulum kontrolü -->
+  <!-- Grafik bileşenleri önizlemesi (4.6): gerçek rapor verisi -->
   <div class="col-12 col-md-6 col-xl-4">
     <div class="card h-100">
-      <div class="card-header"><h2 class="h6 mb-0">Kategori dağılımı <small class="text-body-secondary">(örnek)</small></h2></div>
+      <div class="card-header"><h2 class="h6 mb-0">Kategori dağılımı <small class="text-body-secondary">(bu ay)</small></h2></div>
       <div class="card-body">
-        <apx-chart [series]="chart.series!" [chart]="chart.chart!" [labels]="chart.labels!" [colors]="chart.colors!"
-                   [legend]="chart.legend!" [dataLabels]="chart.dataLabels!" [plotOptions]="chart.plotOptions!"
-                   [tooltip]="chart.tooltip!" />
+        <app-donut-chart [data]="distribution.value()" [loading]="distribution.isLoading()"
+                         emptyDescription="Gider ekledikçe dağılım burada görünür" (sliceClick)="openCategory($event)" />
       </div>
     </div>
   </div>
-
   <!-- EmptyState örneği -->
   <div class="col-12 col-md-6 col-xl-3">
     <div class="card h-100">
@@ -79,6 +77,36 @@
       <app-empty-state icon="bi-wallet2" title="Henüz işlem yok"
                        description="İlk gelirini ekleyerek başla" actionText="Gelir ekle"
                        (action)="onEmptyAction()" />
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-0">
+  <div class="col-12 col-xl-6">
+    <div class="card h-100">
+      <div class="card-header"><h2 class="h6 mb-0">Son 6 ay gelir – gider <small class="text-body-secondary">(sütun)</small></h2></div>
+      <div class="card-body"><app-bar-chart [data]="trend.value()" [loading]="trend.isLoading()" /></div>
+    </div>
+  </div>
+  <div class="col-12 col-xl-6">
+    <div class="card h-100">
+      <div class="card-header"><h2 class="h6 mb-0">Son 6 ay gelir – gider <small class="text-body-secondary">(çizgi)</small></h2></div>
+      <div class="card-body"><app-line-chart [data]="trend.value()" [loading]="trend.isLoading()" /></div>
+    </div>
+  </div>
+  <div class="col-12 col-xl-6">
+    <div class="card h-100">
+      <div class="card-header"><h2 class="h6 mb-0">Bu ay günlük harcama <small class="text-body-secondary">(alan)</small></h2></div>
+      <div class="card-body"><app-area-chart [data]="daily.value()" [loading]="daily.isLoading()" [height]="260" /></div>
+    </div>
+  </div>
+  <div class="col-12 col-xl-6">
+    <div class="card h-100">
+      <div class="card-header"><h2 class="h6 mb-0">Bütçe vs gerçekleşen <small class="text-body-secondary">(yatay sütun)</small></h2></div>
+      <div class="card-body">
+        <app-bar-chart horizontal [data]="budgetVsActual.value()" [loading]="budgetVsActual.isLoading()" [height]="260"
+                       emptyTitle="Bu ay kategori bütçesi yok" />
+      </div>
     </div>
   </div>
 </div>
