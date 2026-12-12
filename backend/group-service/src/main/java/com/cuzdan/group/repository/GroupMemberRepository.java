@@ -18,6 +18,9 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
     /** Grubun tüm üyelikleri (ayrılmışlar dahil): harcamalarda ödeyen/paylaşan adları için. */
     List<GroupMember> findByGroupId(Long groupId);
 
+    /** Birden çok grubun üyelikleri (özet: kişi adları); "IN ()" boş listeyle çağrılmamalı. */
+    List<GroupMember> findByGroupIdIn(Collection<Long> groupIds);
+
     /** Davet öncesi: bu e-posta grupta aktif üye mi? (kopya e-posta; auth-service'teki id ile ayrıca bakılır) */
     boolean existsByGroupIdAndEmailAndStatus(Long groupId, String email, MemberStatus status);
 

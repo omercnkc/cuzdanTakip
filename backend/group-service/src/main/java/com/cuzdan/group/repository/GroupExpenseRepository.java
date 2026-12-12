@@ -19,6 +19,9 @@ public interface GroupExpenseRepository extends JpaRepository<GroupExpense, Long
     /** Harcama yalnızca URL'deki gruba aitse ve silinmemişse bulunur (GroupAccessService.requireExpenseEditor). */
     Optional<GroupExpense> findByIdAndGroupIdAndDeletedAtIsNull(Long id, Long groupId);
 
+    /** Admin istatistiği (5.11): silinmemiş harcama sayısı. */
+    long countByDeletedAtIsNull();
+
     /**
      * Listedeki sayfanın paylarını tek sorguda getirir (kişi sayısı ve "benim payım" için). Sayfadaki her harcama
      * için {@code getShares()} çağırmak N+1 sorgu olurdu: 20 satırlık sayfa = 21 sorgu.
