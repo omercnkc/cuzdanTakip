@@ -21,6 +21,12 @@ public class GroupEventLogger {
     }
 
     @TransactionalEventListener
+    public void onLeft(GroupMemberLeftEvent event) {
+        log.info("Olay yayınlandı: {} groupId={} userId={} reason={} removedBy={}",
+                GroupMemberLeftEvent.EVENT_TYPE, event.groupId(), event.userId(), event.reason(), event.removedBy());
+    }
+
+    @TransactionalEventListener
     public void onJoined(GroupMemberJoinedEvent event) {
         log.info("Olay yayınlandı: {} groupId={} userId={} via={}",
                 GroupMemberJoinedEvent.EVENT_TYPE, event.groupId(), event.userId(), event.via());

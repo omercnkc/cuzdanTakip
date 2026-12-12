@@ -79,6 +79,11 @@ public class GroupMember extends BaseEntity {
         this.joinedAt = joinedAt;
     }
 
+    /** Ayrılma ve çıkarılma ikisi de LEFT: satır kalır, geçmiş harcamalarda ad görünmeye devam eder. */
+    public void leave() {
+        this.status = MemberStatus.LEFT;
+    }
+
     public boolean isActive() {
         return status == MemberStatus.ACTIVE;
     }

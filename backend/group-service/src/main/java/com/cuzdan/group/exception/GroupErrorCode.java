@@ -42,7 +42,17 @@ public enum GroupErrorCode implements ErrorCode {
     INVITATION_ALREADY_PENDING(HttpStatus.CONFLICT, "Bu e-postaya gönderilmiş bekleyen bir davet zaten var"),
     GROUP_ALREADY_MEMBER(HttpStatus.CONFLICT, "Bu kişi zaten grubun üyesi"),
     /** Kod hiçbir grupla eşleşmiyor (yenilenmiş eski kod dahil). */
-    INVITE_CODE_INVALID(HttpStatus.NOT_FOUND, "Davet kodu geçersiz");
+    INVITE_CODE_INVALID(HttpStatus.NOT_FOUND, "Davet kodu geçersiz"),
+
+    // ---- Üyeler (5.6) ----
+    /** Bu kullanıcı grubun aktif üyesi değil (hiç olmamış ya da ayrılmış). */
+    GROUP_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "Üye bulunamadı"),
+    /** OWNER kendini çıkaramaz: grup sahipsiz kalırdı. */
+    GROUP_CANNOT_REMOVE_SELF(HttpStatus.UNPROCESSABLE_CONTENT,
+            "Kendini gruptan çıkaramazsın; ayrılmak için önce sahipliği devret"),
+    /** Plan §8.3: OWNER önce sahipliği devretmeli. */
+    GROUP_OWNER_MUST_TRANSFER(HttpStatus.UNPROCESSABLE_CONTENT,
+            "Grup sahibi ayrılmadan önce sahipliği başka bir üyeye devretmeli");
 
     private final HttpStatus httpStatus;
     private final String defaultMessage;
