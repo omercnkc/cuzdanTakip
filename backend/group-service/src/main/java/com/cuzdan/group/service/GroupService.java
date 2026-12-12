@@ -144,7 +144,9 @@ public class GroupService {
 
     // ---------- yardımcılar ----------
 
-    private GroupResponse describe(GroupMember member) {
+    /** Üyenin gözünden grup (rolüne göre davet kodu, kendi bakiyesi); katılma uçları da kullanır. */
+    @Transactional(readOnly = true)
+    public GroupResponse describe(GroupMember member) {
         Long groupId = member.getGroup().getId();
         long count = memberCounts(List.of(groupId)).getOrDefault(groupId, 0L);
         BigDecimal balance = balances.netBalances(groupId).getOrDefault(member.getUserId(), GroupBalanceService.ZERO);

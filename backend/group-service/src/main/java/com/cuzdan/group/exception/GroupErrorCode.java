@@ -30,7 +30,19 @@ public enum GroupErrorCode implements ErrorCode {
     /** Sahiplik yalnızca grubun aktif bir üyesine devredilebilir. */
     GROUP_NEW_OWNER_NOT_MEMBER(HttpStatus.UNPROCESSABLE_CONTENT,
             "Sahiplik yalnızca grubun aktif bir üyesine devredilebilir"),
-    GROUP_ALREADY_OWNER(HttpStatus.UNPROCESSABLE_CONTENT, "Grubun sahibi zaten sensin");
+    GROUP_ALREADY_OWNER(HttpStatus.UNPROCESSABLE_CONTENT, "Grubun sahibi zaten sensin"),
+
+    // ---- Davetler ve katılma (5.5) ----
+    /** Davet yok, başka gruba ait ya da bu kullanıcıya gönderilmemiş (varlığı sızdırılmaz). */
+    INVITATION_NOT_FOUND(HttpStatus.NOT_FOUND, "Davet bulunamadı"),
+    /** Davet zaten kabul edilmiş, reddedilmiş, iptal edilmiş ya da süresi dolmuş. */
+    INVITATION_NOT_PENDING(HttpStatus.CONFLICT, "Bu davet artık yanıtlanamaz"),
+    /** Plan §9.3: 410 Gone – kaynak vardı, artık yok. */
+    INVITATION_EXPIRED(HttpStatus.GONE, "Davet süresi doldu"),
+    INVITATION_ALREADY_PENDING(HttpStatus.CONFLICT, "Bu e-postaya gönderilmiş bekleyen bir davet zaten var"),
+    GROUP_ALREADY_MEMBER(HttpStatus.CONFLICT, "Bu kişi zaten grubun üyesi"),
+    /** Kod hiçbir grupla eşleşmiyor (yenilenmiş eski kod dahil). */
+    INVITE_CODE_INVALID(HttpStatus.NOT_FOUND, "Davet kodu geçersiz");
 
     private final HttpStatus httpStatus;
     private final String defaultMessage;

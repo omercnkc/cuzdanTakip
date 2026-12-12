@@ -60,4 +60,45 @@ public class GroupInvitation extends BaseEntity {
         this.status = InvitationStatus.PENDING;
         this.expiresAt = expiresAt;
     }
+
+    public boolean isPending() {
+        return status == InvitationStatus.PENDING;
+    }
+
+    /** Süre sınırı dahil değil: expiresAt anında davet artık geçersizdir (job da {@code <=} ile işaretler). */
+    public boolean isExpired(Instant now) {
+        return !expiresAt.isAfter(now);
+    }
+
+    /**
+     * Davet bu kullanıcıya mı? Kayıtlıyken gönderildiyse kullanıcı id'si, kayıtsız bir e-postaya gönderildiyse
+     * e-posta eşleşir (kullanıcı sonradan o e-postayla kayıt olmuştur).
+     */
+    public boolean isAddressedTo(Long userId, String email) {
+        return inviteeUserId != null ? inviteeUserId.equals(userId) : inviteeEmail.equals(email);
+    }
+
+    public void accept(Long userId, Instant now) {
+        this.inviteeUserId = userId;
+        respond(InvitationStatus.ACCEPTED, now);
+    }
+
+    public void reject(Long userId, Instant now) {
+        this.inviteeUserId = userId;
+        respond(InvitationStatus.REJECTED, now);
+    }
+
+    public void cancel(Instant now) {
+        respond(InvitationStatus.CANCELLED, now);
+    }
+
+    public void expire(Instant now) {
+        respond(InvitationStatus.EXPIRED, now);
+    }
+
+    /** Şemadaki CHECK: PENDING dışındaki her durumda yanıt anı dolu. */
+    private void respond(InvitationStatus newStatus, Instant now) {
+        this.status = newStatus;
+        this.respondedAt = now;
+    }
 }

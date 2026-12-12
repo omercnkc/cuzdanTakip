@@ -76,6 +76,16 @@
             <artifactId>resilience4j-retry</artifactId>
         </dependency>
 
+        <!-- Zamanlanmış işler (InvitationExpiryJob) ve iki kopyada tek çalışma için Redis kilidi -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-redis-spring</artifactId>
+        </dependency>
+
         <!-- Kullanıcı bilgisi cache'i: group:user-info:{userId} -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

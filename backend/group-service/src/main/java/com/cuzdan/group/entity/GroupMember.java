@@ -67,6 +67,22 @@ public class GroupMember extends BaseEntity {
         this.joinedAt = joinedAt;
     }
 
+    /**
+     * Ayrılmış (LEFT) üye yeniden katılır: aynı satır etkinleşir, böylece geçmiş harcamalar tek kimlikte kalır.
+     * Ad/e-posta kopyası katılma anındaki haliyle tazelenir.
+     */
+    public void rejoin(String displayName, String email, Instant joinedAt) {
+        this.role = MemberRole.MEMBER;
+        this.status = MemberStatus.ACTIVE;
+        this.displayName = displayName;
+        this.email = email;
+        this.joinedAt = joinedAt;
+    }
+
+    public boolean isActive() {
+        return status == MemberStatus.ACTIVE;
+    }
+
     public boolean isOwner() {
         return role == MemberRole.OWNER;
     }

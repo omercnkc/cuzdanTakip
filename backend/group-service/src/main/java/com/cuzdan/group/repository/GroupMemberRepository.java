@@ -15,6 +15,9 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
 
     List<GroupMember> findByGroupIdAndStatusOrderByJoinedAt(Long groupId, MemberStatus status);
 
+    /** Davet öncesi: bu e-posta grupta aktif üye mi? (kopya e-posta; auth-service'teki id ile ayrıca bakılır) */
+    boolean existsByGroupIdAndEmailAndStatus(Long groupId, String email, MemberStatus status);
+
     /**
      * Yetki kontrolünün sorgusu (GroupAccessService): aktif üyelik ve grubu tek SQL'de gelir. {@code join fetch}
      * olmasaydı LAZY grup, işlem kapandıktan sonra erişildiğinde LazyInitializationException verirdi.

@@ -52,6 +52,12 @@ cuzdan:
       retry-wait: 300ms
       cache-ttl: 1h
 
+jobs:
+  enabled: ${JOBS_ENABLED:true}
+  # saniye dakika saat gün ay haftanın-günü
+  invitation-expiry:
+    cron: "0 0 * * * *"   # her saat başı (plan §12)
+
 eureka:
   client:
     service-url:

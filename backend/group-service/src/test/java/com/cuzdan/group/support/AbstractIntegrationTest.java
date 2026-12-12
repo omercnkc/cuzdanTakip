@@ -41,7 +41,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         "spring.cloud.openfeign.client.config.auth-service.read-timeout=500",
         "cuzdan.clients.auth.retry-wait=10ms",
         "cuzdan.clients.auth.wait-in-open-state=10m",
-        "eureka.client.enabled=false"
+        "eureka.client.enabled=false",
+        // Cron'lar kurulmaz; job'lar testten doğrudan çağrılır
+        "jobs.enabled=false"
 })
 @AutoConfigureMockMvc
 @Import(TestContainersConfig.class)
@@ -77,9 +79,11 @@ public abstract class AbstractIntegrationTest {
         jdbc.update("DELETE FROM group_members");
         jdbc.update("DELETE FROM expense_groups");
         jdbc.update("DELETE FROM processed_events");
-        var keys = redis.keys("group:*");
-        if (!keys.isEmpty()) {
-            redis.delete(keys);
+        for (String pattern : new String[] {"group:*", "job-lock:group:*"}) {
+            var keys = redis.keys(pattern);
+            if (!keys.isEmpty()) {
+                redis.delete(keys);
+            }
         }
         authService.reset();
         authServiceCircuitBreaker.reset();
