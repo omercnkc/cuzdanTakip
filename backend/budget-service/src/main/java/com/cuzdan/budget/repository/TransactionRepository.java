@@ -32,9 +32,14 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     @EntityGraph(attributePaths = "category")
     Optional<Transaction> findByIdAndUserId(Long id, Long userId);
 
-    /** Dashboard "son işlemler": en yeni işlem tarihi önce, aynı günde son eklenen önce. */
+    /**
+     * Dashboard "son işlemler": en yeni işlem tarihi önce, aynı günde son eklenen önce (id artan sayı: eklenme
+     * sırası). Sıralama idx_transactions_user_date ile aynı (InnoDB ikincil indekse id'yi de ekler): indeks geriye
+     * okunur, 5 satırda durur. created_at ile sıralansaydı kullanıcının tüm işlemleri okunup sıralanırdı
+     * (10.000 işlemde 38 ms → 0,4 ms; infra/perf/README.md).
+     */
     @EntityGraph(attributePaths = "category")
-    List<Transaction> findTop5ByUserIdOrderByTransactionDateDescCreatedAtDescIdDesc(Long userId);
+    List<Transaction> findTop5ByUserIdOrderByTransactionDateDescIdDesc(Long userId);
 
     /**
      * Tarih aralığındaki giderlerin kategori bazında toplamı (bütçe durumu, 3.6 eşik kontrolü). Kaynak ayırt

@@ -82,7 +82,7 @@ public class DashboardService {
                 subscriptionRepository.findUpcoming(userId, SubscriptionStatus.ACTIVE, until).stream()
                         .map(subscriptionMapper::toResponse).toList(),
                 billRepository.findUnpaidDueBy(userId, until).stream().map(billMapper::toResponse).toList(),
-                transactionRepository.findTop5ByUserIdOrderByTransactionDateDescCreatedAtDescIdDesc(userId).stream()
+                transactionRepository.findTop5ByUserIdOrderByTransactionDateDescIdDesc(userId).stream()
                         .map(transactionMapper::toResponse).toList());
     }
 }

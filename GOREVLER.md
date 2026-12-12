@@ -134,7 +134,7 @@
 - [x] **4.2 Dashboard özeti:** KPI'lar, yaklaşan abonelik ve faturalar, son işlemler, bütçe durumu. *`groupSummary` Faz 5'te eklenir.*
 - [x] **4.3 Cache:** dashboard ve raporlar Redis'te; işlem veya bütçe değişince o kullanıcının anahtarları silinir
 - [x] **4.4 MonthlySummaryJob:** geçen ayın özeti, `MonthlySummaryReadyEvent`
-- [ ] **4.5 Performans:** ~10.000 işlemlik test verisi üreten betik; ana sorgular `EXPLAIN` ile kontrol edilir, index'ler doğrulanır
+- [x] **4.5 Performans:** ~10.000 işlemlik test verisi üreten betik; ana sorgular `EXPLAIN` ile kontrol edilir, index'ler doğrulanır
 
 ### Frontend
 - [ ] **4.6 Grafik bileşenleri:** donut, bar, line ve area için sarmalayıcı bileşenler. Ortak tema: ₺ formatı, Türkçe ay adları, kategori renkleri, boş veri ve yükleniyor durumları
