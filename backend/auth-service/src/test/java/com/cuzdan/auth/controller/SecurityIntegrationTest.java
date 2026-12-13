@@ -4,9 +4,11 @@ import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -33,6 +35,7 @@ import com.cuzdan.auth.token.RefreshTokenCookies;
 import com.cuzdan.common.autoconfigure.CommonJwtAutoConfiguration;
 import com.cuzdan.common.autoconfigure.CommonSecurityAutoConfiguration;
 import com.cuzdan.common.autoconfigure.CommonWebAutoConfiguration;
+import com.cuzdan.common.exception.BusinessException;
 import com.cuzdan.common.exception.UnauthorizedException;
 import com.cuzdan.common.security.CommonSecurityProperties;
 import com.cuzdan.common.security.TokenRevocationChecker;
@@ -270,5 +273,33 @@ class SecurityIntegrationTest {
                 .andExpect(header().string("Set-Cookie", containsString("Path=/api/auth")));
         verify(userService).changePassword(argThat(claims -> claims.jti().equals(token.jti())),
                 eq(new ChangePasswordRequest("parola99", "yeniParola1")));
+    }
+
+    // ---------- hesap kapatma (5.14) ----------
+
+    @Test
+    void deactivate_returns204_clearsRefreshCookie_passesTokenClaims() throws Exception {
+        var token = validUserToken();
+
+        mvc.perform(delete("/api/users/me").header("Authorization", bearer(token)))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string("Set-Cookie", containsString("Max-Age=0")));
+        verify(userService).deactivate(argThat(claims -> claims.jti().equals(token.jti()) && claims.userId() == 7L));
+    }
+
+    @Test
+    void deactivate_balanceNotZero_is422_withCode() throws Exception {
+        doThrow(new BusinessException(AuthErrorCode.GROUP_BALANCE_NOT_ZERO)).when(userService).deactivate(any());
+
+        mvc.perform(delete("/api/users/me").header("Authorization", bearer(validUserToken())))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("GROUP_BALANCE_NOT_ZERO"))
+                .andExpect(header().doesNotExist("Set-Cookie"));
+    }
+
+    @Test
+    void deactivate_withoutToken_is401() throws Exception {
+        mvc.perform(delete("/api/users/me")).andExpect(status().isUnauthorized());
+        verify(userService, never()).deactivate(any());
     }
 }

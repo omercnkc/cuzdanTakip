@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -58,5 +59,17 @@ public class UserController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, refreshTokenCookies.create(result.refreshToken()).toString())
                 .body(result.response());
+    }
+
+    @Operation(summary = "Hesabı kapat",
+            description = "Hesap pasifleştirilir (veri silinmez), tüm oturumlar kapanır, user.deactivated yayınlanır. "
+                    + "Gruplarda borç/alacak varsa 422 GROUP_BALANCE_NOT_ZERO; group-service'ten doğrulanamazsa "
+                    + "503 SERVICE_UNAVAILABLE")
+    @DeleteMapping
+    public ResponseEntity<Void> deactivate(@RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+        userService.deactivate(bearerTokenClaims.from(authorization));
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, refreshTokenCookies.clear().toString())
+                .build();
     }
 }

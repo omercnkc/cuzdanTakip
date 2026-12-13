@@ -16,7 +16,10 @@ public enum AuthErrorCode implements ErrorCode {
     CURRENT_PASSWORD_INVALID(HttpStatus.BAD_REQUEST, "Mevcut şifre hatalı"),
     PASSWORD_SAME_AS_OLD(HttpStatus.BAD_REQUEST, "Yeni şifre mevcut şifreyle aynı olamaz"),
     USER_BANNED(HttpStatus.FORBIDDEN, "Hesabınız engellenmiştir"),
-    USER_DEACTIVATED(HttpStatus.FORBIDDEN, "Bu hesap kapatılmıştır");
+    USER_DEACTIVATED(HttpStatus.FORBIDDEN, "Bu hesap kapatılmıştır"),
+    /** Hesap kapatma (S8): group-service'teki aynı adlı kodla aynı anlam; frontend tek mesajla gösterir. */
+    GROUP_BALANCE_NOT_ZERO(HttpStatus.UNPROCESSABLE_CONTENT,
+            "Gruplardaki bakiyeniz sıfır değil; hesabı kapatmadan önce borç ve alacaklarınızı kapatın");
 
     private final HttpStatus httpStatus;
     private final String defaultMessage;

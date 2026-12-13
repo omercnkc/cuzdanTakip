@@ -168,7 +168,7 @@
 
 ### Diğer servisler
 - [x] **5.13 budget → group Feign (S3):** dashboard'daki `groupSummary`; group-service kapalıysa `null` döner
-- [ ] **5.14 auth → group Feign (S8):** hesap kapatma (`DELETE /api/users/me`); grup bakiyesi 0 değilse `GROUP_BALANCE_NOT_ZERO`
+- [x] **5.14 auth → group Feign (S8):** hesap kapatma (`DELETE /api/users/me`); grup bakiyesi 0 değilse `GROUP_BALANCE_NOT_ZERO`
 
 ### Frontend
 - [ ] **5.15 Gruplar:** grup kartları (benim bakiyem yeşil/kırmızı), grup oluşturma modalı, kod ile katılma, bekleyen davetler

@@ -22,4 +22,9 @@ public class UserEventLogger {
     public void onUserUpdated(UserUpdatedEvent event) {
         log.info("Olay yayınlandı: {} userId={}", UserUpdatedEvent.EVENT_TYPE, event.userId());
     }
+
+    @TransactionalEventListener
+    public void onUserDeactivated(UserDeactivatedEvent event) {
+        log.info("Olay yayınlandı: {} userId={}", UserDeactivatedEvent.EVENT_TYPE, event.userId());
+    }
 }

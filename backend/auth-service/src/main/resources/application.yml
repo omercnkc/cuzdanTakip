@@ -27,6 +27,14 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD}
+  cloud:
+    openfeign:
+      client:
+        config:
+          # Plan §5.1: her Feign çağrısında 2 sn zaman aşımı. Aşılırsa Feign RetryableException fırlatır
+          group-service:
+            connect-timeout: 2000
+            read-timeout: 2000
 
 cuzdan:
   security:
@@ -50,6 +58,16 @@ cuzdan:
       max-attempts: 5
       window: 15m
       lock-duration: 15m
+  # group-service (S8) devre kesici / yeniden deneme; değerler GroupClientProperties varsayılanlarıyla aynı
+  clients:
+    group:
+      failure-rate-threshold: 50
+      sliding-window-size: 10
+      minimum-number-of-calls: 5
+      wait-in-open-state: 30s
+      permitted-calls-in-half-open: 3
+      retry-max-attempts: 2
+      retry-wait: 300ms
   # İlk admin (Faz 1.1): yoksa açılışta oluşturulur, varsa atlanır
   admin:
     email: ${ADMIN_EMAIL:}

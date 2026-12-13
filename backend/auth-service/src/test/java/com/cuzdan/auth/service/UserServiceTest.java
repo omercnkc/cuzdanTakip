@@ -3,6 +3,7 @@ package com.cuzdan.auth.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -14,6 +15,8 @@ import com.cuzdan.auth.dto.response.LoginResponse;
 import com.cuzdan.auth.dto.response.UserResponse;
 import com.cuzdan.auth.entity.Role;
 import com.cuzdan.auth.entity.User;
+import com.cuzdan.auth.entity.UserStatus;
+import com.cuzdan.auth.event.UserDeactivatedEvent;
 import com.cuzdan.auth.event.UserUpdatedEvent;
 import com.cuzdan.auth.exception.AuthErrorCode;
 import com.cuzdan.auth.mapper.UserMapperImpl;
@@ -22,6 +25,8 @@ import com.cuzdan.auth.token.AuthTokenIssuer;
 import com.cuzdan.auth.token.RefreshTokenService;
 import com.cuzdan.auth.token.TokenBlacklistService;
 import com.cuzdan.common.exception.BaseException;
+import com.cuzdan.common.exception.BusinessException;
+import com.cuzdan.common.exception.ServiceUnavailableException;
 import com.cuzdan.common.exception.CommonErrorCode;
 import com.cuzdan.common.exception.ErrorCode;
 import com.cuzdan.common.security.JwtClaims;
@@ -34,6 +39,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class UserServiceTest {
 
@@ -43,8 +50,10 @@ class UserServiceTest {
     private final RefreshTokenService refreshTokens = mock(RefreshTokenService.class);
     private final TokenBlacklistService blacklist = mock(TokenBlacklistService.class);
     private final AuthTokenIssuer tokenIssuer = mock(AuthTokenIssuer.class);
+    private final GroupBalanceService groupBalances = mock(GroupBalanceService.class);
+    private final PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
     private final UserService service = new UserService(repository, new UserMapperImpl(), encoder, publisher,
-            refreshTokens, blacklist, tokenIssuer);
+            refreshTokens, blacklist, tokenIssuer, groupBalances, new TransactionTemplate(txManager));
 
     private final Instant exp = Instant.now().plusSeconds(600);
     private final JwtClaims access = new JwtClaims(7L, "ayse@example.com", "USER", "jti-1", exp);
@@ -122,5 +131,57 @@ class UserServiceTest {
         assertThatThrownBy(() -> service.changePassword(access, new ChangePasswordRequest("parola99", "parola99")))
                 .satisfies(ex -> assertThat(errorCodeOf(ex)).isEqualTo(AuthErrorCode.PASSWORD_SAME_AS_OLD));
         verify(refreshTokens, never()).revokeAll(any());
+    }
+
+    // ---------- hesap kapatma (5.14) ----------
+
+    @Test
+    void deactivate_balanceSettled_passivatesPublishesEventAndClosesSessions() {
+        service.deactivate(access);
+
+        assertThat(user.getStatus()).isEqualTo(UserStatus.PASSIVE);
+        verify(groupBalances).requireSettled(7L);
+        verify(publisher).publishEvent(new UserDeactivatedEvent(7L));
+        verify(txManager).commit(any());
+        verify(refreshTokens).revokeAll(7L);
+        verify(blacklist).blacklist("jti-1", exp);
+    }
+
+    @Test
+    void deactivate_balanceNotZero_changesNothing() {
+        doThrow(new BusinessException(AuthErrorCode.GROUP_BALANCE_NOT_ZERO))
+                .when(groupBalances).requireSettled(7L);
+
+        assertThatThrownBy(() -> service.deactivate(access))
+                .satisfies(ex -> assertThat(errorCodeOf(ex)).isEqualTo(AuthErrorCode.GROUP_BALANCE_NOT_ZERO));
+        assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
+        verify(publisher, never()).publishEvent(any());
+        verify(txManager, never()).getTransaction(any());
+        verify(refreshTokens, never()).revokeAll(any());
+        verify(blacklist, never()).blacklist(any(), any());
+    }
+
+    @Test
+    void deactivate_groupServiceUnavailable_is503_andChangesNothing() {
+        doThrow(new ServiceUnavailableException(CommonErrorCode.SERVICE_UNAVAILABLE))
+                .when(groupBalances).requireSettled(7L);
+
+        assertThatThrownBy(() -> service.deactivate(access))
+                .satisfies(ex -> assertThat(((BaseException) ex).getHttpStatus())
+                        .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
+        verify(refreshTokens, never()).revokeAll(any());
+    }
+
+    @Test
+    void deactivate_alreadyPassive_onlyClosesSessions() {
+        user.deactivate();
+
+        service.deactivate(access);
+
+        verify(groupBalances, never()).requireSettled(any());
+        verify(publisher, never()).publishEvent(any());
+        verify(refreshTokens).revokeAll(7L);
+        verify(blacklist).blacklist("jti-1", exp);
     }
 }

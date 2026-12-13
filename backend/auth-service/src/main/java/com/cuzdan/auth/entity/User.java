@@ -75,6 +75,11 @@ public class User extends BaseEntity {
         this.passwordHash = newPasswordHash;
     }
 
+    /** Hesap kapatma (DELETE /api/users/me): kayıt silinmez, giriş ve refresh USER_DEACTIVATED ile reddedilir. */
+    public void deactivate() {
+        this.status = UserStatus.PASSIVE;
+    }
+
     public void recordLogin(Instant at) {
         this.lastLoginAt = at;
     }

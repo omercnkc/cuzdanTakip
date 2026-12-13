@@ -4,6 +4,8 @@ import com.cuzdan.auth.dto.request.ChangePasswordRequest;
 import com.cuzdan.auth.dto.request.UpdateProfileRequest;
 import com.cuzdan.auth.dto.response.UserResponse;
 import com.cuzdan.auth.entity.User;
+import com.cuzdan.auth.entity.UserStatus;
+import com.cuzdan.auth.event.UserDeactivatedEvent;
 import com.cuzdan.auth.event.UserUpdatedEvent;
 import com.cuzdan.auth.exception.AuthErrorCode;
 import com.cuzdan.auth.mapper.UserMapper;
@@ -21,6 +23,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Giriş yapmış kullanıcının kendi hesabı (Faz 1.7). userId her zaman token'dan gelir, istekten değil. */
 @Slf4j
@@ -35,6 +38,8 @@ public class UserService {
     private final RefreshTokenService refreshTokenService;
     private final TokenBlacklistService tokenBlacklistService;
     private final AuthTokenIssuer tokenIssuer;
+    private final GroupBalanceService groupBalanceService;
+    private final TransactionTemplate transactionTemplate;
 
     @Transactional(readOnly = true)
     public UserResponse getMe(Long userId) {
@@ -78,6 +83,37 @@ public class UserService {
         tokenBlacklistService.blacklist(accessToken.jti(), accessToken.expiresAt());
         log.info("Şifre değiştirildi, tüm oturumlar kapatıldı: userId={}", user.getId());
         return tokenIssuer.issue(user);
+    }
+
+    /**
+     * Hesap kapatma (DELETE /api/users/me, plan §5.1 S8). Sıra:
+     * <ol>
+     *   <li>group-service'e tüm grup bakiyeleri sorulur; sıfır değilse 422, doğrulanamazsa 503 ve hiçbir şey
+     *       değişmez</li>
+     *   <li>kısa bir transaction'da durum PASSIVE yapılır ve user.deactivated olayı yayınlanır (commit sonrası)</li>
+     *   <li>tüm refresh token'lar silinir, bu isteğin access token'ı kara listeye alınır</li>
+     * </ol>
+     * Uzak çağrı bilerek transaction dışında: group-service'in 2 sn × 2 deneme beklemesi boyunca DB bağlantısı
+     * tutulmaz. Kontrol ile kapatma arasında gruba harcama eklenmesi ihtimali kabul edildi; Faz 6'da
+     * user.deactivated ile üyelik pasife alınır ve bakiye grupta görünür kalır.
+     * <p>
+     * Zaten kapalı hesap (başka cihazdaki henüz süresi dolmamış access token ile): tekrar kontrol ve olay yok,
+     * yalnızca oturumlar temizlenir; istek yine 204 döner.
+     */
+    public void deactivate(JwtClaims accessToken) {
+        Long userId = accessToken.userId();
+        User user = findUser(userId);
+        if (user.getStatus() != UserStatus.PASSIVE) {
+            groupBalanceService.requireSettled(userId);
+            transactionTemplate.executeWithoutResult(status -> {
+                User fresh = findUser(userId);
+                fresh.deactivate();
+                eventPublisher.publishEvent(new UserDeactivatedEvent(userId));
+            });
+            log.info("Hesap kapatıldı: userId={}", userId);
+        }
+        refreshTokenService.revokeAll(userId);
+        tokenBlacklistService.blacklist(accessToken.jti(), accessToken.expiresAt());
     }
 
     private User findUser(Long userId) {
