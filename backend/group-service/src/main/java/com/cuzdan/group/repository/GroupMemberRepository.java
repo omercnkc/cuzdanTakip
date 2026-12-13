@@ -50,6 +50,18 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
             group by m.group.id""")
     List<MemberCount> countActiveMembers(@Param("groupIds") Collection<Long> groupIds);
 
+    /** Borç hatırlatma (5.12): gruplardaki aktif üyelerin (grup, kullanıcı) çiftleri. */
+    @Query("""
+            select m.group.id as groupId, m.userId as userId from GroupMember m
+            where m.group.id in :groupIds and m.status = com.cuzdan.group.entity.MemberStatus.ACTIVE""")
+    List<MemberRef> findActiveMemberRefs(@Param("groupIds") Collection<Long> groupIds);
+
+    interface MemberRef {
+        Long getGroupId();
+
+        Long getUserId();
+    }
+
     /** JPQL'deki takma adlarla (as groupId) eşleşen arayüz projeksiyonu: Spring Data uygulamasını üretir. */
     interface MemberCount {
         Long getGroupId();

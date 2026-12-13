@@ -60,6 +60,12 @@ public class GroupEventLogger {
     }
 
     @TransactionalEventListener
+    public void onDebtReminder(DebtReminderEvent event) {
+        log.info("Olay yayınlandı: {} userId={} groups={}", DebtReminderEvent.EVENT_TYPE, event.userId(),
+                event.groups().stream().map(g -> g.groupId() + ":" + g.amount()).toList());
+    }
+
+    @TransactionalEventListener
     public void onSettlementResponded(GroupSettlementRespondedEvent event) {
         log.info("Olay yayınlandı: {} settlementId={} groupId={} from={} to={} amount={}", event.eventType(),
                 event.settlementId(), event.groupId(), event.fromUserId(), event.toUserId(), event.amount());

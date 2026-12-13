@@ -3,6 +3,8 @@ package com.cuzdan.group.repository;
 import com.cuzdan.group.entity.Settlement;
 import com.cuzdan.group.entity.SettlementStatus;
 import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -43,4 +45,19 @@ public interface SettlementRepository extends JpaRepository<Settlement, Long> {
             where s.group.id = :groupId and s.toUserId = :userId
               and s.status = com.cuzdan.group.entity.SettlementStatus.PENDING""")
     BigDecimal sumPendingTo(@Param("groupId") Long groupId, @Param("userId") Long userId);
+
+    /** Borç hatırlatma (5.12): {@link #sumPendingFrom}'un birden çok grup için tek sorguluk hali. */
+    @Query("""
+            select s.group.id as groupId, s.fromUserId as userId, sum(s.amount) as total from Settlement s
+            where s.group.id in :groupIds and s.status = com.cuzdan.group.entity.SettlementStatus.PENDING
+            group by s.group.id, s.fromUserId""")
+    List<PendingTotal> sumPendingFromByGroup(@Param("groupIds") Collection<Long> groupIds);
+
+    interface PendingTotal {
+        Long getGroupId();
+
+        Long getUserId();
+
+        BigDecimal getTotal();
+    }
 }

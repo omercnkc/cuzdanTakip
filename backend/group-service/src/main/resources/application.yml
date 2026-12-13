@@ -65,6 +65,8 @@ jobs:
   # saniye dakika saat gün ay haftanın-günü
   invitation-expiry:
     cron: "0 0 * * * *"   # her saat başı (plan §12)
+  debt-reminder:
+    cron: "0 0 10 * * MON"   # her Pazartesi 10:00 (plan §12)
 
 eureka:
   client:

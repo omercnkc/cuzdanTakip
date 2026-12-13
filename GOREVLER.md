@@ -164,7 +164,7 @@
 - [x] **5.9 Bakiye ve borç sadeleştirme:** net bakiye hesabı, sadeleştirme algoritması, Redis cache (harcama veya ödeme değişince silinir), birim testleri
 - [x] **5.10 Borç kapatma (settlement):** oluşturma (tutar borçtan fazla olamaz), onaylama ve reddetme (sadece alacaklı)
 - [x] **5.11 Özetler ve raporlar:** `/api/groups/me/summary`, `/internal/groups/users/{id}/balance-summary`, `/internal/stats`, grup grafik uç noktaları
-- [ ] **5.12 DebtReminderJob:** borçlu üyeleri bulur, `DebtReminderEvent`
+- [x] **5.12 DebtReminderJob:** borçlu üyeleri bulur, `DebtReminderEvent`
 
 ### Diğer servisler
 - [ ] **5.13 budget → group Feign (S3):** dashboard'daki `groupSummary`; group-service kapalıysa `null` döner

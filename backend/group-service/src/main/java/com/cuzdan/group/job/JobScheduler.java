@@ -10,9 +10,15 @@ import org.springframework.stereotype.Component;
 public class JobScheduler {
 
     private final InvitationExpiryJob invitationExpiryJob;
+    private final DebtReminderJob debtReminderJob;
 
     @Scheduled(cron = "${jobs.invitation-expiry.cron}", zone = "Europe/Istanbul")
     public void invitationExpiry() {
         invitationExpiryJob.run();
+    }
+
+    @Scheduled(cron = "${jobs.debt-reminder.cron}", zone = "Europe/Istanbul")
+    public void debtReminder() {
+        debtReminderJob.run();
     }
 }
