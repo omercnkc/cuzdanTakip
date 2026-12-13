@@ -67,3 +67,79 @@ export const INVITE_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{8}$/;
 export function normalizeInviteCode(value: string): string {
   return value.replace(/[\s-]/g, '').toUpperCase();
 }
+
+// ---------- üyeler ve harcamalar (5.16) ----------
+
+export interface Member {
+  userId: number;
+  displayName: string;
+  email: string;
+  role: MemberRole;
+  joinedAt: string;
+  /** Pozitif: gruptan alacaklı; negatif: borçlu. */
+  balance: number;
+}
+
+export type SplitType = 'EQUAL' | 'EXACT' | 'PERCENTAGE';
+export const SPLIT_TYPES: readonly SplitType[] = ['EQUAL', 'EXACT', 'PERCENTAGE'];
+export const SPLIT_LABELS: Record<SplitType, string> = { EQUAL: 'Eşit', EXACT: 'Tutar', PERCENTAGE: 'Yüzde' };
+
+export type ExpenseCategory = 'FOOD' | 'RENT' | 'TRAVEL' | 'BILLS' | 'SHOPPING' | 'OTHER';
+export const EXPENSE_CATEGORIES: readonly ExpenseCategory[] = ['FOOD', 'RENT', 'TRAVEL', 'BILLS', 'SHOPPING', 'OTHER'];
+
+/** Ad ve renk group-service ExpenseCategory enum'ıyla aynı (grafiklerle tutarlı); ikonlar yalnızca arayüzde. */
+export const CATEGORY_INFO: Record<ExpenseCategory, { name: string; color: string; icon: string }> = {
+  FOOD: { name: 'Yemek', color: '#22c55e', icon: 'bi-cup-hot' },
+  RENT: { name: 'Kira', color: '#6366f1', icon: 'bi-house' },
+  TRAVEL: { name: 'Seyahat', color: '#0ea5e9', icon: 'bi-airplane' },
+  BILLS: { name: 'Faturalar', color: '#f59e0b', icon: 'bi-receipt' },
+  SHOPPING: { name: 'Alışveriş', color: '#ec4899', icon: 'bi-bag' },
+  OTHER: { name: 'Diğer', color: '#94a3b8', icon: 'bi-three-dots' },
+};
+
+/** Liste satırı (GroupExpenseSummaryResponse). */
+export interface GroupExpenseSummary {
+  id: number;
+  description: string;
+  amount: number;
+  currency: string;
+  category: ExpenseCategory;
+  expenseDate: string;
+  splitType: SplitType;
+  paidByUserId: number;
+  paidByName: string;
+  participantCount: number;
+  /** İsteği yapanın payı; harcamaya katılmıyorsa null. */
+  myShare: number | null;
+  /** Ekleyen ya da OWNER ve grup aktif: düzenle/sil gösterilir (asıl kontrol sunucuda). */
+  editable: boolean;
+  createdAt: string;
+}
+
+export interface ExpenseShare {
+  userId: number;
+  displayName: string;
+  amount: number;
+  /** Yalnızca PERCENTAGE'de dolu. */
+  percent: number | null;
+}
+
+/** Detay (GroupExpenseResponse): paylarla birlikte. */
+export interface GroupExpense extends Omit<GroupExpenseSummary, 'participantCount' | 'myShare'> {
+  createdBy: number;
+  createdByName: string;
+  updatedAt: string;
+  shares: ExpenseShare[];
+}
+
+/** POST/PUT gövdesi. Tutarlar string: BigDecimal hassasiyeti korunur, float'a çevrilmez. */
+export interface GroupExpenseRequest {
+  description: string;
+  amount: string;
+  paidByUserId: number;
+  category: ExpenseCategory;
+  expenseDate: string;
+  splitType: SplitType;
+  participantIds: number[] | null;
+  shares: { userId: number; amount: string | null; percent: string | null }[] | null;
+}

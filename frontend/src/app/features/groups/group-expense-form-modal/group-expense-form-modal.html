@@ -1,0 +1,177 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="expense-form-title"
+     (click)="cancel()">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg" (click)="$event.stopPropagation()">
+    <form class="modal-content" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title" id="expense-form-title">{{ isEdit() ? 'Harcamayı düzenle' : 'Harcama ekle' }}</h5>
+        <button type="button" class="btn-close" aria-label="Kapat" [disabled]="saving()" (click)="cancel()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (formError(); as message) {
+          <div class="alert alert-danger py-2 small" role="alert">{{ message }}</div>
+        }
+
+        <div class="row g-3">
+          <div class="col-12 col-md-7">
+            <label for="expense-description" class="form-label">Açıklama</label>
+            <input #descriptionInput id="expense-description" type="text" class="form-control" maxlength="255" autocomplete="off"
+                   placeholder="Örn. Market alışverişi" formControlName="description"
+                   [class.is-invalid]="form.controls.description.touched && form.controls.description.invalid" />
+            <app-field-error [control]="form.controls.description" />
+          </div>
+          <div class="col-6 col-md-5">
+            <label for="expense-amount" class="form-label">Tutar (₺)</label>
+            <input id="expense-amount" type="text" inputmode="decimal" class="form-control tabular-nums" autocomplete="off"
+                   placeholder="0,00" formControlName="amount"
+                   [class.is-invalid]="form.controls.amount.touched && form.controls.amount.invalid" />
+            <app-field-error [control]="form.controls.amount" />
+          </div>
+          <div class="col-6 col-md-4">
+            <label for="expense-payer" class="form-label">Ödeyen</label>
+            <select id="expense-payer" class="form-select" formControlName="paidByUserId"
+                    [class.is-invalid]="form.controls.paidByUserId.touched && form.controls.paidByUserId.invalid">
+              @for (p of payerOptions(); track p.userId) {
+                <option [ngValue]="p.userId">{{ p.name }}{{ p.userId === myUserId() ? ' (sen)' : '' }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.paidByUserId" />
+          </div>
+          <div class="col-6 col-md-4">
+            <label for="expense-category" class="form-label">Kategori</label>
+            <select id="expense-category" class="form-select" formControlName="category">
+              @for (c of categories; track c) {
+                <option [ngValue]="c">{{ categoryInfo[c].name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6 col-md-4">
+            <label for="expense-date" class="form-label">Tarih</label>
+            <input id="expense-date" type="date" class="form-control" formControlName="expenseDate"
+                   [class.is-invalid]="form.controls.expenseDate.touched && form.controls.expenseDate.invalid" />
+            <app-field-error [control]="form.controls.expenseDate" />
+          </div>
+        </div>
+
+        <!-- Pay editörü -->
+        <fieldset class="mt-4">
+          <legend class="form-label fs-6 fw-semibold mb-2">Nasıl bölüşülsün?</legend>
+          <div class="btn-group w-100 mb-3" role="group">
+            @for (t of splitTypes; track t) {
+              <input type="radio" class="btn-check" [id]="'split-' + t" [value]="t" formControlName="splitType" />
+              <label class="btn btn-outline-secondary" [for]="'split-' + t">{{ splitLabels[t] }}</label>
+            }
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2 small text-body-secondary">
+            @switch (splitType()) {
+              @case ('EQUAL') {
+                <span class="me-auto">Paylaşacak kişileri seç; tutar eşit bölünür, artan kuruş ödeyene eklenir.</span>
+                <button type="button" class="btn btn-sm btn-link p-0" (click)="selectAll(true)">Herkes</button>
+                <button type="button" class="btn btn-sm btn-link p-0" (click)="selectAll(false)">Hiç kimse</button>
+              }
+              @case ('EXACT') {
+                <span class="me-auto">Her kişinin payını tutar olarak gir; boş bırakılan pay almaz.</span>
+                <button type="button" class="btn btn-sm btn-link p-0" [disabled]="totalCents() === 0" (click)="fillEqually()">Eşit dağıt</button>
+              }
+              @case ('PERCENTAGE') {
+                <span class="me-auto">Her kişinin yüzdesini gir; toplam %100 olmalı.</span>
+                <button type="button" class="btn btn-sm btn-link p-0" (click)="fillEqually()">Eşit dağıt</button>
+              }
+            }
+          </div>
+
+          <ul class="list-group" formArrayName="shares" data-testid="share-editor">
+            @for (row of rowViews(); track row.userId) {
+              <li class="list-group-item d-flex align-items-center gap-2 share-row" [formGroupName]="row.index"
+                  [attr.aria-label]="'Pay: ' + row.name">
+                @if (splitType() === 'EQUAL') {
+                  <input type="checkbox" class="form-check-input mt-0" [id]="'share-' + row.userId" formControlName="included" />
+                  <label class="form-check-label me-auto text-truncate" [for]="'share-' + row.userId">
+                    {{ row.name }}{{ row.userId === myUserId() ? ' (sen)' : '' }}
+                    @if (row.former) { <span class="badge text-bg-light border ms-1">ayrıldı</span> }
+                  </label>
+                } @else {
+                  <label class="me-auto text-truncate" [for]="'share-' + row.userId">
+                    {{ row.name }}{{ row.userId === myUserId() ? ' (sen)' : '' }}
+                    @if (row.former) { <span class="badge text-bg-light border ms-1">ayrıldı</span> }
+                  </label>
+                }
+
+                @if (splitType() === 'PERCENTAGE' || splitType() === 'EQUAL') {
+                  <span class="small text-body-secondary tabular-nums text-end" data-testid="preview">
+                    @if (row.shareCents !== null) { {{ money(row.shareCents) | money: currency() }} }
+                  </span>
+                }
+                @if (splitType() === 'EXACT') {
+                  <div class="input-group input-group-sm share-input">
+                    <input type="text" inputmode="decimal" class="form-control text-end tabular-nums" autocomplete="off"
+                           placeholder="0,00" [id]="'share-' + row.userId" formControlName="amount" [class.is-invalid]="row.invalid" />
+                    <span class="input-group-text">₺</span>
+                  </div>
+                }
+                @if (splitType() === 'PERCENTAGE') {
+                  <div class="input-group input-group-sm share-input">
+                    <input type="text" inputmode="decimal" class="form-control text-end tabular-nums" autocomplete="off"
+                           placeholder="0" [id]="'share-' + row.userId" formControlName="percent" [class.is-invalid]="row.invalid" />
+                    <span class="input-group-text">%</span>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+
+          <!-- Canlı toplam kontrolü -->
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-2 small" data-testid="split-status" aria-live="polite"
+               [class.text-success]="status().balanced" [class.text-danger]="!status().balanced && totalCents() > 0">
+            <i class="bi" [class.bi-check-circle-fill]="status().balanced" [class.bi-exclamation-circle]="!status().balanced" aria-hidden="true"></i>
+            @switch (status().unit) {
+              @case ('people') {
+                @if (status().allocated === 0) {
+                  En az bir kişi seçilmeli
+                } @else {
+                  {{ status().allocated }} kişi · kişi başı {{ money(split().perPerson ?? 0) | money: currency() }}
+                }
+              }
+              @case ('cents') {
+                Dağıtılan {{ money(status().allocated) | money: currency() }} / {{ money(totalCents()) | money: currency() }} ·
+                @if (status().remaining >= 0) {
+                  Kalan {{ money(status().remaining) | money: currency() }}
+                } @else {
+                  {{ money(-status().remaining) | money: currency() }} fazla
+                }
+              }
+              @case ('percent') {
+                Toplam %{{ percent(status().allocated) }} ·
+                @if (status().remaining >= 0) {
+                  Kalan %{{ percent(status().remaining) }}
+                } @else {
+                  %{{ percent(-status().remaining) }} fazla
+                }
+              }
+            }
+          </div>
+          @if (split().hasInvalid) {
+            <div class="small text-danger mt-1" role="alert">
+              {{ splitType() === 'EXACT' ? 'Paylar en fazla 2 ondalıklı tutar olmalı.' : 'Yüzdeler 0 ile 100 arasında, en fazla 2 ondalıklı olmalı.' }}
+            </div>
+          }
+          @if (formerWithShare()) {
+            <div class="small text-danger mt-1" role="alert">Gruptan ayrılan kişilere pay verilemez; onların payını kaldır.</div>
+          }
+        </fieldset>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="cancel()">Vazgeç</button>
+        <button type="submit" class="btn btn-primary" [disabled]="!canSave()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          Kaydet
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

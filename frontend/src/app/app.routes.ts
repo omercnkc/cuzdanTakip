@@ -87,7 +87,20 @@ export const routes: Routes = [
         loadComponent: () => import('./features/groups/groups-page/groups-page').then((m) => m.GroupsPage),
       },
       // Grup detayı 5.16–5.18'de; kart linkleri şimdiden çalışsın diye geçici sayfa
-      { path: 'groups/:id', title: 'Grup detayı', data: { phase: 5 }, loadComponent: comingSoon },
+      {
+        path: 'groups/:id',
+        title: 'Grup detayı',
+        loadComponent: () => import('./features/groups/group-detail/group-detail-page').then((m) => m.GroupDetailPage),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'expenses' },
+          {
+            path: 'expenses',
+            title: 'Grup harcamaları',
+            loadComponent: () =>
+              import('./features/groups/group-expenses/group-expenses-tab').then((m) => m.GroupExpensesTab),
+          },
+        ],
+      },
       ...placeholderRoutes,
       {
         // Yönetim paneli Faz 7'de gelir; rota şimdiden adminGuard ile korunur

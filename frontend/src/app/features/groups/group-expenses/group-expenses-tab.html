@@ -1,0 +1,141 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <div class="me-auto small text-body-secondary" data-testid="count">
+    @if (data(); as d) {
+      {{ d.totalElements }} harcama
+    }
+  </div>
+  @if (!store.readOnly()) {
+    <button type="button" class="btn btn-primary" [disabled]="!store.group() || store.members().length === 0" (click)="openCreate()">
+      <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Harcama ekle
+    </button>
+  }
+</div>
+
+<app-filter-panel [activeCount]="query.activeFilterCount()" (clear)="query.clear()">
+  <form class="row g-3" [formGroup]="filterForm" (submit)="$event.preventDefault()">
+    <div class="col-12 col-lg-6">
+      <label class="form-label small mb-1" for="f-search">Arama</label>
+      <app-search-input id="f-search" formControlName="q" placeholder="Açıklamada ara" />
+    </div>
+    <div class="col-12 col-lg-6">
+      <span class="form-label small mb-1 d-block">Tarih aralığı</span>
+      <app-date-range-picker formControlName="dateRange" />
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <label class="form-label small mb-1" for="f-payer">Ödeyen</label>
+      <select id="f-payer" class="form-select form-select-sm" formControlName="paidBy">
+        <option [ngValue]="null">Herkes</option>
+        @for (m of store.members(); track m.userId) {
+          <option [ngValue]="m.userId">{{ m.displayName }}{{ m.userId === store.myUserId() ? ' (sen)' : '' }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <label class="form-label small mb-1" for="f-category">Kategori</label>
+      <select id="f-category" class="form-select form-select-sm" formControlName="category">
+        <option [ngValue]="null">Tümü</option>
+        @for (c of categories; track c) {
+          <option [ngValue]="c">{{ categoryInfo[c].name }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <span class="form-label small mb-1 d-block">Tutar aralığı (₺)</span>
+      <div class="input-group input-group-sm">
+        <input type="number" class="form-control" min="0" step="0.01" placeholder="En az" aria-label="En düşük tutar"
+               formControlName="minAmount" [class.is-invalid]="amountRangeError()" />
+        <input type="number" class="form-control" min="0" step="0.01" placeholder="En çok" aria-label="En yüksek tutar"
+               formControlName="maxAmount" [class.is-invalid]="amountRangeError()" />
+      </div>
+      @if (amountRangeError()) {
+        <div class="invalid-feedback d-block" role="alert">En düşük tutar en yüksek tutardan büyük olamaz</div>
+      }
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3 d-flex align-items-end">
+      <div class="form-check form-switch mb-1">
+        <input id="f-mine" type="checkbox" class="form-check-input" role="switch" formControlName="mine" />
+        <label class="form-check-label small" for="f-mine">Yalnız katıldıklarım</label>
+      </div>
+    </div>
+  </form>
+</app-filter-panel>
+
+@if (loadFailed()) {
+  <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span class="me-auto">Harcamalar yüklenemedi.</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="retry()">Tekrar dene</button>
+  </div>
+} @else {
+  <app-paged-table [page]="data()" [loading]="loading()" emptyIcon="bi-receipt"
+                   [emptyTitle]="query.activeFilterCount() > 0 ? 'Filtreye uyan harcama yok' : 'Henüz harcama yok'"
+                   [emptyDescription]="query.activeFilterCount() > 0 ? 'Filtreleri değiştirmeyi ya da temizlemeyi deneyin' : store.readOnly() ? 'Bu grupta kayıtlı harcama yok' : 'İlk ortak harcamayı ekleyin; paylar otomatik bölüşülür'"
+                   (pageChange)="query.setPage($event)" (sizeChange)="query.setSize($event)">
+    <table class="table table-hover align-middle">
+      <thead class="table-light">
+        <tr>
+          <th appSortHeader="expenseDate" [sort]="query.state().sort" (sortChange)="query.toggleSort($event)">Tarih</th>
+          <th>Açıklama</th>
+          <th class="d-none d-md-table-cell">Ödeyen</th>
+          <th class="text-end" appSortHeader="amount" [sort]="query.state().sort" (sortChange)="query.toggleSort($event)">Tutar</th>
+          <th class="text-end">Payım</th>
+          <th class="text-end"><span class="visually-hidden">İşlemler</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of data()?.content ?? []; track e.id) {
+          <tr>
+            <td class="text-nowrap">{{ e.expenseDate | date: 'd MMM y' }}</td>
+            <td class="text-break">
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <app-category-badge [name]="categoryInfo[e.category].name" [icon]="categoryInfo[e.category].icon"
+                                    [color]="categoryInfo[e.category].color" />
+                <span>{{ e.description }}</span>
+              </div>
+              <div class="small text-body-secondary">
+                {{ splitLabels[e.splitType] }} · {{ e.participantCount }} kişi
+                <span class="d-md-none"> · {{ e.paidByName }} ödedi</span>
+              </div>
+            </td>
+            <td class="d-none d-md-table-cell">
+              {{ e.paidByName }}{{ e.paidByUserId === store.myUserId() ? ' (sen)' : '' }}
+            </td>
+            <td class="text-end text-nowrap fw-semibold tabular-nums">{{ e.amount | money: e.currency }}</td>
+            <td class="text-end text-nowrap tabular-nums" data-testid="my-share">
+              @if (e.myShare !== null) {
+                {{ e.myShare | money: e.currency }}
+              } @else {
+                <span class="text-body-secondary">–</span>
+              }
+            </td>
+            <td class="text-end text-nowrap">
+              @if (e.editable) {
+                <button type="button" class="btn btn-sm btn-link text-body-secondary" [attr.aria-label]="'Düzenle: ' + e.description"
+                        [disabled]="openingId() !== null" (click)="openEdit(e)">
+                  @if (openingId() === e.id) {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                  } @else {
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                  }
+                </button>
+                <button type="button" class="btn btn-sm btn-link text-danger" [attr.aria-label]="'Sil: ' + e.description"
+                        (click)="remove(e)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (query.activeFilterCount() > 0) {
+      <button empty type="button" class="btn btn-primary btn-sm" (click)="query.clear()">Filtreleri temizle</button>
+    } @else if (!store.readOnly()) {
+      <button empty type="button" class="btn btn-primary btn-sm" (click)="openCreate()">Harcama ekle</button>
+    }
+  </app-paged-table>
+}
+
+@if (editing() !== undefined) {
+  <app-group-expense-form-modal [groupId]="store.groupId()!" [members]="store.members()" [myUserId]="store.myUserId()"
+                                [currency]="currency()" [expense]="editing() ?? null"
+                                (saved)="onSaved()" (closed)="editing.set(undefined)" />
+}

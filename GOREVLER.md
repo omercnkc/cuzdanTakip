@@ -172,7 +172,7 @@
 
 ### Frontend
 - [x] **5.15 Gruplar:** grup kartları (benim bakiyem yeşil/kırmızı), grup oluşturma modalı, kod ile katılma, bekleyen davetler
-- [ ] **5.16 Grup detayı, Harcamalar sekmesi:** liste ve filtre; harcama modalı ve pay editörü (bölüştürme tipine göre alanlar değişir, kalan tutar canlı gösterilir, toplam tutmazsa kaydet butonu pasif)
+- [x] **5.16 Grup detayı, Harcamalar sekmesi:** liste ve filtre; harcama modalı ve pay editörü (bölüştürme tipine göre alanlar değişir, kalan tutar canlı gösterilir, toplam tutmazsa kaydet butonu pasif)
 - [ ] **5.17 Grup detayı, Bakiyeler ve Ödemeler sekmeleri:** “kim kime ne kadar” listesi, “Ödeme yap” modalı, onay bekleyen ödemeler için Onayla/Reddet
 - [ ] **5.18 Grup detayı, Üyeler ve İstatistik sekmeleri:** OWNER'a özel bölümler (davet et, kodu kopyala, bekleyen davetler, üye çıkar, sahiplik devri, grubu düzenle/arşivle); grup grafikleri
 - [ ] **5.19 Dashboard grup kartı** ve Profil'de “hesabı kapat”
