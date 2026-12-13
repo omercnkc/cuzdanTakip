@@ -143,3 +143,52 @@ export interface GroupExpenseRequest {
   participantIds: number[] | null;
   shares: { userId: number; amount: string | null; percent: string | null }[] | null;
 }
+
+// ---------- bakiyeler ve ödemeler (5.17) ----------
+
+/** GET /balances satırı: pozitif alacaklı, negatif borçlu; toplam her zaman 0. */
+export interface MemberBalance {
+  userId: number;
+  displayName: string;
+  balance: number;
+  /** false: gruptan ayrılmış ama bakiyesi hesapta duruyor. */
+  active: boolean;
+}
+
+/** GET /balances/simplified: borç sadeleştirme sonucu "from, to'ya amount ödemeli". */
+export interface Transfer {
+  fromUserId: number;
+  fromName: string;
+  toUserId: number;
+  toName: string;
+  amount: number;
+}
+
+export type SettlementStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED';
+export const SETTLEMENT_STATUSES: readonly SettlementStatus[] = ['PENDING', 'CONFIRMED', 'REJECTED'];
+export const SETTLEMENT_STATUS_INFO: Record<SettlementStatus, { label: string; badge: string; icon: string }> = {
+  PENDING: { label: 'Onay bekliyor', badge: 'text-bg-warning', icon: 'bi-hourglass-split' },
+  CONFIRMED: { label: 'Onaylandı', badge: 'text-bg-success', icon: 'bi-check-circle' },
+  REJECTED: { label: 'Reddedildi', badge: 'text-bg-danger', icon: 'bi-x-circle' },
+};
+
+export interface Settlement {
+  id: number;
+  fromUserId: number;
+  fromName: string;
+  toUserId: number;
+  toName: string;
+  amount: number;
+  note: string | null;
+  status: SettlementStatus;
+  createdAt: string;
+  confirmedAt: string | null;
+  /** İsteği yapan alacaklı ve ödeme bekliyor: Onayla/Reddet gösterilir. */
+  canRespond: boolean;
+}
+
+export interface SettlementRequest {
+  toUserId: number;
+  amount: string;
+  note: string | null;
+}

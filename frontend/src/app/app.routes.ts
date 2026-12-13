@@ -99,6 +99,16 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/groups/group-expenses/group-expenses-tab').then((m) => m.GroupExpensesTab),
           },
+          {
+            path: 'balances',
+            title: 'Grup bakiyeleri',
+            loadComponent: () => import('./features/groups/balances-tab/balances-tab').then((m) => m.BalancesTab),
+          },
+          {
+            path: 'settlements',
+            title: 'Grup ödemeleri',
+            loadComponent: () => import('./features/groups/settlements-tab/settlements-tab').then((m) => m.SettlementsTab),
+          },
         ],
       },
       ...placeholderRoutes,

@@ -1,0 +1,75 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="settlement-form-title"
+     (click)="cancel()">
+  <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+    <form class="modal-content" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title" id="settlement-form-title">Ödeme yap</h5>
+        <button type="button" class="btn-close" aria-label="Kapat" [disabled]="saving()" (click)="cancel()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (formError(); as message) {
+          <div class="alert alert-danger py-2 small" role="alert">{{ message }}</div>
+        }
+        <p class="small text-body-secondary">
+          Ödediğini bildir; alacaklı onaylayınca bakiyene işlenir.
+          @if (myDebtCents() > 0) {
+            Bu gruptaki borcun: <strong class="text-expense" data-testid="my-debt">{{ money(myDebtCents()) | money: currency() }}</strong>
+          }
+        </p>
+
+        @if (recipients().length === 0) {
+          <div class="alert alert-secondary small mb-0" role="status">Bu grupta alacaklı kimse yok; ödenecek borç bulunmuyor.</div>
+        } @else {
+          <div class="mb-3">
+            <label for="settlement-to" class="form-label">Kime</label>
+            <select id="settlement-to" class="form-select" formControlName="toUserId"
+                    [class.is-invalid]="form.controls.toUserId.touched && form.controls.toUserId.invalid">
+              @for (r of recipients(); track r.userId) {
+                <option [ngValue]="r.userId">{{ r.displayName }} · alacağı {{ r.balance | money: currency() }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.toUserId" />
+          </div>
+
+          <div class="mb-3">
+            <label for="settlement-amount" class="form-label">Tutar (₺)</label>
+            <input #amountInput id="settlement-amount" type="text" inputmode="decimal" class="form-control tabular-nums"
+                   autocomplete="off" placeholder="0,00" formControlName="amount"
+                   [class.is-invalid]="(form.controls.amount.dirty && amountError()) || (form.controls.amount.touched && form.controls.amount.invalid)" />
+            @if (form.controls.amount.dirty && amountError(); as message) {
+              <div class="invalid-feedback d-block" role="alert">{{ message }}</div>
+            }
+            <app-field-error [control]="form.controls.amount" />
+            @if (maxCents(); as max) {
+              <div class="form-text" data-testid="max">
+                En fazla {{ money(max) | money: currency() }}
+                <button type="button" class="btn btn-link btn-sm p-0 align-baseline ms-1" (click)="fillMax()">Tamamını öde</button>
+              </div>
+            } @else if (maxCents() === 0) {
+              <div class="form-text text-danger" data-testid="max">Bu kişiye ödenebilecek tutar yok (onay bekleyen ödemeler düşüldü).</div>
+            }
+          </div>
+
+          <div>
+            <label for="settlement-note" class="form-label">Not <span class="text-body-secondary small">(isteğe bağlı)</span></label>
+            <input id="settlement-note" type="text" class="form-control" maxlength="255" autocomplete="off"
+                   placeholder="Örn. IBAN'a gönderdim" formControlName="note" />
+            <app-field-error [control]="form.controls.note" />
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="cancel()">Vazgeç</button>
+        <button type="submit" class="btn btn-primary" [disabled]="!canSave()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          Bildir
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -4,7 +4,19 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { formRequest, SKIP_ERROR_TOAST } from '../../core/interceptors/http-context';
 import { PageResponse } from '../../shared/models/page-response.model';
-import { Group, GroupExpense, GroupExpenseRequest, GroupExpenseSummary, GroupRequest, Invitation, Member } from './group.models';
+import {
+  Group,
+  GroupExpense,
+  GroupExpenseRequest,
+  GroupExpenseSummary,
+  GroupRequest,
+  Invitation,
+  Member,
+  MemberBalance,
+  Settlement,
+  SettlementRequest,
+  Transfer,
+} from './group.models';
 
 const GROUPS = `${environment.apiUrl}/groups`;
 const INVITATIONS = `${environment.apiUrl}/invitations`;
@@ -76,5 +88,35 @@ export class GroupsService {
 
   deleteExpense(groupId: number, expenseId: number): Observable<void> {
     return this.http.delete<void>(`${GROUPS}/${groupId}/expenses/${expenseId}`);
+  }
+  // ---------- bakiyeler ve ödemeler (5.17) ----------
+
+  /** Her üyenin net bakiyesi (ayrılmış ama bakiyesi olanlar dahil); en büyük alacaklı önce. */
+  balances(groupId: number): Observable<MemberBalance[]> {
+    return this.http.get<MemberBalance[]>(`${GROUPS}/${groupId}/balances`);
+  }
+
+  /** "Kim kime ne kadar ödemeli" (en fazla n − 1 ödeme); herkes ödeşmişse boş. */
+  transfers(groupId: number): Observable<Transfer[]> {
+    return this.http.get<Transfer[]>(`${GROUPS}/${groupId}/balances/simplified`);
+  }
+
+  /** status (PENDING|CONFIRMED|REJECTED) + page/size/sort (createdAt|amount). */
+  settlements(groupId: number, params: HttpParams): Observable<PageResponse<Settlement>> {
+    return this.http.get<PageResponse<Settlement>>(`${GROUPS}/${groupId}/settlements`, { params });
+  }
+
+  /** "Ödedim": 422 SETTLEMENT_EXCEEDS_DEBT / NOT_DEBTOR / RECIPIENT_NOT_CREDITOR. Onaylanana kadar bakiye değişmez. */
+  createSettlement(groupId: number, request: SettlementRequest): Observable<Settlement> {
+    return this.http.post<Settlement>(`${GROUPS}/${groupId}/settlements`, request, { context: formRequest() });
+  }
+
+  /** Yalnızca alacaklı (403 SETTLEMENT_RESPOND_FORBIDDEN); yanıtlanmışsa 409 SETTLEMENT_NOT_PENDING. */
+  confirmSettlement(groupId: number, settlementId: number): Observable<Settlement> {
+    return this.http.post<Settlement>(`${GROUPS}/${groupId}/settlements/${settlementId}/confirm`, null);
+  }
+
+  rejectSettlement(groupId: number, settlementId: number): Observable<Settlement> {
+    return this.http.post<Settlement>(`${GROUPS}/${groupId}/settlements/${settlementId}/reject`, null);
   }
 }

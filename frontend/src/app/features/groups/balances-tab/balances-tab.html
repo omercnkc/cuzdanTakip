@@ -1,0 +1,111 @@
+@if (loadFailed()) {
+  <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span class="me-auto">Bakiyeler yüklenemedi.</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="retry()">Tekrar dene</button>
+  </div>
+} @else {
+  @if (awaitingMe() > 0) {
+    <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2" role="status" data-testid="awaiting-me">
+      <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+      <span class="me-auto">{{ awaitingMe() }} ödeme onayını bekliyor.</span>
+      <a class="btn btn-sm btn-warning" routerLink="../settlements" [queryParams]="{ status: 'PENDING' }">Ödemelere git</a>
+    </div>
+  }
+  @for (s of myPendingOut(); track s.id) {
+    <div class="alert alert-info d-flex align-items-center gap-2 py-2 small" role="status" data-testid="my-pending">
+      <i class="bi bi-info-circle" aria-hidden="true"></i>
+      <span>
+        Onay bekleyen ödemen: <strong>{{ s.toName }}</strong> · <strong>{{ s.amount | money: currency() }}</strong>.
+        Onaylanınca bakiyene işlenecek.
+      </span>
+    </div>
+  }
+
+  <div class="row g-3">
+    <!-- Kim kime ne kadar -->
+    <div class="col-12 col-lg-7">
+      <div class="card h-100">
+        <div class="card-header d-flex align-items-center gap-2 bg-transparent">
+          <h6 class="mb-0 me-auto">Kim kime ne kadar ödemeli?</h6>
+          @if (canPay()) {
+            <button type="button" class="btn btn-sm btn-primary" (click)="paying.set(null)">
+              <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>Ödeme yap
+            </button>
+          }
+        </div>
+        @if (transfers(); as list) {
+          @if (list.length === 0) {
+            <div class="card-body text-center py-5" data-testid="all-settled">
+              <i class="bi bi-check2-circle fs-1 text-income" aria-hidden="true"></i>
+              <h6 class="mt-2">Herkes ödeşik</h6>
+              <p class="small text-body-secondary mb-0">Bu grupta ödenmesi gereken borç yok.</p>
+            </div>
+          } @else {
+            <ul class="list-group list-group-flush" data-testid="transfers">
+              @for (t of list; track t.fromUserId + '-' + t.toUserId) {
+                <li class="list-group-item d-flex flex-wrap align-items-center gap-2" [class.bg-expense-subtle]="t.fromUserId === me()">
+                  <span class="fw-semibold">{{ t.fromUserId === me() ? 'Sen' : t.fromName }}</span>
+                  <i class="bi bi-arrow-right text-body-secondary" aria-label="ödemeli"></i>
+                  <span class="fw-semibold me-auto">{{ t.toUserId === me() ? 'Sana' : t.toName }}</span>
+                  <span class="fw-semibold tabular-nums">{{ t.amount | money: currency() }}</span>
+                  @if (t.fromUserId === me() && !store.readOnly()) {
+                    <button type="button" class="btn btn-sm btn-outline-primary" [attr.aria-label]="'Öde: ' + t.toName" (click)="paying.set(t)">Öde</button>
+                  }
+                </li>
+              }
+            </ul>
+            <div class="card-footer bg-transparent small text-body-secondary">
+              <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>Borçlar sadeleştirildi: herkes en az sayıda ödemeyle ödeşir.
+            </div>
+          }
+        } @else {
+          <div class="card-body placeholder-glow" aria-hidden="true">
+            <span class="placeholder col-8 rounded mb-2"></span><span class="placeholder col-6 rounded"></span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Üye bakiyeleri -->
+    <div class="col-12 col-lg-5">
+      <div class="card h-100">
+        <div class="card-header bg-transparent"><h6 class="mb-0">Üye bakiyeleri</h6></div>
+        @if (balances(); as list) {
+          <ul class="list-group list-group-flush" data-testid="balances">
+            @for (b of list; track b.userId) {
+              <li class="list-group-item" [attr.aria-label]="'Bakiye: ' + b.displayName">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="me-auto text-truncate">
+                    {{ b.displayName }}{{ b.userId === me() ? ' (sen)' : '' }}
+                    @if (!b.active) { <span class="badge text-bg-light border ms-1">ayrıldı</span> }
+                  </span>
+                  <span class="fw-semibold tabular-nums" [class]="'fw-semibold tabular-nums ' + toneClass[tone(b.balance)]">
+                    {{ b.balance | money: currency() : true }}
+                  </span>
+                </div>
+                <div class="balance-bar mt-1"
+                     [class.bg-income]="tone(b.balance) === 'receivable'" [class.bg-expense]="tone(b.balance) === 'owed'"
+                     [style.width]="barWidth(b.balance)"></div>
+              </li>
+            }
+          </ul>
+          <div class="card-footer bg-transparent small text-body-secondary">
+            <span class="text-income">+</span> alacaklı · <span class="text-expense">−</span> borçlu; toplam her zaman 0.
+          </div>
+        } @else {
+          <div class="card-body placeholder-glow" aria-hidden="true">
+            <span class="placeholder col-10 rounded mb-2"></span><span class="placeholder col-7 rounded"></span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+@if (paying() !== undefined && balances(); as list) {
+  <app-settlement-form-modal [groupId]="store.groupId()!" [myUserId]="me()!" [balances]="list" [pending]="pending()"
+                             [currency]="currency()" [toUserId]="paying()?.toUserId ?? null"
+                             [suggestedAmount]="paying()?.amount ?? null"
+                             (saved)="onPaid()" (closed)="paying.set(undefined)" />
+}

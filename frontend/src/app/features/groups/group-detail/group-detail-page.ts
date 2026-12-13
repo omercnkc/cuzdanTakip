@@ -13,11 +13,11 @@ interface Tab {
   soon?: boolean;
 }
 
-/** Plan §14.2 #11. Bakiyeler/Ödemeler 5.17'de, Üyeler/İstatistik 5.18'de açılır. */
+/** Plan §14.2 #11. Üyeler/İstatistik 5.18'de açılır. */
 const TABS: Tab[] = [
   { path: 'expenses', label: 'Harcamalar', icon: 'bi-receipt' },
-  { path: 'balances', label: 'Bakiyeler', icon: 'bi-arrow-left-right', soon: true },
-  { path: 'settlements', label: 'Ödemeler', icon: 'bi-cash-coin', soon: true },
+  { path: 'balances', label: 'Bakiyeler', icon: 'bi-arrow-left-right' },
+  { path: 'settlements', label: 'Ödemeler', icon: 'bi-cash-coin' },
   { path: 'members', label: 'Üyeler', icon: 'bi-people', soon: true },
   { path: 'stats', label: 'İstatistik', icon: 'bi-bar-chart', soon: true },
 ];
