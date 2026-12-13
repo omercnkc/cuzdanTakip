@@ -175,7 +175,7 @@
 - [x] **5.16 Grup detayı, Harcamalar sekmesi:** liste ve filtre; harcama modalı ve pay editörü (bölüştürme tipine göre alanlar değişir, kalan tutar canlı gösterilir, toplam tutmazsa kaydet butonu pasif)
 - [x] **5.17 Grup detayı, Bakiyeler ve Ödemeler sekmeleri:** “kim kime ne kadar” listesi, “Ödeme yap” modalı, onay bekleyen ödemeler için Onayla/Reddet
 - [x] **5.18 Grup detayı, Üyeler ve İstatistik sekmeleri:** OWNER'a özel bölümler (davet et, kodu kopyala, bekleyen davetler, üye çıkar, sahiplik devri, grubu düzenle/arşivle); grup grafikleri
-- [ ] **5.19 Dashboard grup kartı** ve Profil'de “hesabı kapat”
+- [x] **5.19 Dashboard grup kartı** ve Profil'de “hesabı kapat”
 
 **Bitti sayılır:**
 - 3 kullanıcıyla uçtan uca: grup kur → davet et → kabul et → farklı bölüştürme tipleriyle harcama ekle → bakiyeler elle hesapla tutuyor → ödeme bildir → alacaklı onaylıyor → bakiye sıfırlanıyor

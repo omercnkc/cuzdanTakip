@@ -122,6 +122,12 @@ export class AuthService {
     return true;
   }
 
+  /** Hesap kapatma gibi sunucunun oturumu zaten sonlandırdığı durumlar: "oturum sona erdi" toast'ı çıkmaz. */
+  endSession(): void {
+    this.expiryHandled = true;
+    this.clearSession();
+  }
+
   clearSession(): void {
     this._accessToken.set(null);
     this._user.set(null);

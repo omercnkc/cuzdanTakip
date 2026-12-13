@@ -1,8 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { User } from '../../core/auth/auth.models';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Profile } from './profile';
 
@@ -11,13 +14,18 @@ const user: User = {
   defaultCurrency: 'TRY', lastLoginAt: null, createdAt: '2026-01-01T00:00:00Z',
 };
 
+@Component({ template: '' })
+class LoginStub {}
+
 describe('Profile', () => {
   let fixture: ComponentFixture<Profile>;
   let http: HttpTestingController;
   let auth: AuthService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: 'login', component: LoginStub }])],
+    });
     http = TestBed.inject(HttpTestingController);
     auth = TestBed.inject(AuthService);
     auth.applySession({ accessToken: 'eski', expiresIn: 900, user });
@@ -98,5 +106,75 @@ describe('Profile', () => {
 
     http.expectNone('/api/users/me/password');
     expect(el().textContent).toContain('Şifreler eşleşmiyor');
+  });
+  describe('hesabı kapat', () => {
+    const closeButton = () =>
+      [...el().querySelectorAll<HTMLButtonElement>('[data-testid=close-account] button')].find((b) => b.textContent!.includes('Hesabımı kapat'))!;
+    const tick = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      fixture.detectChanges();
+    };
+    const agreeAndClick = async () => {
+      el().querySelector<HTMLInputElement>('#closeConfirm')!.click();
+      fixture.detectChanges();
+      closeButton().click();
+      await tick();
+    };
+
+    it('onay kutusu işaretlenmeden düğme pasif', () => {
+      expect(closeButton().disabled).toBe(true);
+      el().querySelector<HTMLInputElement>('#closeConfirm')!.click();
+      fixture.detectChanges();
+      expect(closeButton().disabled).toBe(false);
+    });
+
+    it('onaylanınca DELETE (çerezle), oturum temizlenir, girişe yönlenir', async () => {
+      const ask = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
+      const success = vi.spyOn(TestBed.inject(ToastService), 'success');
+      await agreeAndClick();
+      expect(ask.mock.calls[0][0].danger).toBe(true);
+
+      const req = http.expectOne({ method: 'DELETE', url: '/api/users/me' });
+      expect(req.request.withCredentials).toBe(true);
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await tick();
+      expect(auth.currentUser()).toBeNull();
+      expect(auth.markSessionExpired()).toBe(false); // "oturum sona erdi" toast'ı çıkmaz
+      expect(success).toHaveBeenCalledWith('Hesabın kapatıldı', expect.any(String));
+      expect(TestBed.inject(Router).url).toBe('/login');
+    });
+
+    it('vazgeçilirse istek gitmez', async () => {
+      vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(false);
+      await agreeAndClick();
+      http.expectNone('/api/users/me');
+    });
+
+    it('gruplarda bakiye varsa (422) mesaj ve "Gruplarıma git"; oturum açık kalır', async () => {
+      vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
+      await agreeAndClick();
+      http.expectOne('/api/users/me').flush(
+        { code: 'GROUP_BALANCE_NOT_ZERO', message: 'Gruplardaki bakiyeniz sıfır değil; hesabı kapatmadan önce borç ve alacaklarınızı kapatın', status: 422 },
+        { status: 422, statusText: 'Unprocessable Content' },
+      );
+      await tick();
+      const alert = el().querySelector('[data-testid=close-account] .alert-danger')!;
+      expect(alert.textContent).toContain('Gruplardaki bakiyeniz sıfır değil');
+      expect(alert.querySelector('a')!.getAttribute('href')).toBe('/groups');
+      expect(auth.currentUser()).not.toBeNull();
+    });
+
+    it('group-service kapalıysa (503) hesap kapatılmadı mesajı', async () => {
+      vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
+      await agreeAndClick();
+      http.expectOne('/api/users/me').flush(
+        { code: 'SERVICE_UNAVAILABLE', message: 'Bağımlı servis şu anda yanıt vermiyor', status: 503 },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+      await tick();
+      const alert = el().querySelector('[data-testid=close-account] .alert-danger')!;
+      expect(alert.textContent).toContain('hesabın kapatılmadı');
+      expect(alert.querySelector('a')).toBeNull();
+    });
   });
 });

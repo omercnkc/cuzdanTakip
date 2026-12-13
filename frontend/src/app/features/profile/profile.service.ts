@@ -39,4 +39,14 @@ export class ProfileService {
       .put<LoginResponse>(`${ME_URL}/password`, request, { withCredentials: true, context: formRequest() })
       .pipe(tap((response) => this.auth.applySession(response)), map((r) => r.user));
   }
+  /**
+   * Hesabı kapatır (DELETE /api/users/me, 5.14). Backend gruplardaki bakiyeyi group-service'e sorar: 0 değilse
+   * 422 GROUP_BALANCE_NOT_ZERO, group-service'e ulaşılamazsa 503 (hesap kapatılmaz). Başarıda tüm oturumlar
+   * kapanır ve refresh çerezi silinir (withCredentials); yerel oturum da temizlenir.
+   */
+  closeAccount(): Observable<void> {
+    return this.http
+      .delete<void>(ME_URL, { withCredentials: true, context: formRequest() })
+      .pipe(tap(() => this.auth.endSession()));
+  }
 }

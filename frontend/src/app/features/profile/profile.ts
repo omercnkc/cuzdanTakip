@@ -1,8 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { apiErrorOf, describeHttpError } from '../../core/http/http-error';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
 import { FieldError } from '../../shared/forms/field-error';
 import { applyServerErrors } from '../../shared/forms/server-errors';
@@ -11,7 +14,7 @@ import { ProfileService } from './profile.service';
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, DatePipe, FieldError],
+  imports: [ReactiveFormsModule, DatePipe, FieldError, RouterLink],
   template: `
     <div class="row g-4">
       <div class="col-lg-6">
@@ -98,6 +101,38 @@ import { ProfileService } from './profile.service';
           </div>
         </div>
       </div>
+
+      <div class="col-12">
+        <div class="card border-danger-subtle" data-testid="close-account">
+          <div class="card-body">
+            <h2 class="h6 text-danger mb-1">Hesabı kapat</h2>
+            <p class="text-body-secondary small mb-3">
+              Hesabın pasifleşir, tüm oturumların kapanır ve tekrar giriş yapamazsın. Kayıtların silinmez.
+              Gruplarda borcun ya da alacağın varsa önce bunları kapatman gerekir.
+            </p>
+            @if (closeError(); as error) {
+              <div class="alert alert-danger small py-2 d-flex flex-wrap align-items-center gap-2" role="alert">
+                <span class="me-auto">{{ error.message }}</span>
+                @if (error.groups) {
+                  <a class="btn btn-sm btn-outline-danger" routerLink="/groups">Gruplarıma git</a>
+                }
+              </div>
+            }
+            <div class="form-check mb-3">
+              <input id="closeConfirm" type="checkbox" class="form-check-input" [formControl]="closeConfirm" />
+              <label for="closeConfirm" class="form-check-label small">
+                Hesabımın kapatılacağını ve bu hesapla tekrar giriş yapamayacağımı anlıyorum.
+              </label>
+            </div>
+            <button type="button" class="btn btn-outline-danger" [disabled]="closing() || !closeConfirm.value" (click)="closeAccount()">
+              @if (closing()) {
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+              }
+              Hesabımı kapat
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   `,
 })
@@ -106,6 +141,8 @@ export class Profile {
   private readonly profiles = inject(ProfileService);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly confirm = inject(ConfirmService);
+  private readonly router = inject(Router);
 
   protected readonly user = this.auth.currentUser;
   protected readonly roleLabel = computed(() => (this.user()?.role === 'ADMIN' ? 'Yönetici' : 'Kullanıcı'));
@@ -128,6 +165,11 @@ export class Profile {
   protected readonly profileError = signal<string | null>(null);
   protected readonly changingPassword = signal(false);
   protected readonly passwordError = signal<string | null>(null);
+
+  protected readonly closeConfirm = new FormControl(false, { nonNullable: true });
+  protected readonly closing = signal(false);
+  /** groups: borç/alacak engeli; "Gruplarıma git" bağlantısı gösterilir. */
+  protected readonly closeError = signal<{ message: string; groups: boolean } | null>(null);
 
   protected saveProfile(): void {
     this.profileError.set(null);
@@ -177,4 +219,42 @@ export class Profile {
           ),
       });
   }
+  protected async closeAccount(): Promise<void> {
+    if (this.closing()) {
+      return;
+    }
+    const ok = await this.confirm.ask({
+      title: 'Hesabın kapatılsın mı?',
+      message: 'Tüm oturumların kapanacak ve bu hesapla tekrar giriş yapamayacaksın.',
+      confirmText: 'Hesabımı kapat',
+      danger: true,
+    });
+    if (!ok) {
+      return;
+    }
+    this.closeError.set(null);
+    this.closing.set(true);
+    this.profiles
+      .closeAccount()
+      .pipe(finalize(() => this.closing.set(false)))
+      .subscribe({
+        next: () => {
+          this.toast.success('Hesabın kapatıldı', 'Cüzdan Takip\'i kullandığın için teşekkürler.');
+          void this.router.navigate(['/login'], { replaceUrl: true });
+        },
+        error: (error: unknown) => this.closeError.set(closeAccountError(error)),
+      });
+  }
+}
+
+/** Hesap kapatma hatası: bakiye engeli (422), group-service'e ulaşılamadı (503) ya da genel hata. */
+function closeAccountError(error: unknown): { message: string; groups: boolean } {
+  const body = apiErrorOf(error);
+  if (body?.code === 'GROUP_BALANCE_NOT_ZERO') {
+    return { message: body.message, groups: true };
+  }
+  if (body?.code === 'SERVICE_UNAVAILABLE') {
+    return { message: 'Grup bakiyen şu an kontrol edilemedi; hesabın kapatılmadı. Birazdan tekrar dene.', groups: false };
+  }
+  return { message: describeHttpError(error).message, groups: false };
 }

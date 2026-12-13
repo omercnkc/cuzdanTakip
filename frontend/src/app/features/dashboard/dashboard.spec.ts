@@ -42,6 +42,7 @@ const summary = (overrides: Partial<DashboardSummary> = {}): DashboardSummary =>
     { id: 8, type: 'INCOME', category: cat(1, 'Maaş'), amount: 30000, currency: 'TRY', transactionDate: '2026-12-01',
       description: 'Aralık maaşı', paymentMethod: 'TRANSFER', source: 'MANUAL', sourceRefId: null, editable: true },
   ],
+  groupSummary: { totalOwed: 0, totalReceivable: 0, groupCount: 0 },
   ...overrides,
 });
 
@@ -182,5 +183,25 @@ describe('Dashboard', () => {
     http.match(() => true).forEach((r) => r.flush(r.request.url.endsWith('/summary') ? summary() : EMPTY_SERIES));
     await settle();
     expect(text('[data-testid=kpi-income]')).toBe('30.000,00 ₺');
+  });
+  it('grup kartı: borç, alacak, net; group-service kapalıysa bilgi notu; grup yoksa davet', async () => {
+    await open('/dashboard', summary({ groupSummary: { totalOwed: 120.5, totalReceivable: 300, groupCount: 3 } }));
+    expect(text('[data-testid=group-owed]')).toBe('120,50 ₺');
+    expect(text('[data-testid=group-receivable]')).toBe('300,00 ₺');
+    expect(text('[data-testid=group-net]')).toBe('+179,50 ₺');
+    expect(el().querySelector('[data-testid=group-net]')!.classList).toContain('text-income');
+    expect(el().textContent).toContain('3 grupta net');
+  });
+
+  it('grup kartı: null (fail-open) ve grupsuz hâller', async () => {
+    await open('/dashboard', summary({ groupSummary: null }));
+    expect(el().querySelector('[data-testid=group-unavailable]')).not.toBeNull();
+    expect(text('[data-testid=kpi-income]')).toBe('30.000,00 ₺');
+  });
+
+  it('ilk kullanımda da gruptaki borç gösterilir', async () => {
+    await open('/dashboard', summary({ recentTransactions: [], budgets: [], groupSummary: { totalOwed: 50, totalReceivable: 0, groupCount: 1 } }));
+    expect(text('[data-testid=group-owed]')).toBe('50,00 ₺');
+    expect(text('[data-testid=group-net]')).toBe('−50,00 ₺');
   });
 });

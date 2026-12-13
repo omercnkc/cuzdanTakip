@@ -18,6 +18,7 @@ import { TransactionFormModal } from '../transactions/transaction-form-modal/tra
 import { TransactionType } from '../transactions/transaction.models';
 import { upcomingPayments } from './dashboard.models';
 import { DashboardService } from './dashboard.service';
+import { GroupSummaryCard } from './group-summary-card';
 
 /** Dashboard'da gösterilen kategori bütçesi sayısı; fazlası "Tüm bütçeler" bağlantısında. */
 const BUDGET_ROWS = 5;
@@ -42,6 +43,7 @@ const BUDGET_ROWS = 5;
     BarChart,
     AreaChart,
     TransactionFormModal,
+    GroupSummaryCard,
   ],
   templateUrl: './dashboard.html',
   styles: `

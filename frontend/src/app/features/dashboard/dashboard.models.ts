@@ -20,6 +20,20 @@ export interface DashboardSummary {
   upcomingBills: Bill[];
   /** Son 5 işlem (aydan bağımsız); boşsa kullanıcı henüz hiç kayıt girmemiştir. */
   recentTransactions: Transaction[];
+  /**
+   * group-service'ten (Feign, 5.13) tüm gruplarımdaki toplam borç/alacak. group-service yanıt vermezse null
+   * (fail-open): dashboard'ın geri kalanı yine gösterilir.
+   */
+  groupSummary: GroupBalanceSummary | null;
+}
+
+/** Gruplar arası toplanır, birbirinden düşülmez: bir grupta 50 borç, diğerinde 50 alacak → ikisi de 50. */
+export interface GroupBalanceSummary {
+  /** Borçlu olduğum grupların toplamı (pozitif). */
+  totalOwed: number;
+  /** Alacaklı olduğum grupların toplamı (pozitif). */
+  totalReceivable: number;
+  groupCount: number;
 }
 
 /** "Yaklaşan ödemeler" listesinin tek satırı: abonelik ya da fatura. */

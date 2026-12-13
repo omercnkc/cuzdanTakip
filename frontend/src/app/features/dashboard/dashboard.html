@@ -23,6 +23,9 @@
                      description="İlk gelirini ekle; harcamaların, bütçelerin ve grafiklerin burada görünecek."
                      actionText="İlk gelirini ekle" (action)="adding.set('INCOME')" />
   </div>
+  @if (data()?.groupSummary?.groupCount) {
+    <app-group-summary-card class="d-block mt-3" [summary]="data()!.groupSummary" />
+  }
 } @else {
   <!-- KPI kartları -->
   @let s = data();
@@ -100,6 +103,9 @@
       </article>
     </div>
   </div>
+
+  <!-- Grup özeti (group-service, fail-open) -->
+  <app-group-summary-card class="d-block mb-3" [summary]="s ? s.groupSummary : undefined" />
 
   <!-- Grafikler -->
   <div class="row g-3 mb-3">
