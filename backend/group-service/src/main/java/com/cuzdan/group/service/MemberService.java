@@ -100,8 +100,11 @@ public class MemberService {
     }
 
     private void publishLeft(ExpenseGroup group, GroupMember member, Long removedBy, String reason) {
+        // Üyelik LEFT'e çekildi; sorgu öncesi otomatik flush sayesinde kalan aktif üyeler döner
+        List<Long> remaining = memberRepository.findByGroupIdAndStatusOrderByJoinedAt(group.getId(), MemberStatus.ACTIVE)
+                .stream().map(GroupMember::getUserId).filter(id -> !id.equals(member.getUserId())).toList();
         events.publishEvent(new GroupMemberLeftEvent(group.getId(), group.getName(), member.getUserId(),
-                member.getDisplayName(), removedBy, reason));
+                member.getDisplayName(), removedBy, reason, remaining));
         log.info("Üye gruptan çıktı: groupId={}, userId={}, neden={}", group.getId(), member.getUserId(), reason);
     }
 }

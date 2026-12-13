@@ -15,6 +15,11 @@
     <description>Bildirimler ve bildirim tercihleri</description>
 
     <dependencies>
+        <!-- Faz 6: notification.queue tüketicisi (RabbitMQ). common-lib'teki mesajlaşma altyapısı bununla devreye girer -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-rabbitmq</artifactId>
+        </dependency>
         <!-- Ortak hata yönetimi, güvenlik, BaseEntity (auto-configuration ile devreye girer) -->
         <dependency>
             <groupId>com.cuzdan</groupId>
@@ -79,6 +84,27 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Entegrasyon testleri gerçek MySQL 8.4 + RabbitMQ ile (Testcontainers) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-mysql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-rabbitmq</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

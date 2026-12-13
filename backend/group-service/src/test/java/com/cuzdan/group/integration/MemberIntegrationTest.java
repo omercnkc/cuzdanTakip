@@ -107,6 +107,7 @@ class MemberIntegrationTest extends AbstractIntegrationTest {
             assertThat(e.userId()).isEqualTo(C);
             assertThat(e.removedBy()).isEqualTo(A);
             assertThat(e.reason()).isEqualTo("REMOVED");
+            assertThat(e.memberIds()).containsExactlyInAnyOrder(A, B); // çıkarılan hariç kalanlar
         });
         expectError(as(A, delete(members() + "/" + C)), 404, "GROUP_MEMBER_NOT_FOUND"); // zaten ayrıldı
     }
@@ -144,6 +145,7 @@ class MemberIntegrationTest extends AbstractIntegrationTest {
         assertThat(events.stream(GroupMemberLeftEvent.class)).singleElement().satisfies(e -> {
             assertThat(e.reason()).isEqualTo("LEFT");
             assertThat(e.removedBy()).isNull();
+            assertThat(e.memberIds()).containsExactlyInAnyOrder(A, C);
         });
         expectError(as(B, post(leave())), 403, "GROUP_NOT_MEMBER");
     }

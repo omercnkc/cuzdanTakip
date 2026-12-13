@@ -200,6 +200,14 @@ public class InvitationService {
         return invitation;
     }
 
+    /** Olayın alıcıları: katılan hariç aktif üyeler (katılma sırasıyla). */
+    private List<Long> otherActiveMemberIds(Long groupId, Long userId) {
+        return memberRepository.findByGroupIdAndStatusOrderByJoinedAt(groupId, MemberStatus.ACTIVE).stream()
+                .map(GroupMember::getUserId)
+                .filter(id -> !id.equals(userId))
+                .toList();
+    }
+
     /** Üyelik oluşturur ya da ayrılmış üyeliği etkinleştirir; ad/e-posta auth-service'ten (S2, cache'li). */
     private GroupMember join(ExpenseGroup group, CurrentUser user, Instant now, String via) {
         Optional<GroupMember> existing = memberRepository.findByGroupIdAndUserId(group.getId(), user.id());
@@ -215,7 +223,8 @@ public class InvitationService {
             member = memberRepository.save(new GroupMember(group, user.id(), MemberRole.MEMBER, me.displayName(),
                     me.email(), now));
         }
-        events.publishEvent(new GroupMemberJoinedEvent(group.getId(), group.getName(), user.id(), me.displayName(), via));
+        events.publishEvent(new GroupMemberJoinedEvent(group.getId(), group.getName(), user.id(), me.displayName(), via,
+                otherActiveMemberIds(group.getId(), user.id())));
         log.info("Gruba katıldı: groupId={}, userId={}, yol={}", group.getId(), user.id(), via);
         return member;
     }

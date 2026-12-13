@@ -142,7 +142,10 @@ class InvitationIntegrationTest extends AbstractIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT display_name FROM group_members WHERE user_id = ?", String.class, B))
                 .isEqualTo("Ad2 Soyad2");
         assertThat(events.stream(GroupMemberJoinedEvent.class)).singleElement()
-                .satisfies(e -> assertThat(e.via()).isEqualTo("INVITATION"));
+                .satisfies(e -> {
+                    assertThat(e.via()).isEqualTo("INVITATION");
+                    assertThat(e.memberIds()).containsExactly(A); // katılan hariç aktif üyeler
+                });
         expectError(as(B, post(accept(inv))), 409, "INVITATION_NOT_PENDING");
     }
 
@@ -206,7 +209,10 @@ class InvitationIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.myRole").value("MEMBER"));
         assertThat(invitationStatus(inv)).isEqualTo("ACCEPTED");
         assertThat(events.stream(GroupMemberJoinedEvent.class)).singleElement()
-                .satisfies(e -> assertThat(e.via()).isEqualTo("INVITE_CODE"));
+                .satisfies(e -> {
+                    assertThat(e.via()).isEqualTo("INVITE_CODE");
+                    assertThat(e.memberIds()).containsExactly(A);
+                });
 
         expectError(as(B, post("/api/groups/join"), "{\"inviteCode\":\"" + inviteCode() + "\"}"),
                 409, "GROUP_ALREADY_MEMBER");

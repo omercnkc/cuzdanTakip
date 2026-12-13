@@ -166,7 +166,7 @@ flowchart LR
 | A3 | auth | `user.deactivated` | group, notification | group: üyeyi “pasif” gösterir; notification: bildirim üretmeyi durdurur |
 | A4 | auth | `admin.announcement.created` | notification | Tüm aktif kullanıcılara `SYSTEM` bildirimi oluşturur (S5 ile id listesi alır) |
 | A5 | group | `group.member.invited` | notification | Davet edilen kullanıcıya bildirim (+ opsiyonel e-posta) |
-| A6 | group | `group.member.joined` / `group.member.left` | notification | Grup üyelerine bilgi bildirimi |
+| A6 | group | `group.member.joined` / `group.member.left` | notification | Grup üyelerine bilgi bildirimi (alıcılar olaydaki `memberIds`: notification-service grup üyeliğini tutmaz); çıkarılan kişiye ayrıca bildirim |
 | A7 | group | `group.expense.created` | budget, notification | budget: her üyenin payını kişisel gider olarak ekler (`source=GROUP`); notification: üyelere “X, Y TL harcama ekledi, payın Z TL” |
 | A8 | group | `group.expense.updated` | budget, notification | budget: yansıyan gider kayıtlarını günceller |
 | A9 | group | `group.expense.deleted` | budget, notification | budget: yansıyan gider kayıtlarını siler |
@@ -491,8 +491,8 @@ net > 0  → alacaklı,  net < 0 → borçlu
 
 | Tablo | Alanlar | Açıklama / index |
 |---|---|---|
-| `notifications` | `id, user_id, type, title, message, ref_type, ref_id, is_read, read_at, created_at` | `type`: `BUDGET_ALERT, SUBSCRIPTION, BILL, GROUP_EXPENSE, GROUP_INVITE, SETTLEMENT, DEBT_REMINDER, MONTHLY_SUMMARY, SYSTEM`. `ref_type/ref_id` tıklandığında ilgili sayfaya gitmek için. `IDX(user_id, is_read, created_at)` |
-| `notification_preferences` | `user_id PK, email_enabled, budget_alerts, subscription_reminders, bill_reminders, group_updates, debt_reminders` | Kullanıcı hangi bildirimleri almak istediğini seçer |
+| `notifications` | `id, user_id, type, title, message, ref_type, ref_id, is_read, read_at, created_at` | `type`: `BUDGET_ALERT, SUBSCRIPTION, BILL, GROUP_EXPENSE, GROUP_INVITE, GROUP_MEMBER, SETTLEMENT, DEBT_REMINDER, MONTHLY_SUMMARY, SYSTEM` (`GROUP_MEMBER`: katılma/ayrılma). `ref_type/ref_id` tıklandığında ilgili sayfaya gitmek için. `IDX(user_id, is_read, created_at)` |
+| `notification_preferences` | `user_id PK, email_enabled, budget_alerts, subscription_reminders, bill_reminders, group_updates, debt_reminders, deactivated_at` | Kullanıcı hangi bildirimleri almak istediğini seçer. `group_updates` grup harcaması, davet, üyelik ve ödeme bildirimlerini birlikte açıp kapatır; `MONTHLY_SUMMARY` ve `SYSTEM` kapatılamaz. Satırı olmayan kullanıcıya varsayılanlar (hepsi açık) uygulanır. `deactivated_at` dolu (hesap kapandı, A3) ise hiç bildirim üretilmez |
 | `processed_events` | `event_id PK, processed_at` | Idempotency |
 
 ---
