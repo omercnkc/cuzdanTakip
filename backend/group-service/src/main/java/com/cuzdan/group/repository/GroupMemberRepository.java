@@ -15,6 +15,16 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
 
     List<GroupMember> findByGroupIdAndStatusOrderByJoinedAt(Long groupId, MemberStatus status);
 
+    /** Kullanıcının tüm üyelik satırları (her durum): user.updated ad/e-posta kopyalarını tazeler (6.5). */
+    List<GroupMember> findByUserId(Long userId);
+
+    /** Kullanıcının aktif üyelikleri, grupları ile; grup id sırasıyla (kilitler hep aynı sırada alınsın, 6.5). */
+    @Query("""
+            select m from GroupMember m join fetch m.group g
+            where m.userId = :userId and m.status = com.cuzdan.group.entity.MemberStatus.ACTIVE
+            order by g.id""")
+    List<GroupMember> findActiveByUserIdWithGroup(@Param("userId") Long userId);
+
     /** Grubun tüm üyelikleri (ayrılmışlar dahil): harcamalarda ödeyen/paylaşan adları için. */
     List<GroupMember> findByGroupId(Long groupId);
 

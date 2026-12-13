@@ -123,6 +123,15 @@ public class GroupAccessService {
         ensureActive(group);
     }
 
+    /**
+     * {@link #lockForWrite} gibi kilitler ama arşivli grubu reddetmez: hesap kapatma (6.5) arşivli gruplardaki
+     * üyeliği de USER_PASSIVE yapar.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockForUpdate(ExpenseGroup group) {
+        entityManager.refresh(group, LockModeType.PESSIMISTIC_WRITE);
+    }
+
     private static void ensureActive(ExpenseGroup group) {
         if (!group.isActive()) {
             throw new ConflictException(GROUP_ARCHIVED);

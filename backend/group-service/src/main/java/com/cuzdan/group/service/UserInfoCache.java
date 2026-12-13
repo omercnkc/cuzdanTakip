@@ -17,7 +17,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * auth-service'ten alınan kullanıcı özetlerinin Redis cache'i: {@code group:user-info:{userId}} → JSON, TTL 1 saat
- * (plan §10). {@code user.updated} olayında (Faz 6) {@link #evict} ile silinir.
+ * (plan §10). {@code user.updated} ve {@code user.deactivated} olaylarında (6.5) {@link #evict} ile silinir.
  * <p>
  * Cache bir hızlandırıcıdır, doğruluk kaynağı değil: Redis'e ulaşılamazsa hata fırlatılmaz, "cache'te yok"
  * sayılıp auth-service'e gidilir.

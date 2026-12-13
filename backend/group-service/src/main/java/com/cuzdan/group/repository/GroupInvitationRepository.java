@@ -60,6 +60,14 @@ public interface GroupInvitationRepository extends JpaRepository<GroupInvitation
             where i.group.id = :groupId and i.status = com.cuzdan.group.entity.InvitationStatus.PENDING""")
     int cancelPending(@Param("groupId") Long groupId, @Param("now") Instant now);
 
+    /** Hesabı kapatılan kullanıcıya gönderilmiş bekleyen davetler iptal (6.5): artık kabul edemez. */
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update GroupInvitation i
+            set i.status = com.cuzdan.group.entity.InvitationStatus.CANCELLED, i.respondedAt = :now, i.updatedAt = :now
+            where i.inviteeUserId = :userId and i.status = com.cuzdan.group.entity.InvitationStatus.PENDING""")
+    int cancelPendingForInvitee(@Param("userId") Long userId, @Param("now") Instant now);
+
     /** InvitationExpiryJob: süresi geçmiş bekleyenler tek UPDATE ile EXPIRED (idx_group_invitations_status_expires). */
     @Modifying
     @Query("""

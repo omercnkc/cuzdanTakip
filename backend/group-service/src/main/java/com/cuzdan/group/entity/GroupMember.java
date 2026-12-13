@@ -84,6 +84,21 @@ public class GroupMember extends BaseEntity {
         this.status = MemberStatus.LEFT;
     }
 
+    /** user.updated (6.5): auth-service'teki ad/e-posta değişti; geçmiş harcamalarda da yeni ad görünür. */
+    public void updateContact(String displayName, String email) {
+        this.displayName = displayName;
+        this.email = email;
+    }
+
+    /**
+     * user.deactivated (6.5): hesap kapatıldı. Satır kalır (geçmiş harcamalarda ad görünür); OWNER rolü bırakılır,
+     * sahipliği devralacak üye ayrıca yükseltilir.
+     */
+    public void deactivateUser() {
+        this.status = MemberStatus.USER_PASSIVE;
+        this.role = MemberRole.MEMBER;
+    }
+
     public boolean isActive() {
         return status == MemberStatus.ACTIVE;
     }
