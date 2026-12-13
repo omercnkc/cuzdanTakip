@@ -1,6 +1,7 @@
 package com.cuzdan.common.autoconfigure;
 
 import com.cuzdan.common.messaging.IdempotentEventProcessor;
+import com.cuzdan.common.messaging.InferredTypeOnlyJavaTypeMapper;
 import com.cuzdan.common.messaging.IntegrationEventRelay;
 import com.cuzdan.common.messaging.ListenerCorrelationPostProcessor;
 import com.cuzdan.common.messaging.MessagingProperties;
@@ -58,8 +59,9 @@ public class CommonMessagingAutoConfiguration {
 
     /**
      * Mesaj gövdesi JSON. Boot RabbitTemplate'e ve listener factory'ye bu bean'i takar. Tüketici, gövdeyi
-     * üreticinin sınıf adına (__TypeId__ başlığı) göre değil, dinleyici metodunun parametre tipine göre açar:
-     * servisler birbirinin sınıflarını bilmez, her biri olayın kendi kopyasını tutar.
+     * üreticinin sınıf adına (__TypeId__ başlığı) göre değil, dinleyici metodunun parametre tipine göre açar
+     * ({@link InferredTypeOnlyJavaTypeMapper}): servisler birbirinin sınıflarını bilmez, her biri olayın kendi
+     * kopyasını tutar.
      */
     @Bean
     @ConditionalOnMissingBean(MessageConverter.class)
@@ -67,7 +69,9 @@ public class CommonMessagingAutoConfiguration {
         JsonMapper mapper = jsonMapper.getIfAvailable();
         JacksonJsonMessageConverter converter = mapper != null
                 ? new JacksonJsonMessageConverter(mapper) : new JacksonJsonMessageConverter();
-        converter.setTypePrecedence(JacksonJavaTypeMapper.TypePrecedence.INFERRED);
+        InferredTypeOnlyJavaTypeMapper typeMapper = new InferredTypeOnlyJavaTypeMapper();
+        typeMapper.setTypePrecedence(JacksonJavaTypeMapper.TypePrecedence.INFERRED);
+        converter.setJavaTypeMapper(typeMapper);
         converter.setAlwaysConvertToInferredType(true);
         return converter;
     }

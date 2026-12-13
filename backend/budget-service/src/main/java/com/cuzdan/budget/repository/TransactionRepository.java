@@ -54,4 +54,17 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
             """)
     List<CategorySpend> sumExpensesByCategory(@Param("userId") Long userId, @Param("start") LocalDate start,
                                               @Param("end") LocalDate end);
+
+    /**
+     * Bir grup harcamasının yansıyan satırları, SİLİNMİŞLER DAHİL (6.4). Native sorgu @SQLRestriction'ı atlar:
+     * sürüm kontrolü silinmiş satırların sürümünü de görmeli, geri eklenen katılımcının satırı geri getirilmeli.
+     * Satırlar kilitlenir: aynı harcamanın iki olayı aynı anda işlenirse biri diğerini bekler.
+     */
+    @Query(value = """
+            select * from transactions
+            where source = 'GROUP' and source_ref_id = :expenseId
+            order by user_id
+            for update
+            """, nativeQuery = true)
+    List<Transaction> findGroupMirrorsForUpdate(@Param("expenseId") Long expenseId);
 }

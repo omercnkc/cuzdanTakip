@@ -75,6 +75,10 @@ public class Transaction extends BaseEntity {
     @Column(name = "source_ref_id", updatable = false)
     private Long sourceRefId;
 
+    /** Yansıtılan kaynağın sürümü (yalnızca GROUP: harcamanın @Version'ı, silinince Long.MAX_VALUE). */
+    @Column(name = "source_version")
+    private Long sourceVersion;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -117,6 +121,42 @@ public class Transaction extends BaseEntity {
         transaction.currency = DEFAULT_CURRENCY;
         transaction.apply(category, TransactionType.EXPENSE, amount, billingDate, name, null);
         return transaction;
+    }
+
+    /**
+     * Grup harcamasındaki payın kişisel gideri (source = GROUP, sourceRefId = harcama id'si, plan §5.2 A7).
+     * Kategori "Grup Harcaması"; kullanıcı düzenleyemez, değişiklikler yalnızca group-service olaylarıyla gelir.
+     */
+    public static Transaction createForGroupShare(Long userId, Long expenseId, long version, Category category,
+                                                  BigDecimal share, LocalDate expenseDate, String description) {
+        Transaction transaction = new Transaction();
+        transaction.userId = userId;
+        transaction.source = TransactionSource.GROUP;
+        transaction.sourceRefId = expenseId;
+        transaction.sourceVersion = version;
+        transaction.currency = DEFAULT_CURRENCY;
+        transaction.apply(category, TransactionType.EXPENSE, share, expenseDate, description, null);
+        return transaction;
+    }
+
+    /** Harcama güncellendi: pay, tarih ve açıklama yeni hale getirilir; daha önce silinmişse geri gelir. */
+    public void syncGroupShare(long version, Category category, BigDecimal share, LocalDate expenseDate,
+                               String description) {
+        apply(category, TransactionType.EXPENSE, share, expenseDate, description, null);
+        this.sourceVersion = version;
+        this.deletedAt = null;
+    }
+
+    /** Kişinin payı kalmadı ya da harcama silindi: kayıt silinir, sürümü yine de ilerletilir. */
+    public void removeGroupShare(long version, Instant at) {
+        this.sourceVersion = version;
+        if (this.deletedAt == null) {
+            this.deletedAt = at;
+        }
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
     }
 
     /** Kaynak ve sahip değişmez; düzenlenebilirlik kontrolü serviste yapılır. */

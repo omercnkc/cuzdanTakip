@@ -56,6 +56,10 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
             """, nativeQuery = true)
     long categoryUsageFlag(@Param("categoryId") Long categoryId);
 
+    /** Kodla bulunan sistem kategorisi (ör. GROUP_EXPENSE); admin adını değiştirse de kod sabit kalır. */
+    @Query("select c from Category c where c.userId is null and c.code = :code")
+    Optional<Category> findSystemByCode(@Param("code") String code);
+
     // ---- Admin: yalnızca sistem kategorileri (user_id NULL) ----
 
     @Query("select c from Category c where c.userId is null order by c.type, c.name")

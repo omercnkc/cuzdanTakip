@@ -88,6 +88,7 @@ public abstract class AbstractIntegrationTest {
         jdbc.update("DELETE FROM subscriptions");
         jdbc.update("DELETE FROM budgets");
         jdbc.update("DELETE FROM transactions");
+        jdbc.update("DELETE FROM processed_events");
         jdbc.update("DELETE FROM categories WHERE user_id IS NOT NULL OR id > ?", SYSTEM_CATEGORY_COUNT);
         // Admin silme testleri kullanılan sistem kategorisini pasifleştirir; sonraki test 12 aktif kategori bekler
         jdbc.update("UPDATE categories SET active = TRUE WHERE user_id IS NULL");

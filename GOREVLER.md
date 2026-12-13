@@ -194,7 +194,7 @@
 - [x] **6.3 Üreticileri bağlama:** auth (`user.*`, `admin.announcement.created`), group (`group.*`), budget (`budget.*`, `subscription.*`, `bill.*`, `monthly.*`) — `admin.announcement.created` yayını, duyuru oluşturma ile birlikte 7.3'te
 
 ### Tüketiciler
-- [ ] **6.4 budget, grup harcamasını yansıtma:** `group.expense.*` → her katılımcının payı için `source=GROUP` gider kaydı oluşturma, güncelleme ve silme (“Grup Harcaması” kategorisi). Bütçe eşiği kontrolü de çalışır
+- [x] **6.4 budget, grup harcamasını yansıtma:** `group.expense.*` → her katılımcının payı için `source=GROUP` gider kaydı oluşturma, güncelleme ve silme (“Grup Harcaması” kategorisi). Bütçe eşiği kontrolü de çalışır
 - [ ] **6.5 group, kullanıcı olayları:** `user.updated` → ad/e-posta kopyalarını günceller; `user.deactivated` → üye durumunu `USER_PASSIVE` yapar, gerekirse sahipliği otomatik devreder
 - [ ] **6.6 notification-service:** şema (`notifications`, `notification_preferences`, `processed_events`); `user.registered` ile varsayılan tercihler; her olay tipi için Türkçe bildirim şablonu; tercih kontrolü
 - [ ] **6.7 Duyuru dağıtımı:** `admin.announcement.created` → Feign S5 ile aktif kullanıcılar alınır, bildirimler toplu (batch) eklenir

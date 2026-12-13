@@ -26,16 +26,29 @@ import org.springframework.amqp.core.TopicExchange;
 public enum ConsumerQueue {
 
     /** budget-service: grup harcamasını kişisel gider olarak yansıtır (6.4). */
-    BUDGET_GROUP_EXPENSE("budget.group-expense.queue", "group.expense.*"),
+    BUDGET_GROUP_EXPENSE(Names.BUDGET_GROUP_EXPENSE, "group.expense.*"),
 
     /** group-service: kullanıcı ad/e-posta değişikliği ve hesap kapatma (6.5). */
-    GROUP_USER_EVENTS("group.user-events.queue", "user.updated", "user.deactivated"),
+    GROUP_USER_EVENTS(Names.GROUP_USER_EVENTS, "user.updated", "user.deactivated"),
 
     /** notification-service: bildirim üreten tüm olaylar (6.6). */
-    NOTIFICATION("notification.queue",
+    NOTIFICATION(Names.NOTIFICATION,
             "user.registered", "user.deactivated", "admin.announcement.*",
             "group.member.*", "group.expense.*", "group.settlement.*", "group.debt.*",
             "budget.#", "subscription.#", "bill.#", "monthly.#");
+
+    /**
+     * Kuyruk adları derleme zamanı sabiti olarak: {@code @RabbitListener(queues = ConsumerQueue.Names.NOTIFICATION)}
+     * gibi anotasyonlarda kullanılabilsin (anotasyon enum metodunu çağıramaz).
+     */
+    public static final class Names {
+        public static final String BUDGET_GROUP_EXPENSE = "budget.group-expense.queue";
+        public static final String GROUP_USER_EVENTS = "group.user-events.queue";
+        public static final String NOTIFICATION = "notification.queue";
+
+        private Names() {
+        }
+    }
 
     private final String queueName;
     private final List<String> routingKeys;
