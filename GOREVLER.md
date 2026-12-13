@@ -200,7 +200,7 @@
 - [x] **6.7 Duyuru dağıtımı:** `admin.announcement.created` → Feign S5 ile aktif kullanıcılar alınır, bildirimler toplu (batch) eklenir
 - [x] **6.8 Bildirim API'si:** liste, okunmamış sayısı (Redis), okundu işaretleme, tümünü okundu yapma, silme, tercihler
 - [x] **6.9 NotificationCleanupJob**
-- [ ] **6.10 Hata senaryosu testi:** tüketicide bilerek hata üretilir → 3 deneme → mesaj DLQ'ya düşer; aynı olay iki kez gönderilince bir kez işlenir
+- [x] **6.10 Hata senaryosu testi:** tüketicide bilerek hata üretilir → 3 deneme → mesaj DLQ'ya düşer; aynı olay iki kez gönderilince bir kez işlenir
 - [ ] **6.11 (Opsiyonel) E-posta:** MailHog, Feign S4, tercih kontrolü
 
 ### Frontend

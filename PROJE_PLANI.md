@@ -768,7 +768,7 @@ BaseException (code, httpStatus, args)
 ### 9.4 Diğer katmanlar
 - **Feign**: `FeignErrorDecoder` → karşı servisin `ErrorResponse`'u aynen bizim istisnamıza çevrilir (hata kodu korunur).
 - **Gateway**: `ErrorWebExceptionHandler` → JWT hatası (401), servis kapalı (503), rate limit (429) aynı formatta.
-- **RabbitMQ**: tüketicide hata → 3 deneme (1s, 5s, 15s üstel bekleme) → hâlâ hata varsa **DLQ** (`*.dlq`) kuyruğuna; loglanır.
+- **RabbitMQ**: tüketicide hata → 3 deneme (aralar 1 sn → 2 sn, üstel bekleme) → hâlâ hata varsa **DLQ** (`*.dlq`) kuyruğuna; loglanır.
 - **Frontend**: `ErrorInterceptor` → 401'de refresh dener, başarısızsa login'e atar; 403/404/422/409'da `message` toast olarak gösterilir; `validationErrors` form alanlarının altına basılır; 500/503'te genel “Bir sorun oluştu” mesajı.
 - **Correlation ID**: Gateway üretir, tüm servis loglarında (MDC), Feign başlıklarında ve RabbitMQ mesaj başlıklarında taşınır. Hata yanıtında da döner; kullanıcı bu kodu bildirince log'da iz sürülebilir.
 
