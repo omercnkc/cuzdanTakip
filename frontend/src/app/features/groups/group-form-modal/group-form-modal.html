@@ -1,0 +1,47 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="group-form-title"
+     (click)="cancel()">
+  <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+    <form class="modal-content" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title" id="group-form-title">Grup oluştur</h5>
+        <button type="button" class="btn-close" aria-label="Kapat" [disabled]="saving()" (click)="cancel()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (formError(); as message) {
+          <div class="alert alert-danger py-2 small" role="alert">{{ message }}</div>
+        }
+
+        <div class="mb-3">
+          <label for="group-name" class="form-label">Grup adı</label>
+          <input #nameInput id="group-name" type="text" class="form-control" maxlength="100" autocomplete="off"
+                 placeholder="Örn. Ev arkadaşları, Bodrum tatili" formControlName="name"
+                 [class.is-invalid]="form.controls.name.touched && form.controls.name.invalid" />
+          <app-field-error [control]="form.controls.name" />
+        </div>
+
+        <div>
+          <label for="group-description" class="form-label">Açıklama <span class="text-body-secondary">(isteğe bağlı)</span></label>
+          <textarea id="group-description" class="form-control" rows="2" maxlength="255" formControlName="description"
+                    [class.is-invalid]="form.controls.description.touched && form.controls.description.invalid"></textarea>
+          <app-field-error [control]="form.controls.description" />
+        </div>
+
+        <div class="form-text mt-2">
+          Grubun sahibi sen olursun. Oluşturduktan sonra davet koduyla ya da e-postayla üye davet edebilirsin.
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="cancel()">Vazgeç</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          Oluştur
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

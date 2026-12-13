@@ -1,0 +1,35 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="join-group-title"
+     (click)="cancel()">
+  <div class="modal-dialog modal-dialog-centered modal-sm" (click)="$event.stopPropagation()">
+    <form class="modal-content" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title" id="join-group-title">Kod ile katıl</h5>
+        <button type="button" class="btn-close" aria-label="Kapat" [disabled]="saving()" (click)="cancel()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (formError(); as message) {
+          <div class="alert alert-danger py-2 small" role="alert">{{ message }}</div>
+        }
+        <label for="invite-code" class="form-label">Davet kodu</label>
+        <input #codeInput id="invite-code" type="text" class="form-control text-uppercase font-monospace fs-5 text-center"
+               maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD2345"
+               formControlName="inviteCode"
+               [class.is-invalid]="form.controls.inviteCode.touched && form.controls.inviteCode.invalid" />
+        <app-field-error [control]="form.controls.inviteCode" />
+        <div class="form-text">Kodu grup sahibinden iste. Büyük/küçük harf fark etmez.</div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="cancel()">Vazgeç</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          Katıl
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

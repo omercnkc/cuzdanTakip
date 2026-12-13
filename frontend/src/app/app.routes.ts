@@ -8,7 +8,7 @@ const transactionsPage = () =>
   import('./features/transactions/transactions-page/transactions-page').then((m) => m.TransactionsPage);
 
 /** Gerçek ekranı olan menü öğeleri; geri kalanlar "yakında" sayfasına gider. */
-const IMPLEMENTED = ['/dashboard', '/profile', '/incomes', '/expenses', '/categories', '/subscriptions', '/bills', '/budgets', '/reports'];
+const IMPLEMENTED = ['/dashboard', '/profile', '/incomes', '/expenses', '/categories', '/subscriptions', '/bills', '/budgets', '/reports', '/groups'];
 
 /** Henüz yapılmamış menü öğeleri: her faz tamamlandıkça gerçek feature rotasıyla değiştirilir. */
 const placeholderRoutes: Routes = NAV_SECTIONS.flatMap((s) => s.items)
@@ -81,6 +81,13 @@ export const routes: Routes = [
         title: 'Raporlar',
         loadComponent: () => import('./features/reports/reports-page/reports-page').then((m) => m.ReportsPage),
       },
+      {
+        path: 'groups',
+        title: 'Gruplar',
+        loadComponent: () => import('./features/groups/groups-page/groups-page').then((m) => m.GroupsPage),
+      },
+      // Grup detayı 5.16–5.18'de; kart linkleri şimdiden çalışsın diye geçici sayfa
+      { path: 'groups/:id', title: 'Grup detayı', data: { phase: 5 }, loadComponent: comingSoon },
       ...placeholderRoutes,
       {
         // Yönetim paneli Faz 7'de gelir; rota şimdiden adminGuard ile korunur

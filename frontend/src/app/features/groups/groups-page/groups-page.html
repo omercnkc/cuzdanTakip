@@ -1,0 +1,129 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h4 class="mb-0 me-auto">Gruplar</h4>
+  <button type="button" class="btn btn-outline-secondary" (click)="modal.set('join')">
+    <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Kod ile katıl
+  </button>
+  <button type="button" class="btn btn-primary" (click)="modal.set('create')">
+    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Grup oluştur
+  </button>
+</div>
+
+@if (invitations().length > 0) {
+  <section class="mb-4" aria-labelledby="invitations-title" data-testid="invitations">
+    <h6 id="invitations-title" class="mb-2">
+      Bekleyen davetler <span class="badge rounded-pill text-bg-primary">{{ invitations().length }}</span>
+    </h6>
+    <div class="row g-3">
+      @for (inv of invitations(); track inv.id) {
+        <div class="col-md-6 col-xl-4">
+          <article class="card h-100 border-primary-subtle bg-primary-subtle bg-opacity-25" [attr.aria-label]="'Davet: ' + inv.groupName">
+            <div class="card-body d-flex flex-column">
+              <div class="fw-semibold">{{ inv.groupName }}</div>
+              <div class="small text-body-secondary mb-3">
+                {{ inv.inviterName }} davet etti · son gün {{ inv.expiresAt | date: 'd MMMM' }}
+              </div>
+              <div class="d-flex gap-2 mt-auto">
+                <button type="button" class="btn btn-sm btn-primary" [disabled]="busyInvitationId() === inv.id" (click)="accept(inv)">
+                  @if (busyInvitationId() === inv.id) {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                  }
+                  Kabul et
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="busyInvitationId() === inv.id"
+                        (click)="reject(inv)">Reddet</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      }
+    </div>
+  </section>
+}
+
+@if (loadFailed()) {
+  <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span class="me-auto">Gruplar yüklenemedi.</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="retry()">Tekrar dene</button>
+  </div>
+} @else if (!loaded()) {
+  <div class="row g-3 placeholder-glow" aria-hidden="true">
+    @for (i of [1, 2, 3]; track i) {
+      <div class="col-md-6 col-xl-4"><div class="placeholder col-12 rounded" style="height: 8.5rem"></div></div>
+    }
+  </div>
+} @else if (empty()) {
+  <div class="card">
+    <app-empty-state icon="bi-people" title="Henüz bir grubun yok"
+                     description="Ev arkadaşlarınla, tatilde ya da ofiste ortak harcamaları bölüş; kim kime ne kadar borçlu otomatik hesaplansın"
+                     actionText="Grup oluştur" (action)="modal.set('create')">
+      <div class="mt-2">
+        <button type="button" class="btn btn-link btn-sm" (click)="modal.set('join')">ya da davet koduyla katıl</button>
+      </div>
+    </app-empty-state>
+  </div>
+} @else {
+  <div [class.opacity-50]="loading()">
+    @if (activeGroups().length > 0) {
+      <div class="row g-3">
+        @for (g of activeGroups(); track g.id) {
+          <div class="col-md-6 col-xl-4">
+            <ng-container *ngTemplateOutlet="groupCard; context: { $implicit: g }" />
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="text-body-secondary small">Aktif grubun yok.</p>
+    }
+
+    @if (archivedGroups().length > 0) {
+      <h6 class="mt-4 mb-2 text-body-secondary">Arşivlenmiş gruplar</h6>
+      <div class="row g-3" data-testid="archived">
+        @for (g of archivedGroups(); track g.id) {
+          <div class="col-md-6 col-xl-4 opacity-75">
+            <ng-container *ngTemplateOutlet="groupCard; context: { $implicit: g }" />
+          </div>
+        }
+      </div>
+    }
+  </div>
+}
+
+<ng-template #groupCard let-g>
+  <article class="card h-100 group-card position-relative" [attr.aria-label]="g.name" [attr.data-tone]="tone(g)">
+    <div class="card-body d-flex flex-column">
+      <div class="d-flex align-items-start gap-2 mb-1">
+        <a class="stretched-link fw-semibold text-body text-decoration-none me-auto text-truncate" [routerLink]="['/groups', g.id]">
+          {{ g.name }}
+        </a>
+        @if (g.status === 'ARCHIVED') {
+          <span class="badge text-bg-secondary">Arşivlendi</span>
+        } @else if (g.myRole === 'OWNER') {
+          <span class="badge text-bg-light border" title="Grubun sahibisin">Sahip</span>
+        }
+      </div>
+      @if (g.description) {
+        <div class="small text-body-secondary text-truncate" [title]="g.description">{{ g.description }}</div>
+      }
+      <div class="small text-body-secondary mb-3">
+        <i class="bi bi-people me-1" aria-hidden="true"></i><span data-testid="members">{{ g.memberCount }} üye</span>
+      </div>
+      <div class="mt-auto d-flex align-items-end justify-content-between">
+        <span class="small" [class]="'small ' + balanceClass(g)" data-testid="balance-label">{{ balanceLabel(g) }}</span>
+        @if (tone(g) !== 'settled') {
+          <span class="fs-5 fw-semibold tabular-nums" [class]="'fs-5 fw-semibold tabular-nums ' + balanceClass(g)"
+                data-testid="balance">{{ (g.myBalance < 0 ? -g.myBalance : g.myBalance) | money: g.currency }}</span>
+        }
+      </div>
+    </div>
+  </article>
+</ng-template>
+
+@switch (modal()) {
+  @case ('create') {
+    <app-group-form-modal (saved)="onCreated($event)" (closed)="modal.set(null)" />
+  }
+  @case ('join') {
+    <app-join-group-modal (joined)="onJoined($event)" (closed)="modal.set(null)" />
+  }
+}
