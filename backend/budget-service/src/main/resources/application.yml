@@ -39,6 +39,14 @@ spring:
       shutdown:
         await-termination: true
         await-termination-period: 30s
+  cloud:
+    openfeign:
+      client:
+        config:
+          # Plan §5.1: her Feign çağrısında 2 sn zaman aşımı. Aşılırsa Feign RetryableException fırlatır
+          group-service:
+            connect-timeout: 2000
+            read-timeout: 2000
 
 cuzdan:
   security:
@@ -51,6 +59,16 @@ cuzdan:
       categories: 1h
       dashboard: 10m
       report: 10m
+  # group-service (S3) devre kesici / yeniden deneme; değerler GroupClientProperties varsayılanlarıyla aynı
+  clients:
+    group:
+      failure-rate-threshold: 50
+      sliding-window-size: 10
+      minimum-number-of-calls: 5
+      wait-in-open-state: 30s
+      permitted-calls-in-half-open: 3
+      retry-max-attempts: 2
+      retry-wait: 300ms
 
 # Zamanlanmış işler (plan §12). Cron'lar Europe/Istanbul saatiyle yorumlanır (TimeConfig.BUSINESS_ZONE_ID).
 # enabled=false: cron'lar kurulmaz, ShedLock kilidi ve elle tetikleme yine çalışır.

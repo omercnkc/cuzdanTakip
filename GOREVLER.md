@@ -167,7 +167,7 @@
 - [x] **5.12 DebtReminderJob:** borçlu üyeleri bulur, `DebtReminderEvent`
 
 ### Diğer servisler
-- [ ] **5.13 budget → group Feign (S3):** dashboard'daki `groupSummary`; group-service kapalıysa `null` döner
+- [x] **5.13 budget → group Feign (S3):** dashboard'daki `groupSummary`; group-service kapalıysa `null` döner
 - [ ] **5.14 auth → group Feign (S8):** hesap kapatma (`DELETE /api/users/me`); grup bakiyesi 0 değilse `GROUP_BALANCE_NOT_ZERO`
 
 ### Frontend

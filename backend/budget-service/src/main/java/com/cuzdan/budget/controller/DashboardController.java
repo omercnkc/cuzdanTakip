@@ -2,6 +2,7 @@ package com.cuzdan.budget.controller;
 
 import com.cuzdan.budget.dto.response.DashboardSummaryResponse;
 import com.cuzdan.budget.service.DashboardService;
+import com.cuzdan.budget.service.GroupSummaryService;
 import com.cuzdan.common.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,14 +22,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class DashboardController {
 
     private final DashboardService dashboardService;
+    private final GroupSummaryService groupSummaryService;
 
     @Operation(summary = "Dashboard özeti",
             description = "Seçilen ayın gelir / gider / net ve bütçe kullanımı; bugünden 7 gün içindeki abonelikler ve "
-                    + "ödenmemiş faturalar (gecikmişler dahil); son 5 işlem. period verilmezse bu ay.")
+                    + "ödenmemiş faturalar (gecikmişler dahil); son 5 işlem; grup borç/alacak özeti "
+                    + "(group-service'e ulaşılamazsa groupSummary null). period verilmezse bu ay.")
     @GetMapping("/summary")
     public DashboardSummaryResponse summary(
             @AuthenticationPrincipal CurrentUser currentUser,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth period) {
-        return dashboardService.summary(currentUser.id(), period);
+        // Kişisel kısım önbellekten gelebilir; grup özeti önbelleğe girmez, her istekte group-service'e sorulur
+        return dashboardService.summary(currentUser.id(), period)
+                .withGroupSummary(groupSummaryService.find(currentUser.id()));
     }
 }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.cuzdan.common.security.JwtClaimNames;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
@@ -19,6 +20,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import tools.jackson.databind.JsonNode;
@@ -26,8 +29,8 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Entegrasyon testlerinin ortak tabanı: tüm uygulama (gerçek güvenlik zinciri, Flyway şeması, Redis önbelleği)
- * Testcontainers üzerindeki MySQL 8.4 ve Redis 7 ile açılır. İstekler MockMvc ile, auth-service'in ürettiği
- * claim'lerle imzalanmış JWT taşıyarak gönderilir.
+ * Testcontainers üzerindeki MySQL 8.4 ve Redis 7 ile, group-service yerine {@link FakeGroupService} ile açılır.
+ * İstekler MockMvc ile, auth-service'in ürettiği claim'lerle imzalanmış JWT taşıyarak gönderilir.
  *
  * <p>Docker yoksa bu sınıftan türeyen testler hata vermek yerine atlanır ({@code disabledWithoutDocker}).
  * Her testten sonra kullanıcı verisi silinir; yalnızca V2 ile gelen 12 sistem kategorisi kalır.
@@ -40,7 +43,9 @@ import tools.jackson.databind.ObjectMapper;
         "spring.data.redis.password=",
         "eureka.client.enabled=false",
         // Cron'lar test sırasında kendiliğinden tetiklenip veriyi değiştirmesin; job'lar testlerde elle çağrılır
-        "jobs.enabled=false"
+        "jobs.enabled=false",
+        // Zaman aşımı testleri kısa sürsün (üretimde 2 sn)
+        "spring.cloud.openfeign.client.config.group-service.read-timeout=500"
 })
 @AutoConfigureMockMvc
 @Import(TestContainersConfig.class)
@@ -57,6 +62,9 @@ public abstract class AbstractIntegrationTest {
     protected static final long GROUP_EXPENSE = 11L;
     protected static final int SYSTEM_CATEGORY_COUNT = 12;
 
+    /** group-service yerine geçen sahte sunucu; Feign istemcisi Eureka yerine doğrudan bu adrese gider. */
+    protected static final FakeGroupService groupService = FakeGroupService.instance();
+
     @Autowired
     protected MockMvc mvc;
     @Autowired
@@ -65,6 +73,13 @@ public abstract class AbstractIntegrationTest {
     protected ObjectMapper objectMapper;
     @Autowired
     private StringRedisTemplate redis;
+    @Autowired
+    protected CircuitBreaker groupServiceCircuitBreaker;
+
+    @DynamicPropertySource
+    static void groupServiceUrl(DynamicPropertyRegistry registry) {
+        registry.add("spring.cloud.openfeign.client.config.group-service.url", groupService::baseUrl);
+    }
 
     @AfterEach
     void cleanUp() {
@@ -80,6 +95,8 @@ public abstract class AbstractIntegrationTest {
             connection.serverCommands().flushDb();
             return null;
         }, true);
+        groupService.reset();
+        groupServiceCircuitBreaker.reset();
     }
 
     protected static String bearer(long userId) {

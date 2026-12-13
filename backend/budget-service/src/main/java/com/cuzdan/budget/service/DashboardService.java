@@ -28,6 +28,9 @@ import org.springframework.cache.annotation.Cacheable;
 /**
  * Dashboard özeti (4.2): KPI'lar, bütçe çubukları, yaklaşan ödemeler ve son işlemler tek istekte. Her parça tek
  * sorgu (toplamlar, bütçeler + harcama, abonelikler, faturalar, son işlemler): kayıt sayısından bağımsız 6 sorgu.
+ * <p>
+ * Buradaki sonuç önbelleğe girer ve {@code groupSummary} içermez; grup özeti her istekte {@link GroupSummaryService}
+ * ile ayrıca alınır ve {@link com.cuzdan.budget.controller.DashboardController} tarafından eklenir.
  */
 @Service
 @RequiredArgsConstructor
@@ -83,6 +86,7 @@ public class DashboardService {
                         .map(subscriptionMapper::toResponse).toList(),
                 billRepository.findUnpaidDueBy(userId, until).stream().map(billMapper::toResponse).toList(),
                 transactionRepository.findTop5ByUserIdOrderByTransactionDateDescIdDesc(userId).stream()
-                        .map(transactionMapper::toResponse).toList());
+                        .map(transactionMapper::toResponse).toList(),
+                null);
     }
 }
