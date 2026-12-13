@@ -42,6 +42,14 @@ spring:
             connect-timeout: 2000
             read-timeout: 2000
 
+jobs:
+  enabled: ${JOBS_ENABLED:true}
+  notification-cleanup:
+    # saniye dakika saat gün ay haftanın-günü
+    cron: "0 0 3 * * *"   # her gün 03:00 (plan §12)
+    retention: 90d        # bundan eski OKUNMUŞ bildirimler silinir
+    batch-size: 1000      # tek DELETE'te en fazla bu kadar satır
+
 cuzdan:
   security:
     jwt-secret: ${JWT_SECRET}

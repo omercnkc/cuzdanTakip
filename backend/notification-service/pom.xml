@@ -71,6 +71,15 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
+        <!-- Zamanlanmış iş (NotificationCleanupJob) ve iki kopyada tek çalışma için Redis kilidi -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-redis-spring</artifactId>
+        </dependency>
         <!-- Okunmamış bildirim sayısı cache'i: notif:unread:{userId} (plan §10) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

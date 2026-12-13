@@ -37,7 +37,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         "cuzdan.security.internal-api-key=test-internal-key",
         "spring.datasource.password=unused",
         "spring.data.redis.password=",
-        "eureka.client.enabled=false"
+        "eureka.client.enabled=false",
+        // Cron'lar kurulmaz, job'lar testten doğrudan çağrılır; küçük parça boyutu parça döngüsünü de sınar
+        "jobs.enabled=false",
+        "jobs.notification-cleanup.batch-size=2"
 })
 @AutoConfigureMockMvc
 @Import(TestContainersConfig.class)
@@ -70,9 +73,11 @@ public abstract class AbstractIntegrationTest {
         jdbc.update("DELETE FROM notifications");
         jdbc.update("DELETE FROM notification_preferences");
         jdbc.update("DELETE FROM processed_events");
-        var keys = redis.keys("notif:*");
-        if (!keys.isEmpty()) {
-            redis.delete(keys);
+        for (String pattern : new String[] {"notif:*", "job-lock:notification:*"}) {
+            var keys = redis.keys(pattern);
+            if (!keys.isEmpty()) {
+                redis.delete(keys);
+            }
         }
     }
 
