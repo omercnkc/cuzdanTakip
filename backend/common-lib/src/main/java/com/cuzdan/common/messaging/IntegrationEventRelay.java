@@ -50,7 +50,7 @@ public class IntegrationEventRelay {
         String eventId = envelope.eventId().toString();
         CorrelationData confirm = new CorrelationData(eventId);
         confirm.getFuture().whenComplete((result, error) -> {
-            // Yalnızca publisher confirms açıksa (6.2) tamamlanır; broker reddederse iz kalsın.
+            // Publisher confirms (varsayılan açık) ile tamamlanır; broker reddederse iz kalsın.
             if (error != null || (result != null && !result.ack())) {
                 log.error("Olay broker tarafından onaylanmadı: {} eventId={} sebep={}", envelope.eventType(),
                         eventId, error != null ? error.getMessage() : result.reason());

@@ -190,7 +190,7 @@
 
 ### Ortak
 - [x] **6.1 common-lib mesajlaşma:** `EventEnvelope`; `ApplicationEvent` → RabbitMQ adaptörü (`@TransactionalEventListener(AFTER_COMMIT)`); correlation id'nin mesaj başlığında taşınması; idempotent tüketici yardımcısı (`processed_events`)
-- [ ] **6.2 Topoloji:** `cuzdan.events` exchange, kuyruklar, bağlamalar (binding), `cuzdan.dlx` ve DLQ'lar, retry ayarı (3 deneme, üstel bekleme), JSON converter, publisher confirms
+- [x] **6.2 Topoloji:** `cuzdan.events` exchange, kuyruklar, bağlamalar (binding), `cuzdan.dlx` ve DLQ'lar, retry ayarı (3 deneme, üstel bekleme), JSON converter, publisher confirms
 - [ ] **6.3 Üreticileri bağlama:** auth (`user.*`, `admin.announcement.created`), group (`group.*`), budget (`budget.*`, `subscription.*`, `bill.*`, `monthly.*`)
 
 ### Tüketiciler

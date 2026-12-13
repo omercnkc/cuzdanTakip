@@ -804,8 +804,10 @@ Spring Cache (`@Cacheable`, `@CacheEvict`) + `RedisCacheManager` kullanılır; d
 |---|---|---|
 | `budget.group-expense.queue` | `group.expense.*` | budget-service |
 | `group.user-events.queue` | `user.updated`, `user.deactivated` | group-service |
-| `notification.queue` | `user.registered`, `user.deactivated`, `admin.announcement.*`, `group.member.*`, `group.expense.*`, `group.settlement.*`, `group.debt.*`, `budget.*`, `subscription.*`, `bill.*`, `monthly.*` | notification-service |
-| her kuyruğun `*.dlq` karşılığı | – | Manuel inceleme |
+| `notification.queue` | `user.registered`, `user.deactivated`, `admin.announcement.*`, `group.member.*`, `group.expense.*`, `group.settlement.*`, `group.debt.*`, `budget.#`, `subscription.#`, `bill.#`, `monthly.#` | notification-service |
+| her kuyruğun `.dlq` karşılığı (`budget.group-expense.dlq`, `group.user-events.dlq`, `notification.dlq`); `cuzdan.dlx`'e kuyruk adıyla bağlı | – | Manuel inceleme |
+
+> `*` tam bir kelimeyle, `#` sıfır veya daha fazla kelimeyle eşleşir. `bill.due.reminder`, `budget.threshold.exceeded`, `monthly.summary.ready` üç kelimeli olduğu için bu ailelerde `#` kullanılır. Kuyruk kataloğu: common-lib `ConsumerQueue`.
 
 ### 11.2 Olay zarfı (envelope)
 ```json
@@ -827,8 +829,9 @@ Spring Cache (`@Cacheable`, `@CacheEvict`) + `RedisCacheManager` kullanılır; d
 ### 11.3 Güvenilirlik kuralları
 - Olay, veritabanı işlemi **commit edildikten sonra** yayınlanır (`@TransactionalEventListener(phase = AFTER_COMMIT)`). Böylece geri alınan (rollback) bir işlem için olay gitmez. (İleri seviye iyileştirme: Transactional Outbox tablosu.)
 - Tüketiciler **idempotent**: `eventId` `processed_events` tablosunda varsa mesaj atlanır.
-- Mesajlar JSON (`Jackson2JsonMessageConverter`), kuyruklar durable, mesajlar persistent.
-- Publisher confirms açık.
+- Mesajlar JSON (`JacksonJsonMessageConverter`, Jackson 3; tüketici gövdeyi kendi parametre tipine açar), kuyruklar durable, mesajlar persistent.
+- Tüketici hata verirse toplam 3 deneme (aralar 1 sn → 2 sn), sonra mesaj reddedilir → `cuzdan.dlx` → DLQ. Ortak ayarlar common-lib'den varsayılan olarak gelir.
+- Publisher confirms açık; hiçbir kuyruğa yönlenemeyen mesaj (mandatory) geri döner ve log'lanır.
 
 ---
 

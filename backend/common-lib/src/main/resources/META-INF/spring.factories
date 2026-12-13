@@ -1,0 +1,2 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+com.cuzdan.common.messaging.MessagingDefaultsEnvironmentPostProcessor
