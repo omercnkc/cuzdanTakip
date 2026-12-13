@@ -1,6 +1,7 @@
 package com.cuzdan.notification.service;
 
 import com.cuzdan.notification.entity.NotificationType;
+import com.cuzdan.notification.messaging.IncomingEvents.AnnouncementCreated;
 import com.cuzdan.notification.messaging.IncomingEvents.BillDue;
 import com.cuzdan.notification.messaging.IncomingEvents.BillOverdue;
 import com.cuzdan.notification.messaging.IncomingEvents.BudgetThreshold;
@@ -63,6 +64,13 @@ public class NotificationTemplates {
         return draft(e.userId(), NotificationType.SYSTEM, "Cüzdan Takip'e hoş geldin" + name + "!",
                 "Gelir ve giderlerini ekleyerek başlayabilir, kategorilere bütçe koyabilir, arkadaşlarınla grup "
                         + "kurup ortak harcamaları bölüşebilirsin.", null, null);
+    }
+
+    /** A4: admin duyurusu; başlık ve metin adminin yazdığı gibi (sığmazsa kırpılır), bağlantı yok. */
+    public BroadcastDraft announcement(AnnouncementCreated e) {
+        String title = e.title() == null || e.title().isBlank() ? "Duyuru" : e.title().strip();
+        String message = e.message() == null ? "" : e.message().strip();
+        return new BroadcastDraft(NotificationType.SYSTEM, clip(title, TITLE_MAX), clip(message, MESSAGE_MAX));
     }
 
     // ---------- grup üyeliği ----------

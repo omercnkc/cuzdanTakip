@@ -197,7 +197,7 @@
 - [x] **6.4 budget, grup harcamasını yansıtma:** `group.expense.*` → her katılımcının payı için `source=GROUP` gider kaydı oluşturma, güncelleme ve silme (“Grup Harcaması” kategorisi). Bütçe eşiği kontrolü de çalışır
 - [x] **6.5 group, kullanıcı olayları:** `user.updated` → ad/e-posta kopyalarını günceller; `user.deactivated` → üye durumunu `USER_PASSIVE` yapar, gerekirse sahipliği otomatik devreder
 - [x] **6.6 notification-service:** şema (`notifications`, `notification_preferences`, `processed_events`); `user.registered` ile varsayılan tercihler; her olay tipi için Türkçe bildirim şablonu; tercih kontrolü
-- [ ] **6.7 Duyuru dağıtımı:** `admin.announcement.created` → Feign S5 ile aktif kullanıcılar alınır, bildirimler toplu (batch) eklenir
+- [x] **6.7 Duyuru dağıtımı:** `admin.announcement.created` → Feign S5 ile aktif kullanıcılar alınır, bildirimler toplu (batch) eklenir
 - [ ] **6.8 Bildirim API'si:** liste, okunmamış sayısı (Redis), okundu işaretleme, tümünü okundu yapma, silme, tercihler
 - [ ] **6.9 NotificationCleanupJob**
 - [ ] **6.10 Hata senaryosu testi:** tüketicide bilerek hata üretilir → 3 deneme → mesaj DLQ'ya düşer; aynı olay iki kez gönderilince bir kez işlenir

@@ -43,6 +43,10 @@ public final class IncomingEvents {
     public record UserDeactivated(Long userId) {
     }
 
+    /** A4: alıcı listesi olayda yok, S5 ile auth-service'ten alınır. */
+    public record AnnouncementCreated(Long announcementId, String title, String message) {
+    }
+
     // ---------- group-service ----------
 
     /** @param inviteeUserId kayıtlı değilse null: uygulama içi bildirim yok (e-posta 6.9'da) */

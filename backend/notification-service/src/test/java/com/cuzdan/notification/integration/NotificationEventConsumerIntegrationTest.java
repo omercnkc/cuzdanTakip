@@ -180,8 +180,7 @@ class NotificationEventConsumerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void duyuruOlayi6_7yeKadarAtlanir_bozukMesajDlqyaDuser() throws Exception {
-        send("admin.announcement.created", Map.of("announcementId", 1, "title", "Bakım"));
+    void bozukMesajDlqyaDuser() throws Exception {
         // userId sayı değil: dönüştürme hatası → 3 deneme → notification.dlq
         send("group.settlement.created", Map.of("settlementId", 3, "groupId", 7, "groupName", "Ev",
                 "fromUserId", "bozuk", "toUserId", A, "amount", "150"));
@@ -192,7 +191,7 @@ class NotificationEventConsumerIntegrationTest extends AbstractIntegrationTest {
         assertThat(count("user_id <> " + SENTINEL_USER)).isZero();
         assertThat(rabbitTemplate.receive(dlq).getMessageProperties().getType())
                 .isEqualTo("group.settlement.created");
-        assertThat(messageCount(dlq)).isZero(); // duyuru DLQ'ya düşmedi
+        assertThat(messageCount(dlq)).isZero();
     }
 
     // ---------- yardımcılar ----------

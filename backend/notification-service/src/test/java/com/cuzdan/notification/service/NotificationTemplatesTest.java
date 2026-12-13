@@ -3,6 +3,7 @@ package com.cuzdan.notification.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.cuzdan.notification.entity.NotificationType;
+import com.cuzdan.notification.messaging.IncomingEvents.AnnouncementCreated;
 import com.cuzdan.notification.messaging.IncomingEvents.BillOverdue;
 import com.cuzdan.notification.messaging.IncomingEvents.BudgetThreshold;
 import com.cuzdan.notification.messaging.IncomingEvents.DebtReminder;
@@ -130,5 +131,16 @@ class NotificationTemplatesTest {
         NotificationDraft d = templates.billOverdue(new BillOverdue(1L, 4L, longName, BigDecimal.ONE,
                 LocalDate.of(2026, 12, 10)));
         assertThat(d.message()).hasSize(500).endsWith("…");
+    }
+
+    @Test
+    void duyuru_kapatilamayanSistemBildirimi_bosBaslikVarsayilan_uzunMetinKirpilir() {
+        assertThat(templates.announcement(new AnnouncementCreated(5L, "  Planlı bakım ", " Gece erişim yok. ")))
+                .isEqualTo(new BroadcastDraft(NotificationType.SYSTEM, "Planlı bakım", "Gece erişim yok."));
+        assertThat(templates.announcement(new AnnouncementCreated(6L, " ", null)))
+                .isEqualTo(new BroadcastDraft(NotificationType.SYSTEM, "Duyuru", ""));
+        BroadcastDraft longOne = templates.announcement(new AnnouncementCreated(7L, "b".repeat(200), "m".repeat(2000)));
+        assertThat(longOne.title()).hasSize(150).endsWith("…");
+        assertThat(longOne.message()).hasSize(500).endsWith("…");
     }
 }

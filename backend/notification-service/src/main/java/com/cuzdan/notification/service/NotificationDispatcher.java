@@ -6,13 +6,18 @@ import com.cuzdan.notification.repository.NotificationPreferenceRepository;
 import com.cuzdan.notification.repository.NotificationRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,8 +31,15 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class NotificationDispatcher {
 
+    /** Duyuru dağıtımında tek JDBC batch'indeki satır sayısı. */
+    static final int BROADCAST_BATCH_SIZE = 500;
+    private static final String BROADCAST_INSERT = "INSERT INTO notifications "
+            + "(user_id, type, title, message, ref_type, ref_id, is_read, read_at, created_at) "
+            + "VALUES (?, ?, ?, ?, NULL, NULL, FALSE, NULL, ?)";
+
     private final NotificationRepository notificationRepository;
     private final NotificationPreferenceRepository preferenceRepository;
+    private final JdbcTemplate jdbcTemplate;
     private final Clock clock;
 
     /**
@@ -60,6 +72,37 @@ public class NotificationDispatcher {
     @Transactional
     public int deliver(NotificationDraft draft) {
         return deliver(List.of(draft));
+    }
+
+    /**
+     * A4: aynı bildirimi verilen bütün kullanıcılara toplu ekler. Binlerce satır olabileceği için JPA yerine
+     * JdbcTemplate batch'i kullanılır: IDENTITY anahtarlı entity'lerde Hibernate her satırı ayrı INSERT ile yazar,
+     * burada {@value #BROADCAST_BATCH_SIZE}'lük gruplar halinde gönderilir. Hepsi çağıranın (idempotent tüketicinin)
+     * işleminde: dağıtım ya tamamen yazılır ya hiç.
+     * <p>
+     * Tercih kontrolü: SYSTEM kapatılamaz; yalnızca hesabı kapatılmış kullanıcılar çıkarılır (tek sorgu).
+     *
+     * @return kaydedilen bildirim sayısı
+     */
+    @Transactional
+    public int broadcast(BroadcastDraft draft, Collection<Long> userIds) {
+        Set<Long> deactivated = preferenceRepository.findDeactivatedUserIds();
+        List<Long> recipients = userIds.stream().filter(Objects::nonNull).distinct()
+                .filter(id -> !deactivated.contains(id)).toList();
+        if (recipients.isEmpty()) {
+            return 0;
+        }
+        // UTC duvar saati olarak yazılır (Hibernate'in jdbc.time_zone=UTC ile yazdığı gibi); Timestamp kullanılsaydı
+        // sürücü JVM saat dilimine göre kaydırırdı
+        LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
+        jdbcTemplate.batchUpdate(BROADCAST_INSERT, recipients, BROADCAST_BATCH_SIZE, (ps, userId) -> {
+            ps.setLong(1, userId);
+            ps.setString(2, draft.type().name());
+            ps.setString(3, draft.title());
+            ps.setString(4, draft.message());
+            ps.setObject(5, now);
+        });
+        return recipients.size();
     }
 
     /** A1: varsayılan tercihler (zaten varsa dokunulmaz) + hoş geldin bildirimi. */

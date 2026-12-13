@@ -3,6 +3,8 @@ package com.cuzdan.notification.messaging;
 import com.cuzdan.common.event.EventEnvelope;
 import com.cuzdan.common.messaging.ConsumerQueue;
 import com.cuzdan.common.messaging.IdempotentEventProcessor;
+import com.cuzdan.notification.client.AuthUserClient;
+import com.cuzdan.notification.messaging.IncomingEvents.AnnouncementCreated;
 import com.cuzdan.notification.messaging.IncomingEvents.BillDue;
 import com.cuzdan.notification.messaging.IncomingEvents.BillOverdue;
 import com.cuzdan.notification.messaging.IncomingEvents.BudgetThreshold;
@@ -22,7 +24,9 @@ import com.cuzdan.notification.messaging.IncomingEvents.UserRegistered;
 import com.cuzdan.notification.service.NotificationDispatcher;
 import com.cuzdan.notification.service.NotificationTemplates;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.core.Message;
@@ -40,7 +44,11 @@ import static com.cuzdan.notification.messaging.IncomingEvents.*;
  * (= eventType) göre tablodan gövdenin açılacağı kopya ve yapılacak iş bulunur. Her olay
  * {@link IdempotentEventProcessor} içinde işlenir: aynı eventId ikinci kez gelirse bildirim tekrar üretilmez, iş hata
  * verirse hiçbir şey kalmaz ve mesaj yeniden denenir (3 deneme sonra notification.dlq).
- * {@code admin.announcement.created} duyuru dağıtımıyla birlikte 6.7'de işlenir; şimdilik loglanıp onaylanır.
+ * <p>
+ * {@code admin.announcement.created} (6.7) ayrı yoldan işlenir: alıcılar olayda yok, S5 ile auth-service'ten alınır.
+ * Bu HTTP çağrısı idempotent işlemin <b>dışında</b> yapılır: 2 sn'ye kadar sürebilen bir çağrı boyunca veritabanı
+ * bağlantısı ve işlem açık tutulmaz. Bedeli: aynı duyuru ikinci kez gelirse auth-service bir kez fazladan sorulur,
+ * ama bildirimler yine bir kez üretilir. auth-service yanıt vermezse istisna mesajı yeniden denetir, sonra DLQ.
  */
 @Slf4j
 @Component
@@ -49,14 +57,24 @@ public class NotificationEventListener {
     private static final ParameterizedTypeReference<EventEnvelope<Map<String, Object>>> ANY =
             new ParameterizedTypeReference<>() { };
 
+    private static final ParameterizedTypeReference<EventEnvelope<AnnouncementCreated>> ANNOUNCEMENT =
+            new ParameterizedTypeReference<>() { };
+
     private final IdempotentEventProcessor idempotent;
     private final MessageConverter messageConverter;
+    private final NotificationTemplates templates;
+    private final NotificationDispatcher dispatcher;
+    private final AuthUserClient authUserClient;
     private final Map<String, Handler<?>> handlers = new HashMap<>();
 
     public NotificationEventListener(IdempotentEventProcessor idempotent, MessageConverter messageConverter,
-                                     NotificationTemplates templates, NotificationDispatcher dispatcher) {
+                                     NotificationTemplates templates, NotificationDispatcher dispatcher,
+                                     AuthUserClient authUserClient) {
         this.idempotent = idempotent;
         this.messageConverter = messageConverter;
+        this.templates = templates;
+        this.dispatcher = dispatcher;
+        this.authUserClient = authUserClient;
 
         on(USER_REGISTERED, UserRegistered.class, e -> dispatcher.userRegistered(e.userId(), templates.welcome(e)));
         on(USER_DEACTIVATED, UserDeactivated.class, e -> dispatcher.userDeactivated(e.userId()));
@@ -91,11 +109,23 @@ public class NotificationEventListener {
         if (handler != null) {
             handle(message, handler);
         } else if (ANNOUNCEMENT_CREATED.equals(type)) {
-            log.info("Duyuru olayı alındı; dağıtım 6.7'de: messageId={}", message.getMessageProperties().getMessageId());
+            distributeAnnouncement(message);
         } else {
             log.warn("Beklenmeyen olay tipi atlandı: {} messageId={}", type,
                     message.getMessageProperties().getMessageId());
         }
+    }
+
+    /** A4: aktif kullanıcılar (S5) → herkese SYSTEM bildirimi, toplu INSERT. */
+    private void distributeAnnouncement(Message message) {
+        EventEnvelope<AnnouncementCreated> envelope = convert(message, ANNOUNCEMENT);
+        AnnouncementCreated event = envelope.payload();
+        List<Long> activeIds = Objects.requireNonNullElse(authUserClient.findActiveIds(), List.of());
+        idempotent.process(envelope, () -> {
+            int count = dispatcher.broadcast(templates.announcement(event), activeIds);
+            log.info("Duyuru dağıtıldı: announcementId={} alıcı={}/{}", event.announcementId(), count,
+                    activeIds.size());
+        });
     }
 
     private <T> void handle(Message message, Handler<T> handler) {
