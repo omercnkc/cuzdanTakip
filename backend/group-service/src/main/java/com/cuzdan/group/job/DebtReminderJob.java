@@ -37,7 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Bakiyeler DB'den okunur, önbellekten değil: bir haftada bir çalışan işin 30 dakikalık önbelleğe ihtiyacı yok,
  * yanlış bir hatırlatma ise kullanıcıya doğrudan görünür.
  * <p>
- * Okuma transaction'ı içinde çalışır: olaylar commit sonrası dinleyicilere ulaşır (GroupEventLogger, Faz 6'da
+ * Okuma transaction'ı içinde çalışır: olaylar commit sonrası dinleyicilere ulaşır (IntegrationEventRelay →
  * RabbitMQ). Cron'u {@link JobScheduler} tetikler.
  */
 @Slf4j

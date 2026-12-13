@@ -60,7 +60,7 @@ import org.springframework.util.StringUtils;
  *   <li>Düzenleme / silme: ekleyen ya da OWNER (GroupAccessService.requireExpenseEditor).</li>
  * </ul>
  * Her yazma grubun satırını kilitler (GroupAccessService.lockForWrite): arşivleme / ayrılmanın "bakiye 0" kontrolü
- * ile eşzamanlı harcama birbirinin arasına giremez. Olaylar commit sonrası yayınlanır (GroupEventLogger, Faz 6'da
+ * ile eşzamanlı harcama birbirinin arasına giremez. Olaylar commit sonrası yayınlanır (IntegrationEventRelay →
  * RabbitMQ).
  */
 @Slf4j

@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Her ayın 1'i 08:00 (plan §12): geçen ay işlemi ya da bütçesi olan her kullanıcı için gelir / gider / net, en
  * çok harcanan kategori ve bütçe durumu; kullanıcı başına bir {@code monthly.summary.ready}.
  * <p>
- * Okuma transaction'ı içinde: olaylar commit sonrası dinleyicilere ulaşır (BudgetEventLogger, Faz 6'da RabbitMQ).
+ * Okuma transaction'ı içinde: olaylar commit sonrası dinleyicilere ulaşır (IntegrationEventRelay → RabbitMQ).
  * Aynı ay iki kez çalıştırılırsa (yalnızca dev'deki elle tetikleme) özet iki kez gider; cron ayda bir çalışır ve
  * ShedLock iki kopyanın aynı anda çalışmasını engeller.
  */

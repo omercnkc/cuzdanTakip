@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  *       kaydedilir; aynı uyarı ikinci kez gitmez. %0'dan doğrudan aşıma çıkılırsa yalnızca 100 gider.</li>
  *   <li>Seviye düştüyse (gider silindi / küçüldü) sessizce indirilir: eşik yeniden aşılırsa yeniden uyarılır.</li>
  * </ul>
- * Olay commit'ten sonra işlenir (BudgetEventLogger, Faz 6'da RabbitMQ); gider rollback olursa uyarı gitmez.
+ * Olay commit'ten sonra işlenir (IntegrationEventRelay → RabbitMQ); gider rollback olursa uyarı gitmez.
  */
 @Slf4j
 @Component

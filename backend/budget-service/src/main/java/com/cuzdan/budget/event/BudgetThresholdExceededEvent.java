@@ -1,5 +1,6 @@
 package com.cuzdan.budget.event;
 
+import com.cuzdan.common.messaging.IntegrationEvent;
 import java.math.BigDecimal;
 import java.time.YearMonth;
 
@@ -15,9 +16,14 @@ import java.time.YearMonth;
  */
 public record BudgetThresholdExceededEvent(Long userId, Long budgetId, Long categoryId, String categoryName,
                                            YearMonth period, BigDecimal limitAmount, BigDecimal spentAmount,
-                                           BigDecimal percent, int alertLevel) {
+                                           BigDecimal percent, int alertLevel) implements IntegrationEvent {
 
     public static final String EVENT_TYPE = "budget.threshold.exceeded";
+
+    @Override
+    public String eventType() {
+        return EVENT_TYPE;
+    }
 
     /** Limit aşıldı mı (alertLevel 100); değilse uyarı eşiğine ulaşıldı. */
     public boolean exceeded() {

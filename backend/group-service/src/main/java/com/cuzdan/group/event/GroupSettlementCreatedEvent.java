@@ -1,5 +1,6 @@
 package com.cuzdan.group.event;
 
+import com.cuzdan.common.messaging.IntegrationEvent;
 import java.math.BigDecimal;
 
 /**
@@ -7,7 +8,13 @@ import java.math.BigDecimal;
  * "X sana Y TL ödediğini bildirdi, onayla" bildirimi üretir.
  */
 public record GroupSettlementCreatedEvent(Long settlementId, Long groupId, String groupName, Long fromUserId,
-                                          String fromName, Long toUserId, BigDecimal amount, String note) {
+                                          String fromName, Long toUserId, BigDecimal amount, String note)
+        implements IntegrationEvent {
 
     public static final String EVENT_TYPE = "group.settlement.created";
+
+    @Override
+    public String eventType() {
+        return EVENT_TYPE;
+    }
 }

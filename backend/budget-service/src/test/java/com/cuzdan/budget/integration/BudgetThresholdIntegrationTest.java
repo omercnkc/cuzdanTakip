@@ -9,6 +9,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.cuzdan.budget.event.BudgetThresholdExceededEvent;
 import com.cuzdan.budget.service.BudgetThresholdChecker;
 import com.cuzdan.budget.support.AbstractIntegrationTest;
+import com.cuzdan.budget.support.RabbitEventProbe;
+import com.cuzdan.common.messaging.MessagingConstants;
+import java.time.Duration;
+import java.util.Map;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -30,7 +36,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Bütçe eşiği uçtan uca (3.6): gerçek HTTP istekleri, gerçek şema ve olayı commit SONRASI toplayan bir dinleyici
- * (BudgetEventLogger ile aynı mekanizma). Böylece "olay yalnızca commit edilirse gider" kuralı da sınanır.
+ * (RabbitMQ adaptörü IntegrationEventRelay ile aynı mekanizma). Böylece "olay yalnızca commit edilirse gider"
+ * kuralı da sınanır.
  */
 class BudgetThresholdIntegrationTest extends AbstractIntegrationTest {
 
@@ -60,6 +67,10 @@ class BudgetThresholdIntegrationTest extends AbstractIntegrationTest {
     private BudgetThresholdChecker checker;
     @Autowired
     private TransactionTemplate transactionTemplate;
+    @Autowired
+    private RabbitAdmin rabbitAdmin;
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
 
     private long groceryBudget;
 
@@ -94,6 +105,38 @@ class BudgetThresholdIntegrationTest extends AbstractIntegrationTest {
         assertThat(collector.events).hasSize(2);
         assertThat(collector.events.get(1).alertLevel()).isEqualTo(100);
         assertThat(lastAlertLevel()).isEqualTo(100);
+    }
+
+    @Test
+    void uyariRabbitMqyaZarflaVeCorrelationIdIleGider() throws Exception {
+        try (RabbitEventProbe probe = RabbitEventProbe.listen(rabbitAdmin, rabbitTemplate, "budget.#")) {
+            as(post("/api/transactions").header("X-Correlation-Id", "corr-budget-0001"), """
+                    {"type":"EXPENSE","categoryId":%d,"amount":"850.00","transactionDate":"2026-12-04"}""".formatted(GROCERY))
+                    .andExpect(status().isCreated());
+
+            RabbitEventProbe.Received received = probe.next(Duration.ofSeconds(10));
+            assertThat(received).isNotNull();
+            assertThat(received.envelope().eventType()).isEqualTo("budget.threshold.exceeded");
+            assertThat(received.envelope().producer()).isEqualTo("budget-service");
+            assertThat(received.envelope().correlationId()).isEqualTo("corr-budget-0001");
+            assertThat(received.header(MessagingConstants.HEADER_CORRELATION_ID)).hasToString("corr-budget-0001");
+            Map<String, Object> payload = received.envelope().payload();
+            assertThat(payload).containsEntry("userId", (int) USER).containsEntry("alertLevel", 80)
+                    .containsEntry("categoryName", "Market").containsEntry("period", "2026-12");
+            assertThat(((Number) payload.get("spentAmount")).doubleValue()).isEqualTo(850.0);
+
+            // Rollback: olay yayınlanmaz
+            transactionTemplate.executeWithoutResult(status -> {
+                jdbc.update("""
+                        INSERT INTO transactions (user_id, category_id, type, amount, currency, transaction_date,
+                            source, created_at, updated_at)
+                        VALUES (?, ?, 'EXPENSE', 500, 'TRY', '2026-12-10', 'MANUAL', UTC_TIMESTAMP(6),
+                            UTC_TIMESTAMP(6))""", USER, GROCERY);
+                checker.check(USER, LocalDate.parse("2026-12-10"));
+                status.setRollbackOnly();
+            });
+            assertThat(probe.next(Duration.ofSeconds(1))).isNull();
+        }
     }
 
     @Test

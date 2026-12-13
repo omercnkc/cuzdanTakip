@@ -1,5 +1,6 @@
 package com.cuzdan.group.event;
 
+import com.cuzdan.common.messaging.IntegrationEvent;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -12,9 +13,14 @@ import java.util.List;
  *
  * @param groups en büyük borç önce; boş olmaz
  */
-public record DebtReminderEvent(Long userId, List<GroupDebt> groups) {
+public record DebtReminderEvent(Long userId, List<GroupDebt> groups) implements IntegrationEvent {
 
     public static final String EVENT_TYPE = "group.debt.reminder";
+
+    @Override
+    public String eventType() {
+        return EVENT_TYPE;
+    }
 
     /** @param amount onay bekleyen ödemeler düşüldükten sonra kalan borç (pozitif, 2 ondalık) */
     public record GroupDebt(Long groupId, String groupName, BigDecimal amount, String currency) {

@@ -15,6 +15,11 @@
     <description>Kimlik doğrulama, kullanıcılar, admin, duyurular</description>
 
     <dependencies>
+        <!-- Faz 6: olaylar commit sonrası RabbitMQ'ya (cuzdan.events) yayınlanır; altyapı common-lib'de -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-rabbitmq</artifactId>
+        </dependency>
         <!-- Ortak hata yönetimi, güvenlik, BaseEntity (auto-configuration ile devreye girer) -->
         <dependency>
             <groupId>com.cuzdan</groupId>

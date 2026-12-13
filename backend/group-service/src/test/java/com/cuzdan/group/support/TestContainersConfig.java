@@ -5,6 +5,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.annotation.Bean;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.mysql.MySQLContainer;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 /**
  * Entegrasyon testlerinin altyapısı: üretimle aynı MySQL sürümü (docker-compose: mysql:8.4).
@@ -25,5 +26,12 @@ public class TestContainersConfig {
     @ServiceConnection(name = "redis")
     GenericContainer<?> redis() {
         return new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
+    }
+
+    /** Faz 6: olaylar commit sonrası buraya yayınlanır; testler {@link RabbitEventProbe} ile yakalar. */
+    @Bean
+    @ServiceConnection
+    RabbitMQContainer rabbit() {
+        return new RabbitMQContainer("rabbitmq:3-management");
     }
 }

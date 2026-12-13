@@ -1,5 +1,6 @@
 package com.cuzdan.group.event;
 
+import com.cuzdan.common.messaging.IntegrationEvent;
 import com.cuzdan.group.entity.ExpenseCategory;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -16,7 +17,12 @@ import java.util.List;
 public record GroupExpenseUpdatedEvent(Long expenseId, long version, Long groupId, String groupName, Long actorId,
                                        String actorName, Long paidByUserId, BigDecimal amount, String currency,
                                        String description, ExpenseCategory category, LocalDate expenseDate,
-                                       List<ExpenseShareItem> shares) {
+                                       List<ExpenseShareItem> shares) implements IntegrationEvent {
 
     public static final String EVENT_TYPE = "group.expense.updated";
+
+    @Override
+    public String eventType() {
+        return EVENT_TYPE;
+    }
 }

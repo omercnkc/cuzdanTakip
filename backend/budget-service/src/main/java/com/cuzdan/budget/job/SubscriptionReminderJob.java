@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
  * {@code subscription.charged} bildirimi zaten haber verir. Bitiş tarihinden sonraya düşen (hiç olmayacak)
  * ödeme hatırlatılmaz.
  *
- * <p>Okuma transaction'ı içinde çalışır: olaylar commit sonrası dinleyicilere ulaşır (BudgetEventLogger, Faz 6'da RabbitMQ).
+ * <p>Okuma transaction'ı içinde çalışır: olaylar commit sonrası dinleyicilere ulaşır (IntegrationEventRelay → RabbitMQ).
  */
 @Component
 public class SubscriptionReminderJob extends AbstractJob {

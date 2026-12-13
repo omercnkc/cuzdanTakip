@@ -1,5 +1,6 @@
 package com.cuzdan.group.event;
 
+import com.cuzdan.common.messaging.IntegrationEvent;
 import java.math.BigDecimal;
 
 /**
@@ -10,11 +11,13 @@ import java.math.BigDecimal;
  * @param confirmed true: onaylandı (bakiyeye girdi), false: reddedildi
  */
 public record GroupSettlementRespondedEvent(Long settlementId, Long groupId, String groupName, Long fromUserId,
-                                            Long toUserId, String toName, BigDecimal amount, boolean confirmed) {
+                                            Long toUserId, String toName, BigDecimal amount, boolean confirmed)
+        implements IntegrationEvent {
 
     public static final String CONFIRMED = "group.settlement.confirmed";
     public static final String REJECTED = "group.settlement.rejected";
 
+    @Override
     public String eventType() {
         return confirmed ? CONFIRMED : REJECTED;
     }

@@ -191,7 +191,7 @@
 ### Ortak
 - [x] **6.1 common-lib mesajlaşma:** `EventEnvelope`; `ApplicationEvent` → RabbitMQ adaptörü (`@TransactionalEventListener(AFTER_COMMIT)`); correlation id'nin mesaj başlığında taşınması; idempotent tüketici yardımcısı (`processed_events`)
 - [x] **6.2 Topoloji:** `cuzdan.events` exchange, kuyruklar, bağlamalar (binding), `cuzdan.dlx` ve DLQ'lar, retry ayarı (3 deneme, üstel bekleme), JSON converter, publisher confirms
-- [ ] **6.3 Üreticileri bağlama:** auth (`user.*`, `admin.announcement.created`), group (`group.*`), budget (`budget.*`, `subscription.*`, `bill.*`, `monthly.*`)
+- [x] **6.3 Üreticileri bağlama:** auth (`user.*`, `admin.announcement.created`), group (`group.*`), budget (`budget.*`, `subscription.*`, `bill.*`, `monthly.*`) — `admin.announcement.created` yayını, duyuru oluşturma ile birlikte 7.3'te
 
 ### Tüketiciler
 - [ ] **6.4 budget, grup harcamasını yansıtma:** `group.expense.*` → her katılımcının payı için `source=GROUP` gider kaydı oluşturma, güncelleme ve silme (“Grup Harcaması” kategorisi). Bütçe eşiği kontrolü de çalışır

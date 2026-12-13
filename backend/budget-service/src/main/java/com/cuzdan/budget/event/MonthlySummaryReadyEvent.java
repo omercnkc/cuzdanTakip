@@ -1,5 +1,6 @@
 package com.cuzdan.budget.event;
 
+import com.cuzdan.common.messaging.IntegrationEvent;
 import java.math.BigDecimal;
 import java.time.YearMonth;
 
@@ -13,9 +14,14 @@ import java.time.YearMonth;
  */
 public record MonthlySummaryReadyEvent(Long userId, YearMonth period, BigDecimal totalIncome, BigDecimal totalExpense,
                                        BigDecimal net, int transactionCount, TopCategory topCategory,
-                                       BudgetSummary budgets) {
+                                       BudgetSummary budgets) implements IntegrationEvent {
 
     public static final String EVENT_TYPE = "monthly.summary.ready";
+
+    @Override
+    public String eventType() {
+        return EVENT_TYPE;
+    }
 
     /** @param sharePercent bu kategorinin toplam giderdeki payı, bir ondalık */
     public record TopCategory(Long categoryId, String name, BigDecimal amount, BigDecimal sharePercent) {

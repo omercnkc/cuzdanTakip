@@ -1,5 +1,6 @@
 package com.cuzdan.group.event;
 
+import com.cuzdan.common.messaging.IntegrationEvent;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -10,7 +11,13 @@ import java.util.List;
  * @param participantIds silinmeden önce payı olan kullanıcılar
  */
 public record GroupExpenseDeletedEvent(Long expenseId, Long groupId, String groupName, Long actorId, String actorName,
-                                       String description, BigDecimal amount, List<Long> participantIds) {
+                                       String description, BigDecimal amount, List<Long> participantIds)
+        implements IntegrationEvent {
 
     public static final String EVENT_TYPE = "group.expense.deleted";
+
+    @Override
+    public String eventType() {
+        return EVENT_TYPE;
+    }
 }
