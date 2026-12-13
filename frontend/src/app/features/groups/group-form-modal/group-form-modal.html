@@ -4,7 +4,7 @@
   <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
     <form class="modal-content" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="modal-header">
-        <h5 class="modal-title" id="group-form-title">Grup oluştur</h5>
+        <h5 class="modal-title" id="group-form-title">{{ isEdit() ? 'Grubu düzenle' : 'Grup oluştur' }}</h5>
         <button type="button" class="btn-close" aria-label="Kapat" [disabled]="saving()" (click)="cancel()"></button>
       </div>
 
@@ -28,9 +28,11 @@
           <app-field-error [control]="form.controls.description" />
         </div>
 
-        <div class="form-text mt-2">
-          Grubun sahibi sen olursun. Oluşturduktan sonra davet koduyla ya da e-postayla üye davet edebilirsin.
-        </div>
+        @if (!isEdit()) {
+          <div class="form-text mt-2">
+            Grubun sahibi sen olursun. Oluşturduktan sonra davet koduyla ya da e-postayla üye davet edebilirsin.
+          </div>
+        }
       </div>
 
       <div class="modal-footer">
@@ -39,7 +41,7 @@
           @if (saving()) {
             <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
           }
-          Oluştur
+          {{ isEdit() ? 'Kaydet' : 'Oluştur' }}
         </button>
       </div>
     </form>

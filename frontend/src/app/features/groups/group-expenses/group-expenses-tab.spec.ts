@@ -132,7 +132,7 @@ describe('GroupDetailPage + GroupExpensesTab', () => {
     expect(text('[data-testid=my-balance]')).toBe('Borçlusun 45,50 ₺');
     const active = el().querySelector('nav a.active')!;
     expect(active.textContent).toContain('Harcamalar');
-    expect(el().querySelector('nav')!.textContent).toContain('yakında');
+    expect([...el().querySelectorAll('nav a')].map((a) => a.textContent!.trim())).toEqual(['Harcamalar', 'Bakiyeler', 'Ödemeler', 'Üyeler', 'İstatistik']);
   });
 
   it('liste: kategori, ödeyen, tutar, payım; düzenlenemeyen satırda düğme yok', async () => {

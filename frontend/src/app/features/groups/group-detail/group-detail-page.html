@@ -59,16 +59,9 @@
 
   <nav class="nav nav-underline flex-nowrap overflow-x-auto mb-3 border-bottom" aria-label="Grup bölümleri">
     @for (tab of tabs; track tab.path) {
-      @if (tab.soon) {
-        <span class="nav-link text-nowrap disabled" aria-disabled="true" title="Yakında">
-          <i class="bi {{ tab.icon }} me-1" aria-hidden="true"></i>{{ tab.label }}
-          <span class="badge rounded-pill text-bg-light border ms-1 fw-normal">yakında</span>
-        </span>
-      } @else {
-        <a class="nav-link text-nowrap" [routerLink]="tab.path" routerLinkActive="active" ariaCurrentWhenActive="page">
-          <i class="bi {{ tab.icon }} me-1" aria-hidden="true"></i>{{ tab.label }}
-        </a>
-      }
+      <a class="nav-link text-nowrap" [routerLink]="tab.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <i class="bi {{ tab.icon }} me-1" aria-hidden="true"></i>{{ tab.label }}
+      </a>
     }
   </nav>
 

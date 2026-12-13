@@ -1,0 +1,152 @@
+<div class="row g-3">
+  <!-- Üye listesi -->
+  <div class="col-12 col-lg-7">
+    <div class="card">
+      <div class="card-header bg-transparent d-flex align-items-center">
+        <h6 class="mb-0 me-auto">Üyeler</h6>
+        <span class="small text-body-secondary" data-testid="member-count">{{ members().length }} üye</span>
+      </div>
+      <ul class="list-group list-group-flush" data-testid="members">
+        @for (m of members(); track m.userId) {
+          <li class="list-group-item d-flex align-items-center gap-3" [attr.aria-label]="'Üye: ' + m.displayName">
+            <div class="avatar flex-shrink-0 bg-primary-subtle text-primary" aria-hidden="true">{{ initials(m.displayName) }}</div>
+            <div class="member-info">
+              <div class="fw-semibold text-truncate">
+                {{ m.displayName }}{{ m.userId === me() ? ' (sen)' : '' }}
+                @if (m.role === 'OWNER') {
+                  <span class="badge text-bg-light border ms-1">Sahip</span>
+                }
+              </div>
+              <div class="small text-body-secondary text-truncate" [title]="m.email">{{ m.email }}</div>
+              <div class="small text-body-secondary">{{ m.joinedAt | date: 'd MMM y' }} katıldı</div>
+            </div>
+            <div class="text-end flex-shrink-0">
+              <div class="fw-semibold tabular-nums" [class]="'fw-semibold tabular-nums ' + toneClass[tone(m.balance)]" data-testid="balance">
+                {{ m.balance | money: currency() : true }}
+              </div>
+              @if (canManage() && m.userId !== me()) {
+                <div class="text-nowrap mt-1" data-testid="member-actions">
+                  <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="busy()"
+                          [attr.aria-label]="'Sahip yap: ' + m.displayName" title="Sahipliği devret"
+                          (click)="transferOwnership(m)"><i class="bi bi-person-check" aria-hidden="true"></i></button>
+                  <button type="button" class="btn btn-sm btn-outline-danger ms-1" [disabled]="busy() || !isSettled(m)"
+                          [attr.aria-label]="'Çıkar: ' + m.displayName"
+                          [title]="isSettled(m) ? 'Gruptan çıkar' : 'Bakiyesi 0 olmayan üye çıkarılamaz'"
+                          (click)="removeMember(m)"><i class="bi bi-person-dash" aria-hidden="true"></i></button>
+                </div>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li class="list-group-item placeholder-glow" aria-hidden="true">
+            <span class="placeholder col-6 rounded"></span>
+          </li>
+        }
+      </ul>
+      @if (canManage()) {
+        <div class="card-footer bg-transparent small text-body-secondary">
+          <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Bakiyesi 0 olmayan üye çıkarılamaz; önce borç/alacak kapatılmalı.
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5 d-flex flex-column gap-3">
+    @if (canManage()) {
+      <!-- Davet (yalnızca OWNER) -->
+      <div class="card" data-testid="invite-card">
+        <div class="card-header bg-transparent"><h6 class="mb-0">Üye davet et</h6></div>
+        <div class="card-body">
+          @if (group()?.inviteCode; as code) {
+            <div class="small text-body-secondary mb-1">Davet kodu</div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+              <span class="invite-code user-select-all me-auto" data-testid="invite-code">{{ code }}</span>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="copyCode()">
+                <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Kopyala
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="busy()" (click)="regenerateCode()">
+                <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Yenile
+              </button>
+            </div>
+          }
+
+          <form [formGroup]="inviteForm" (ngSubmit)="invite()" novalidate>
+            <label for="invite-email" class="form-label small mb-1">E-postayla davet</label>
+            @if (inviteError(); as message) {
+              <div class="alert alert-danger py-1 small" role="alert">{{ message }}</div>
+            }
+            <div class="input-group">
+              <input id="invite-email" type="email" class="form-control" autocomplete="off" placeholder="ornek@eposta.com"
+                     formControlName="email"
+                     [class.is-invalid]="inviteForm.controls.email.touched && inviteForm.controls.email.invalid" />
+              <button type="submit" class="btn btn-primary" [disabled]="inviting()">
+                @if (inviting()) {
+                  <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                }
+                Davet et
+              </button>
+            </div>
+            <app-field-error [control]="inviteForm.controls.email" />
+            <div class="form-text">Kayıtlı değilse, bu e-postayla kayıt olunca davetlerinde görür. Davet 7 gün geçerli.</div>
+          </form>
+
+          @if (invitations().length > 0) {
+            <div class="small text-body-secondary mt-3 mb-1">Bekleyen davetler</div>
+            <ul class="list-group" data-testid="invitations">
+              @for (inv of invitations(); track inv.id) {
+                <li class="list-group-item d-flex align-items-center gap-2 py-2">
+                  <div class="me-auto min-w-0">
+                    <div class="text-truncate">{{ inv.inviteeEmail }}</div>
+                    <div class="small text-body-secondary">
+                      {{ inv.expiresAt | date: 'd MMM' }} tarihine kadar
+                      @if (!inv.registered) { · <span class="text-warning-emphasis">henüz kayıtlı değil</span> }
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-link text-danger" [disabled]="busy()"
+                          [attr.aria-label]="'Daveti iptal et: ' + inv.inviteeEmail" (click)="cancelInvitation(inv.id, inv.inviteeEmail)">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+
+      <!-- Grup ayarları (yalnızca OWNER) -->
+      <div class="card" data-testid="settings-card">
+        <div class="card-header bg-transparent"><h6 class="mb-0">Grup ayarları</h6></div>
+        <div class="card-body d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-outline-secondary" [disabled]="busy()" (click)="editing.set(true)">
+            <i class="bi bi-pencil me-1" aria-hidden="true"></i>Düzenle
+          </button>
+          <button type="button" class="btn btn-outline-danger" [disabled]="busy()" (click)="archive()">
+            <i class="bi bi-archive me-1" aria-hidden="true"></i>Arşivle
+          </button>
+          <div class="form-text w-100 mb-0">Arşivlemek için tüm bakiyeler 0 olmalı ve onay bekleyen ödeme olmamalı.</div>
+        </div>
+      </div>
+    }
+
+    @if (!store.readOnly() && group()) {
+      <!-- Gruptan ayrıl (herkes) -->
+      <div class="card border-danger-subtle" data-testid="leave-card">
+        <div class="card-body">
+          <h6>Gruptan ayrıl</h6>
+          @if (leaveBlocker(); as reason) {
+            <p class="small text-body-secondary mb-2" data-testid="leave-blocker">{{ reason }}</p>
+          } @else {
+            <p class="small text-body-secondary mb-2">Bakiyen 0; gruptan ayrılabilirsin.</p>
+          }
+          <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="busy() || leaveBlocker() !== null" (click)="leave()">
+            <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Ayrıl
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+@if (editing() && group(); as g) {
+  <app-group-form-modal [group]="g" (saved)="onEdited()" (closed)="editing.set(false)" />
+}

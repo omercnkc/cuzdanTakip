@@ -61,4 +61,20 @@ describe('GroupFormModal', () => {
     fixture.detectChanges();
     expect(errors()).toEqual(['Grup adı en fazla 100 karakter olabilir']);
   });
+  it('düzenleme: başlık ve alanlar dolu, PUT gider', () => {
+    fixture = TestBed.createComponent(GroupFormModal);
+    fixture.componentRef.setInput('group', { id: 5, name: 'Ev', description: 'Kira' } as Group);
+    fixture.detectChanges();
+    expect(el().querySelector('.modal-title')!.textContent).toContain('Grubu düzenle');
+    expect(el().querySelector<HTMLInputElement>('#group-name')!.value).toBe('Ev');
+    expect(el().querySelector<HTMLTextAreaElement>('#group-description')!.value).toBe('Kira');
+    expect(el().querySelector('button[type=submit]')!.textContent).toContain('Kaydet');
+
+    fill('#group-name', 'Ev arkadaşları');
+    fill('#group-description', '');
+    submit();
+    const req = http.expectOne({ method: 'PUT', url: '/api/groups/5' });
+    expect(req.request.body).toEqual({ name: 'Ev arkadaşları', description: null });
+    req.flush({ id: 5, name: 'Ev arkadaşları' } as Group);
+  });
 });

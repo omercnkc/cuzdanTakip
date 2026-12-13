@@ -1,4 +1,4 @@
-import { Component, effect, ElementRef, inject, output, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, OnInit, output, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FieldError } from '../../../shared/forms/field-error';
 import { applyServerErrors } from '../../../shared/forms/server-errors';
@@ -6,8 +6,8 @@ import { Group } from '../group.models';
 import { GroupsService } from '../groups.service';
 
 /**
- * Grup oluşturma penceresi (5.15). Ad zorunlu (en fazla 100), açıklama isteğe bağlı (en fazla 255); sınırlar
- * backend'deki GroupRequest ile aynı. Düzenleme grup detayının Üyeler sekmesinde (5.18) eklenecek.
+ * Grup oluşturma (5.15) ve düzenleme (5.18, Üyeler sekmesinde OWNER) penceresi. Ad zorunlu (en fazla 100),
+ * açıklama isteğe bağlı (en fazla 255); sınırlar backend'deki GroupRequest ile aynı.
  */
 @Component({
   selector: 'app-group-form-modal',
@@ -15,15 +15,18 @@ import { GroupsService } from '../groups.service';
   host: { '(document:keydown.escape)': 'cancel()' },
   templateUrl: './group-form-modal.html',
 })
-export class GroupFormModal {
+export class GroupFormModal implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly groups = inject(GroupsService);
 
+  /** Düzenlenecek grup; null: yeni grup. */
+  readonly group = input<Group | null>(null);
   readonly saved = output<Group>();
   readonly closed = output<void>();
 
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
+  protected readonly isEdit = computed(() => this.group() !== null);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
   protected readonly form = this.fb.group({
@@ -33,6 +36,13 @@ export class GroupFormModal {
 
   constructor() {
     effect(() => this.nameInput()?.nativeElement.focus());
+  }
+
+  ngOnInit(): void {
+    const group = this.group();
+    if (group) {
+      this.form.setValue({ name: group.name, description: group.description ?? '' });
+    }
   }
 
   protected submit(): void {
@@ -51,7 +61,10 @@ export class GroupFormModal {
     }
 
     this.saving.set(true);
-    this.groups.create({ name: name.trim(), description: description.trim() || null }).subscribe({
+    const request = { name: name.trim(), description: description.trim() || null };
+    const current = this.group();
+    const call = current ? this.groups.update(current.id, request) : this.groups.create(request);
+    call.subscribe({
       next: (group) => {
         this.saving.set(false);
         this.saved.emit(group);

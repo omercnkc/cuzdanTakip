@@ -9,17 +9,15 @@ interface Tab {
   path: string;
   label: string;
   icon: string;
-  /** Henüz yapılmamış sekme: tıklanamaz, "yakında" olarak görünür. */
-  soon?: boolean;
 }
 
-/** Plan §14.2 #11. Üyeler/İstatistik 5.18'de açılır. */
+/** Plan §14.2 #11. */
 const TABS: Tab[] = [
   { path: 'expenses', label: 'Harcamalar', icon: 'bi-receipt' },
   { path: 'balances', label: 'Bakiyeler', icon: 'bi-arrow-left-right' },
   { path: 'settlements', label: 'Ödemeler', icon: 'bi-cash-coin' },
-  { path: 'members', label: 'Üyeler', icon: 'bi-people', soon: true },
-  { path: 'stats', label: 'İstatistik', icon: 'bi-bar-chart', soon: true },
+  { path: 'members', label: 'Üyeler', icon: 'bi-people' },
+  { path: 'stats', label: 'İstatistik', icon: 'bi-bar-chart' },
 ];
 
 /**
