@@ -13,7 +13,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** Kullanıcıya gösterilen tek bir bildirim (plan §7.4). Olaylardan üretilir; okundu bilgisi 6.8'de değişir. */
+/** Kullanıcıya gösterilen tek bir bildirim (plan §7.4). Olaylardan üretilir; kullanıcı okundu işaretler (6.8). */
 @Entity
 @Table(name = "notifications")
 @Getter
@@ -61,5 +61,13 @@ public class Notification {
         this.refType = refType;
         this.refId = refId;
         this.createdAt = createdAt;
+    }
+
+    /** Zaten okunmuşsa ilk okunma zamanı korunur (tekrar istek idempotent). */
+    public void markRead(Instant now) {
+        if (!read) {
+            read = true;
+            readAt = now;
+        }
     }
 }

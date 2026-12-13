@@ -73,6 +73,18 @@ public class NotificationPreference {
         }
     }
 
+    /** PUT /api/notifications/preferences: hepsi birlikte değişir (kapatılamayan türler hariç). */
+    public void update(boolean emailEnabled, boolean budgetAlerts, boolean subscriptionReminders,
+                       boolean billReminders, boolean groupUpdates, boolean debtReminders, Instant now) {
+        this.emailEnabled = emailEnabled;
+        this.budgetAlerts = budgetAlerts;
+        this.subscriptionReminders = subscriptionReminders;
+        this.billReminders = billReminders;
+        this.groupUpdates = groupUpdates;
+        this.debtReminders = debtReminders;
+        this.updatedAt = now;
+    }
+
     /** Tercih kontrolü: bu tür bildirim bu kullanıcıya üretilsin mi? */
     public boolean allows(NotificationType type) {
         if (isDeactivated()) {

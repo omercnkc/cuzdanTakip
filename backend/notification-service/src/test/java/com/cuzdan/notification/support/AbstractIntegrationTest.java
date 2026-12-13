@@ -1,9 +1,14 @@
 package com.cuzdan.notification.support;
 
 import com.cuzdan.common.event.EventEnvelope;
+import com.cuzdan.common.security.JwtClaimNames;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import java.nio.charset.StandardCharsets;
 import com.cuzdan.common.messaging.MessagingConstants;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Date;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
@@ -11,28 +16,35 @@ import org.junit.jupiter.api.AfterEach;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * notification-service entegrasyon testlerinin ortak tabanı: uygulama Flyway şemasıyla Testcontainers MySQL'e ve
  * RabbitMQ'ya karşı açılır (ddl-auto=validate). Olaylar üreticilerin yazdığı biçimde (zarf + type başlığı) ana
  * exchange'e gönderilir; tüketici kuyruktan alıp işler. auth-service yerine {@link FakeAuthService} çalışır (S5).
- * Docker yoksa testler atlanır. Her testten sonra tablolar boşaltılır.
+ * REST uçları MockMvc ile, imzalı JWT taşıyarak çağrılır. Docker yoksa testler atlanır. Her testten sonra tablolar
+ * ve notif:* anahtarları boşaltılır.
  */
 @SpringBootTest(properties = {
-        "cuzdan.security.jwt-secret=integration-test-secret-at-least-32-bytes-long!!",
+        "cuzdan.security.jwt-secret=" + AbstractIntegrationTest.SECRET,
         "cuzdan.security.internal-api-key=test-internal-key",
         "spring.datasource.password=unused",
+        "spring.data.redis.password=",
         "eureka.client.enabled=false"
 })
+@AutoConfigureMockMvc
 @Import(TestContainersConfig.class)
 @Testcontainers(disabledWithoutDocker = true)
 public abstract class AbstractIntegrationTest {
 
+    static final String SECRET = "integration-test-secret-at-least-32-bytes-long!!";
     protected static final String CORRELATION_ID = "corr-notify-0001";
 
     /** Feign istemcisi Eureka yerine doğrudan bu adrese gider. */
@@ -42,6 +54,10 @@ public abstract class AbstractIntegrationTest {
     protected JdbcTemplate jdbc;
     @Autowired
     protected RabbitTemplate rabbitTemplate;
+    @Autowired
+    protected MockMvc mvc;
+    @Autowired
+    protected StringRedisTemplate redis;
 
     @DynamicPropertySource
     static void authServiceUrl(DynamicPropertyRegistry registry) {
@@ -54,6 +70,25 @@ public abstract class AbstractIntegrationTest {
         jdbc.update("DELETE FROM notifications");
         jdbc.update("DELETE FROM notification_preferences");
         jdbc.update("DELETE FROM processed_events");
+        var keys = redis.keys("notif:*");
+        if (!keys.isEmpty()) {
+            redis.delete(keys);
+        }
+    }
+
+    /** Gateway'den geçmiş gibi imzalı access token; JwtAuthenticationFilter bunu CurrentUser'a çevirir. */
+    protected static String bearer(long userId) {
+        Instant now = Instant.now();
+        String jwt = Jwts.builder()
+                .subject(String.valueOf(userId))
+                .claim(JwtClaimNames.EMAIL, "kullanici" + userId + "@example.com")
+                .claim(JwtClaimNames.ROLE, "USER")
+                .id("jti-" + userId + "-" + now.toEpochMilli())
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plus(Duration.ofMinutes(15))))
+                .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
+                .compact();
+        return "Bearer " + jwt;
     }
 
     protected UUID send(String type, Map<String, Object> payload) {

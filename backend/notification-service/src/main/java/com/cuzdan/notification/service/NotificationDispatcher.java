@@ -40,6 +40,7 @@ public class NotificationDispatcher {
     private final NotificationRepository notificationRepository;
     private final NotificationPreferenceRepository preferenceRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final UnreadCountCache unreadCountCache;
     private final Clock clock;
 
     /**
@@ -63,6 +64,7 @@ public class NotificationDispatcher {
                 .map(d -> new Notification(d.userId(), d.type(), d.title(), d.message(), d.refType(), d.refId(), now))
                 .toList();
         notificationRepository.saveAll(allowed);
+        unreadCountCache.evictAfterCommit(allowed.stream().map(Notification::getUserId).toList());
         if (allowed.size() < drafts.size()) {
             log.debug("Tercih nedeniyle atlanan bildirim: {}/{}", drafts.size() - allowed.size(), drafts.size());
         }
@@ -102,6 +104,7 @@ public class NotificationDispatcher {
             ps.setString(4, draft.message());
             ps.setObject(5, now);
         });
+        unreadCountCache.evictAfterCommit(recipients);
         return recipients.size();
     }
 
