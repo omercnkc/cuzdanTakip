@@ -98,6 +98,31 @@ Dışarıya yalnızca frontend (nginx) açılır; gateway ve servisler yalnızca
 Oturum çerezi `Secure` olduğundan uygulamayı `localhost` üzerinden açın (tarayıcılar yalnızca localhost'u
 HTTPS'siz güvenli sayar).
 
+### Demo verisi (sunum için)
+
+`dev` profiliyle açınca `demo-seed` konteyneri servisler hazır olduğunda demo verisini API üzerinden yükleyip çıkar:
+
+```bash
+docker compose --profile dev up -d --build
+docker logs -f cuzdan-demo-seed          # "Tamam." yazınca hazır
+```
+
+| Kullanıcı | İçerik |
+|---|---|
+| `ayse@demo.local` | Son 4 ayın gelir/giderleri, 4 bütçe (biri aşılmış, biri uyarıda), 4 abonelik, 3 fatura (ödenmiş, gecikmiş, yaklaşan); "Ev Arkadaşları" grubunun sahibi |
+| `mehmet@demo.local` | Kişisel işlemler; "Ev Arkadaşları"na davet koduyla katılır, onay bekleyen bir ödemesi var; "Kaş Tatili" grubunun sahibi |
+| `zeynep@demo.local` | Kişisel işlemler; "Ev Arkadaşları"na e-posta davetiyle katılır, onaylanmış bir ödemesi var |
+
+Şifre `.env` içindeki `DEMO_PASSWORD` (varsayılan `Demo12345`). Tekrar çalıştırmak veriyi çoğaltmaz. Demo verisini
+silip baştan yüklemek için:
+
+```bash
+docker exec -i cuzdan-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < infra/demo/reset.sql
+docker compose --profile dev up demo-seed
+```
+
+Yerel geliştirmede aynı betik doğrudan çalışır (Node 22+): `API_URL=http://localhost:8080 node infra/demo/seed.mjs`
+
 ### Yerel geliştirme (servisler IDE'den)
 
 **Gereksinimler:** Docker, Java 21, Node.js 22+. Maven kurmanız gerekmez: proje Maven Wrapper (`backend/mvnw`) ile gelir.
@@ -147,7 +172,7 @@ cuzdanTakip/
 │   ├── group-service/
 │   └── notification-service/
 ├── frontend/                  # Angular uygulaması
-├── infra/                     # MySQL init betikleri
+├── infra/                     # MySQL init, performans ve demo verisi betikleri
 ├── docker-compose.yml
 └── PROJE_PLANI.md             # Detaylı tasarım dokümanı
 ```
