@@ -80,6 +80,16 @@ class JwtAuthenticationGlobalFilterTest {
         JwtClaims claims = exchange.getAttribute(GatewayAttributes.JWT_CLAIMS);
         assertThat(claims.userId()).isEqualTo(7L);
         verify(redis).hasKey("auth:blacklist:jti-1");
+        verify(redis).hasKey("auth:banned:7");
+    }
+
+    @Test
+    void bannedUser_anyOfTheirTokensIsRejected() {
+        when(redis.hasKey("auth:banned:7")).thenReturn(Mono.just(true));
+
+        expectError(filter.filter(exchange("/api/transactions", token("USER", "jti-baska-cihaz")), chain),
+                CommonErrorCode.AUTH_TOKEN_REVOKED);
+        assertThat(forwarded).isFalse();
     }
 
     @Test

@@ -32,6 +32,9 @@ import reactor.core.publisher.Mono;
  * Hatalar Mono.error ile GatewayErrorHandler'a bırakılır (standart ErrorResponse).
  * Kara liste (Faz 1.10): logout / şifre değişimiyle iptal edilen token'ın jti'si auth-service tarafından
  * {@code auth:blacklist:{jti}} olarak yazılır; burada varsa 401 AUTH_TOKEN_REVOKED.
+ * Engelleme (Faz 7.1): admin bir kullanıcıyı engelleyince {@code auth:banned:{userId}} yazılır; o kullanıcının
+ * henüz süresi dolmamış tüm token'ları da aynı 401 ile reddedilir. Frontend 401'de refresh dener; refresh token'lar
+ * silindiği için o da başarısız olur ve kullanıcı giriş ekranına düşer (girişte USER_BANNED mesajını görür).
  * Redis'e ulaşılamazsa istek geçirilir (fail-open) ve hata loglanır: Redis kesintisinde tüm kullanıcıları
  * dışarı atmak yerine, iptal edilmiş bir token'ın en fazla kalan ömrü (≤ 15 dk) kadar çalışması kabul edilir.
  */
@@ -80,7 +83,7 @@ public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
             return Mono.error(new ForbiddenException(CommonErrorCode.ACCESS_DENIED));
         }
         JwtClaims verified = claims;
-        return isRevoked(claims.jti()).flatMap(revoked -> {
+        return isRevoked(claims).flatMap(revoked -> {
             if (revoked) {
                 return Mono.error(new UnauthorizedException(CommonErrorCode.AUTH_TOKEN_REVOKED));
             }
@@ -89,14 +92,18 @@ public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
         });
     }
 
-    private Mono<Boolean> isRevoked(String jti) {
-        if (jti == null) {
-            return Mono.just(false);
-        }
-        return redis.hasKey(AuthRedisKeys.blacklist(jti))
+    /** Token kara listede mi ya da sahibi engelli mi? İki anahtar paralel sorulur (Mono.zip). */
+    private Mono<Boolean> isRevoked(JwtClaims claims) {
+        Mono<Boolean> blacklisted = claims.jti() == null ? Mono.just(false) : exists(AuthRedisKeys.blacklist(claims.jti()));
+        Mono<Boolean> banned = claims.userId() == null ? Mono.just(false) : exists(AuthRedisKeys.banned(claims.userId()));
+        return Mono.zip(blacklisted, banned, Boolean::logicalOr);
+    }
+
+    private Mono<Boolean> exists(String key) {
+        return redis.hasKey(key)
                 .defaultIfEmpty(false)
                 .onErrorResume(ex -> {
-                    log.error("Kara liste kontrolü yapılamadı (Redis), istek geçiriliyor: {}", ex.toString());
+                    log.error("İptal kontrolü yapılamadı (Redis, {}), istek geçiriliyor: {}", key, ex.toString());
                     return Mono.just(false);
                 });
     }

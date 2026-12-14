@@ -80,6 +80,20 @@ public class User extends BaseEntity {
         this.status = UserStatus.PASSIVE;
     }
 
+    /** Admin engellemesi (Faz 7.1): giriş ve refresh USER_BANNED ile reddedilir. */
+    public void ban() {
+        this.status = UserStatus.BANNED;
+    }
+
+    /** Admin engeli kaldırır. Kapatılmış hesap (PASSIVE) bununla açılmaz; servis bunu önceden reddeder. */
+    public void activate() {
+        this.status = UserStatus.ACTIVE;
+    }
+
+    public void changeRole(Role role) {
+        this.role = role;
+    }
+
     public void recordLogin(Instant at) {
         this.lastLoginAt = at;
     }

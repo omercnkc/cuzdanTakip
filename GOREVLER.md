@@ -220,7 +220,7 @@
 **Hedef:** Sınırlı yetkili yönetim paneli (finansal veriye erişim yok).
 
 ### Backend
-- [ ] **7.1 Kullanıcı yönetimi:** filtreli ve sayfalı liste, detay, durum ve rol değiştirme. Kurallar: admin kendini engelleyemez, son admin'in rolü kaldırılamaz. Engellenen kullanıcının oturumu hemen düşer (`auth:banned:{userId}` anahtarı gateway'de kontrol edilir; refresh token'ları silinir)
+- [x] **7.1 Kullanıcı yönetimi:** filtreli ve sayfalı liste, detay, durum ve rol değiştirme. Kurallar: admin kendini engelleyemez, son admin'in rolü kaldırılamaz. Engellenen kullanıcının oturumu hemen düşer (`auth:banned:{userId}` anahtarı gateway'de kontrol edilir; refresh token'ları silinir)
 - [ ] **7.2 İstatistikler:** budget ve group'ta `/internal/stats`; auth'ta Feign S6 ve S7 (fallback ile) üzerinden `/api/admin/dashboard`; aylık kayıt grafiği verisi
 - [ ] **7.3 Duyurular:** oluşturma ve geçmiş listesi; `admin.announcement.created`
 - [ ] **7.4 Testler:** admin yetki testleri (USER → 403), kural testleri

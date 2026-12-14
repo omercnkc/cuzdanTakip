@@ -19,7 +19,15 @@ public enum AuthErrorCode implements ErrorCode {
     USER_DEACTIVATED(HttpStatus.FORBIDDEN, "Bu hesap kapatılmıştır"),
     /** Hesap kapatma (S8): group-service'teki aynı adlı kodla aynı anlam; frontend tek mesajla gösterir. */
     GROUP_BALANCE_NOT_ZERO(HttpStatus.UNPROCESSABLE_CONTENT,
-            "Gruplardaki bakiyeniz sıfır değil; hesabı kapatmadan önce borç ve alacaklarınızı kapatın");
+            "Gruplardaki bakiyeniz sıfır değil; hesabı kapatmadan önce borç ve alacaklarınızı kapatın"),
+
+    // ---------- admin kullanıcı yönetimi (Faz 7.1) ----------
+    ADMIN_CANNOT_CHANGE_OWN_STATUS(HttpStatus.UNPROCESSABLE_CONTENT, "Kendi hesabınızın durumunu değiştiremezsiniz"),
+    /** Son aktif admin'in rolü kaldırılamaz ve engellenemez: panel yöneticisiz kalır. */
+    LAST_ADMIN(HttpStatus.UNPROCESSABLE_CONTENT, "Sistemde başka aktif yönetici olmadığı için bu işlem yapılamaz"),
+    /** Kullanıcının kendi kapattığı hesap (PASSIVE) admin tarafından açılamaz ya da engellenemez. */
+    USER_ACCOUNT_CLOSED(HttpStatus.CONFLICT, "Kullanıcı hesabını kapatmış; durumu değiştirilemez"),
+    INVALID_SORT_FIELD(HttpStatus.BAD_REQUEST, "\"{0}\" alanına göre sıralanamaz. Geçerli alanlar: {1}");
 
     private final HttpStatus httpStatus;
     private final String defaultMessage;
