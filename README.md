@@ -159,6 +159,18 @@ Hızlı kontrol: `curl localhost:8080/api/budget/ping` → `{"service":"budget-s
 | http://localhost:15672 | RabbitMQ paneli |
 | http://localhost:4200/api/docs | Swagger: dört servisin API dokümanı tek sayfada (Docker'da http://localhost/api/docs) |
 
+## 🧪 Testler
+
+```bash
+cd backend && ./mvnw verify              # birim + entegrasyon testleri (Docker gerekir: Testcontainers)
+cd backend && ./mvnw verify -Pcoverage   # + kapsam raporu: her modülde target/site/jacoco/index.html
+cd frontend && npm test -- --watch=false # Vitest
+```
+
+Entegrasyon testleri gerçek MySQL, Redis ve RabbitMQ konteynerleriyle çalışır (Docker yoksa atlanır). Servisler arası
+akışlar da böyle sınanır: ör. grup harcaması olayının RabbitMQ üzerinden kişisel gidere yansıması, bütçe eşiği
+bildirimi, oturumun kayıt → giriş → refresh → çıkış döngüsü.
+
 ## 📁 Proje Yapısı
 
 ```

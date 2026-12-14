@@ -41,6 +41,7 @@
         <jjwt.version>0.13.0</jjwt.version>
         <springdoc.version>3.2.1</springdoc.version>
         <shedlock.version>7.12.0</shedlock.version>
+        <jacoco.version>0.8.16</jacoco.version>
         <!-- lombok.version Spring Boot parent'tan gelir -->
     </properties>
 
@@ -149,4 +150,47 @@
             </plugins>
         </pluginManagement>
     </build>
+
+    <profiles>
+        <!--
+          Test kapsamı raporu: ./mvnw verify -Pcoverage
+          Her modülde target/site/jacoco/index.html (HTML) ve jacoco.csv (sınıf bazında) üretilir.
+          Profil olduğu için normal derlemeyi ve Docker imajlarını yavaşlatmaz.
+        -->
+        <profile>
+            <id>coverage</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.jacoco</groupId>
+                        <artifactId>jacoco-maven-plugin</artifactId>
+                        <version>${jacoco.version}</version>
+                        <executions>
+                            <execution>
+                                <id>prepare-agent</id>
+                                <goals>
+                                    <goal>prepare-agent</goal>
+                                </goals>
+                            </execution>
+                            <execution>
+                                <id>report</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>report</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                        <configuration>
+                            <excludes>
+                                <!-- Üretilen kod ve salt veri taşıyıcıları kapsam oranını şişirip saklar -->
+                                <exclude>**/*MapperImpl.class</exclude>
+                                <exclude>**/dto/**</exclude>
+                                <exclude>**/*Application.class</exclude>
+                            </excludes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

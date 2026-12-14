@@ -244,7 +244,7 @@
 - [x] **8.2 Tam docker-compose:** tüm servisler, healthcheck'ler, `depends_on: service_healthy`, `.env` değişkenleri
 - [x] **8.3 Swagger:** gateway üzerinden tüm servislerin API dokümanları tek yerde
 - [x] **8.4 Demo verisi:** sadece `dev` profilinde demo kullanıcılar, grup ve işlemler (sunum için)
-- [ ] **8.5 Test tamamlama:** kritik iş kurallarında eksik testler; (opsiyonel) Testcontainers ile entegrasyon testleri
+- [x] **8.5 Test tamamlama:** kritik iş kurallarında eksik testler; (opsiyonel) Testcontainers ile entegrasyon testleri
 - [ ] **8.6 Güvenlik gözden geçirmesi:** tüm uç noktalarda sahiplik kontrolü, `/internal/**` kapalı, gizli bilgiler `.env`'de, CORS, loglarda token veya şifre yok
 - [ ] **8.7 Arayüz cilası:** mobil kontrol; boş, yükleniyor ve hata durumları; erişilebilirlik (etiketler, kontrast, klavye ile gezinme)
 - [ ] **8.8 README güncellemesi:** kurulum, ortam değişkenleri tablosu, ekran görüntüleri, Swagger bağlantısı

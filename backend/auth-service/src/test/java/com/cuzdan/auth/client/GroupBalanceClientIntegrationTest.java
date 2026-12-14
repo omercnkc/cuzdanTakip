@@ -103,13 +103,15 @@ class GroupBalanceClientIntegrationTest {
 
     @Test
     void zamanAsimindaIkiDenemedenSonra503() {
-        groupService.delay(Duration.ofMillis(1500)); // read-timeout testte 500 ms
+        // read-timeout testte 500 ms: iki deneme ~1 sn sürer. Sunucu 5 sn bekletir; geniş pay, yük altında
+        // (JaCoCo, paralel konteynerler) yavaşlayan makinede de "yavaş servisi sonuna kadar beklemedik"i ölçer.
+        groupService.delay(Duration.ofSeconds(5));
 
         long start = System.nanoTime();
         assertThatThrownBy(() -> groupBalances.requireSettled(5L)).isInstanceOf(ServiceUnavailableException.class);
         long elapsedMs = (System.nanoTime() - start) / 1_000_000;
 
         assertThat(groupService.hits()).isEqualTo(2);
-        assertThat(elapsedMs).isLessThan(1500);
+        assertThat(elapsedMs).isLessThan(3000);
     }
 }

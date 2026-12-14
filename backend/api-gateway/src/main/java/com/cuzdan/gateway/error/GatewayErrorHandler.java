@@ -6,6 +6,8 @@ import com.cuzdan.common.exception.ErrorCode;
 import com.cuzdan.common.web.ErrorResponse;
 import com.cuzdan.gateway.filter.GatewayAttributes;
 import java.net.ConnectException;
+import java.text.MessageFormat;
+import java.util.Locale;
 import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +33,8 @@ import tools.jackson.databind.ObjectMapper;
 public class GatewayErrorHandler implements WebExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GatewayErrorHandler.class);
+
+    private static final Locale TR = Locale.forLanguageTag("tr-TR");
 
     private final ObjectMapper objectMapper;
 
@@ -58,7 +62,11 @@ public class GatewayErrorHandler implements WebExceptionHandler {
             ErrorCode errorCode = map(ex);
             status = errorCode.httpStatus();
             code = errorCode.code();
-            message = errorCode.defaultMessage();
+            // Servislerdeki GlobalExceptionHandler gibi: 405 mesajındaki {0} yerine istek metodu
+            message = errorCode == CommonErrorCode.METHOD_NOT_ALLOWED
+                    ? new MessageFormat(errorCode.defaultMessage(), TR)
+                            .format(new Object[] {exchange.getRequest().getMethod().name()})
+                    : errorCode.defaultMessage();
             if (status.is5xxServerError()) {
                 log.error("[{}] {} {} -> {}: {}", correlationId, exchange.getRequest().getMethod(), path,
                         code, ex.toString());

@@ -162,6 +162,28 @@ class GroupExpenseMirrorIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void zeroShareGetsNoExpense_repeatedUserIsSummed_andLongTextIsTruncated() throws Exception {
+        // group-service 255 karakterlik açıklamaya 100 karakterlik grup adını ekleyebilir: kolon 255
+        String groupName = "G".repeat(100);
+        String description = "D".repeat(255);
+        Map<String, Object> payload = new java.util.HashMap<>(created("2026-12-05",
+                share(A, "70.00"), share(B, "0.00"), share(C, "20.00"), share(C, "10.00")));
+        payload.put("groupName", groupName);
+        payload.put("description", description);
+
+        send("group.expense.created", payload);
+
+        await(() -> rows("deleted_at IS NULL") == 2);
+        assertThat(amountOf(A)).isEqualTo("70.00");
+        assertThat(amountOf(B)).as("payı 0 olanın gideri olmaz").isEmpty();
+        assertThat(amountOf(C)).as("aynı kişinin payları toplanır").isEqualTo("30.00");
+        String stored = jdbc.queryForObject("SELECT description FROM transactions WHERE user_id = ?", String.class, A);
+        assertThat(stored).hasSize(255).startsWith(groupName + ": D").endsWith("…");
+        assertThat(rabbitAdmin.getQueueInfo(ConsumerQueue.BUDGET_GROUP_EXPENSE.deadLetterQueueName())
+                .getMessageCount()).as("DLQ'ya düşmemeli").isZero();
+    }
+
+    @Test
     void unreadableMessageGoesStraightToDlq() throws Exception {
         MessageProperties props = new MessageProperties();
         props.setType("group.expense.created");

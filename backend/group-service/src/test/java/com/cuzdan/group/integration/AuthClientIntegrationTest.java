@@ -70,14 +70,14 @@ class AuthClientIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void zamanAsimindaIkiDenemedenSonra503() {
-        authService.delay(Duration.ofMillis(1500)); // read-timeout testte 500 ms
+        authService.delay(Duration.ofSeconds(5)); // read-timeout testte 500 ms; geniş pay yük altında da kararlı
 
         long start = System.nanoTime();
         assertThatThrownBy(() -> authUsers.findByIds(List.of(1L))).isInstanceOf(ServiceUnavailableException.class);
         long elapsedMs = (System.nanoTime() - start) / 1_000_000;
 
         assertThat(authService.hits()).isEqualTo(2);
-        assertThat(elapsedMs).isLessThan(1500); // 2 × 500 ms + bekleme; sunucunun 1,5 sn'sini beklemez
+        assertThat(elapsedMs).isLessThan(3000); // 2 × 500 ms + bekleme; sunucunun 5 sn'sini beklemez
     }
 
     @Test

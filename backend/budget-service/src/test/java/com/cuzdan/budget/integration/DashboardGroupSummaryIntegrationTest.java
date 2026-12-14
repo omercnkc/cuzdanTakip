@@ -66,14 +66,14 @@ class DashboardGroupSummaryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void groupServiceYavassaZamanAsimindanSonraNull() throws Exception {
-        groupService.delay(Duration.ofMillis(1500)); // read-timeout testte 500 ms
+        groupService.delay(Duration.ofSeconds(5)); // read-timeout testte 500 ms; geniş pay yük altında da kararlı
 
         long start = System.nanoTime();
         JsonNode summary = summary();
         long elapsedMs = (System.nanoTime() - start) / 1_000_000;
 
         assertThat(summary.get("groupSummary").isNull()).isTrue();
-        assertThat(elapsedMs).isLessThan(1500); // 2 × 500 ms + bekleme; sunucunun 1,5 sn'sini beklemez
+        assertThat(elapsedMs).isLessThan(3000); // 2 × 500 ms + bekleme; sunucunun 5 sn'sini beklemez
     }
 
     @Test
