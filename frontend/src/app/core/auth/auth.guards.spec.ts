@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes as appRoutes } from '../../app.routes';
+import { MainLayout } from '../layout/main-layout/main-layout';
+import { ADMIN_NAV_SECTIONS } from '../layout/nav-items';
 import { ToastService } from '../services/toast.service';
 import { adminGuard, authGuard, guestGuard } from './auth.guards';
 import { LoginResponse, Role } from './auth.models';
@@ -122,8 +124,19 @@ describe('app.routes guard bağlantıları', () => {
     expect(layout.canActivateChild).toContain(authGuard);
   });
 
-  it('/admin adminGuard ile korunur', () => {
-    const admin = layout.children!.find((r) => r.path === 'admin')!;
+  it('/admin ayrı rota grubudur: aynı layout, yönetim menüsü, her geçişte adminGuard', () => {
+    const admin = appRoutes.find((r) => r.path === 'admin')!;
+    expect(admin.component).toBe(MainLayout);
+    expect(admin.data).toEqual({ nav: 'admin' });
     expect(admin.canActivate).toContain(adminGuard);
+    expect(admin.canActivateChild).toContain(adminGuard);
+    // Menüdeki her öğenin rotası var; /admin özet sayfasına yönlenir
+    const childPaths = admin.children!.map((r) => r.path);
+    for (const item of ADMIN_NAV_SECTIONS.flatMap((s) => s.items)) {
+      expect(childPaths).toContain(item.path.slice('/admin/'.length));
+    }
+    expect(admin.children!.find((r) => r.path === '')!.redirectTo).toBe('dashboard');
+    // Kullanıcı layout'unun altında admin rotası kalmadı (adminGuard'sız ikinci bir yol olmasın)
+    expect(layout.children!.some((r) => r.path?.startsWith('admin'))).toBe(false);
   });
 });

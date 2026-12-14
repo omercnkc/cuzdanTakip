@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
 import { MainLayout } from './core/layout/main-layout/main-layout';
-import { NAV_SECTIONS } from './core/layout/nav-items';
+import { ADMIN_NAV_SECTIONS, NAV_SECTIONS } from './core/layout/nav-items';
 
 const comingSoon = () => import('./features/coming-soon/coming-soon').then((m) => m.ComingSoon);
 const transactionsPage = () =>
@@ -19,6 +19,14 @@ const placeholderRoutes: Routes = NAV_SECTIONS.flatMap((s) => s.items)
     data: { phase: item.phase },
     loadComponent: comingSoon,
   }));
+
+/** Yönetim paneli ekranları 7.6'da gelir; o zamana kadar "yakında" sayfası. */
+const adminRoutes: Routes = ADMIN_NAV_SECTIONS.flatMap((s) => s.items).map((item) => ({
+  path: item.path.slice('/admin/'.length),
+  title: item.label,
+  data: { phase: item.phase },
+  loadComponent: comingSoon,
+}));
 
 export const routes: Routes = [
   // Oturum gerektirmeyen ekranlar (layout dışında); giriş yapmış kullanıcı dashboard'a döner
@@ -128,15 +136,17 @@ export const routes: Routes = [
           import('./features/notifications/notifications-page/notifications-page').then((m) => m.NotificationsPage),
       },
       ...placeholderRoutes,
-      {
-        // Yönetim paneli Faz 7'de gelir; rota şimdiden adminGuard ile korunur
-        path: 'admin',
-        title: 'Yönetim',
-        canActivate: [adminGuard],
-        data: { phase: 7 },
-        loadComponent: comingSoon,
-      },
     ],
+  },
+  {
+    // Yönetim paneli: aynı layout, ayrı menü. canActivateChild, panel içindeki her geçişte rolü yeniden sorar
+    // (ör. rolü düşürülen admin oturum yenilendikten sonra bir sonraki tıklamada panelden çıkar).
+    path: 'admin',
+    component: MainLayout,
+    data: { nav: 'admin' },
+    canActivate: [adminGuard],
+    canActivateChild: [adminGuard],
+    children: [{ path: '', pathMatch: 'full', redirectTo: 'dashboard' }, ...adminRoutes],
   },
   {
     path: '**',

@@ -55,3 +55,12 @@
   &:focus-visible { outline: 2px solid $primary; outline-offset: 1px; }
   &.active { color: #fff; background: rgba($primary, .35); }
 }
+
+.sidebar-footer {
+  padding: .75rem;
+  border-top: 1px solid rgba(255, 255, 255, .06);
+}
+
+// Yönetim panelinde olunduğu her an belli olsun: rozet ve aktif öğe turuncu
+.admin-badge { background: $warning; color: #fff; font-size: .65rem; font-weight: 600; }
+:host(.admin) .nav-link.active { background: rgba($warning, .35); }

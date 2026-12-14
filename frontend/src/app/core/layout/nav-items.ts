@@ -39,3 +39,19 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
 ];
+
+/** Hangi menünün gösterileceği; ana layout bunu rota verisinden (`data: { nav }`) alır. */
+export type NavKind = 'user' | 'admin';
+
+/** Yönetim paneli menüsü (PROJE_PLANI §14.3, `/admin/**`). Ekranlar 7.6'da gelir. */
+export const ADMIN_NAV_SECTIONS: NavSection[] = [
+  {
+    title: 'Yönetim',
+    items: [
+      { label: 'Özet', icon: 'bi-speedometer2', path: '/admin/dashboard', phase: 7 },
+      { label: 'Kullanıcılar', icon: 'bi-people', path: '/admin/users', phase: 7 },
+      { label: 'Sistem kategorileri', icon: 'bi-tags', path: '/admin/categories', phase: 7 },
+      { label: 'Duyurular', icon: 'bi-megaphone', path: '/admin/announcements', phase: 7 },
+    ],
+  },
+];
