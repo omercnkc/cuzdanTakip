@@ -1,0 +1,7 @@
+# Bağımlılıklar imaj içinde npm ci ile kurulur; yerel derleme çıktıları ve önbellekler gönderilmez
+node_modules
+dist
+.angular
+coverage
+.vscode
+*.log

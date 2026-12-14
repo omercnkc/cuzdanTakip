@@ -1,0 +1,8 @@
+# Docker derleme bağlamına yalnızca kaynak kod ve Maven tanımları girer
+**/target
+**/*.iml
+**/.idea
+**/.vscode
+**/*.log
+.env
+**/.env

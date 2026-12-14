@@ -240,7 +240,7 @@
 
 **Hedef:** Tek komutla çalışan, test edilmiş, belgelenmiş sürüm.
 
-- [ ] **8.1 Dockerfile'lar:** her servis için multi-stage (Maven build → JRE 21); frontend için Node build → nginx (SPA fallback ve `/api` proxy'si)
+- [x] **8.1 Dockerfile'lar:** her servis için multi-stage (Maven build → JRE 21); frontend için Node build → nginx (SPA fallback ve `/api` proxy'si)
 - [ ] **8.2 Tam docker-compose:** tüm servisler, healthcheck'ler, `depends_on: service_healthy`, `.env` değişkenleri
 - [ ] **8.3 Swagger:** gateway üzerinden tüm servislerin API dokümanları tek yerde
 - [ ] **8.4 Demo verisi:** sadece `dev` profilinde demo kullanıcılar, grup ve işlemler (sunum için)

@@ -1,0 +1,51 @@
+# Cüzdan Takip – SPA + /api proxy. ${API_UPSTREAM} açılışta ortam değişkeninden doldurulur (Dockerfile).
+
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+
+    include /etc/nginx/snippets/security-headers.conf;
+
+    # Konteyner sağlık kontrolü (Dockerfile HEALTHCHECK, compose)
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok";
+    }
+
+    # API: gateway'e olduğu gibi iletilir. ^~ önemli: aşağıdaki dosya uzantısı regex'i /api/** adreslerini yakalamasın.
+    # X-Forwarded-For'a gerçek istemci adresi eklenir; gateway rate limit'i bunu okur (GATEWAY_TRUSTED_PROXIES=1).
+    location ^~ /api/ {
+        # Docker DNS'i: gateway konteyneri yeniden başlayıp IP değiştirse de çözümlenir
+        resolver 127.0.0.11 valid=10s ipv6=off;
+        set $upstream http://${API_UPSTREAM};
+        proxy_pass $upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+        client_max_body_size 2m;
+    }
+
+    # Derlemede adı hash'lenen dosyalar (main-ABC123.js) hiç değişmez: uzun süreli önbellek
+    location ~* \.(?:js|css|woff2?|ttf|svg|png|jpg|ico|webp)$ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        include /etc/nginx/snippets/security-headers.conf;
+        try_files $uri =404;
+    }
+
+    # SPA fallback. index.html önbelleğe alınmaz: yeni sürüm yayınlanınca tarayıcı hemen yeni dosyaları ister.
+    location / {
+        add_header Cache-Control "no-cache" always;
+        include /etc/nginx/snippets/security-headers.conf;
+        try_files $uri $uri/ /index.html;
+    }
+}

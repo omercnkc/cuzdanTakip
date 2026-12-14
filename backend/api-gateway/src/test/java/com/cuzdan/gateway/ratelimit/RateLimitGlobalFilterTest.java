@@ -31,7 +31,7 @@ class RateLimitGlobalFilterTest {
     private final RateLimiter<Object> userLimiter = mock(RateLimiter.class);
     @SuppressWarnings("unchecked")
     private final RateLimiter<Object> loginLimiter = mock(RateLimiter.class);
-    private final RateLimitGlobalFilter filter = new RateLimitGlobalFilter(userLimiter, loginLimiter);
+    private final RateLimitGlobalFilter filter = new RateLimitGlobalFilter(userLimiter, loginLimiter, new ClientIpResolver(0));
 
     private final AtomicBoolean forwarded = new AtomicBoolean();
     private final GatewayFilterChain chain = exchange -> {

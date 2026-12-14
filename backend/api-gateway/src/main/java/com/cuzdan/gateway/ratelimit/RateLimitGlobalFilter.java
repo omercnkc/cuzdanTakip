@@ -4,7 +4,6 @@ import com.cuzdan.common.exception.BaseException;
 import com.cuzdan.common.exception.CommonErrorCode;
 import com.cuzdan.common.security.JwtClaims;
 import com.cuzdan.gateway.filter.GatewayAttributes;
-import java.net.InetSocketAddress;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -34,11 +33,14 @@ public class RateLimitGlobalFilter implements GlobalFilter, Ordered {
 
     private final RateLimiter<?> userRateLimiter;
     private final RateLimiter<?> loginRateLimiter;
+    private final ClientIpResolver clientIpResolver;
 
     public RateLimitGlobalFilter(@Qualifier("userRateLimiter") RateLimiter<?> userRateLimiter,
-                                 @Qualifier("loginRateLimiter") RateLimiter<?> loginRateLimiter) {
+                                 @Qualifier("loginRateLimiter") RateLimiter<?> loginRateLimiter,
+                                 ClientIpResolver clientIpResolver) {
         this.userRateLimiter = userRateLimiter;
         this.loginRateLimiter = loginRateLimiter;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @Override
@@ -47,7 +49,7 @@ public class RateLimitGlobalFilter implements GlobalFilter, Ordered {
         if (HttpMethod.OPTIONS.equals(request.getMethod())) {
             return chain.filter(exchange);
         }
-        String ip = clientIp(exchange);
+        String ip = clientIpResolver.resolve(exchange);
         boolean isLogin = HttpMethod.POST.equals(request.getMethod())
                 && LOGIN_PATH.equals(request.getPath().pathWithinApplication().value());
 
@@ -77,15 +79,5 @@ public class RateLimitGlobalFilter implements GlobalFilter, Ordered {
     private static String generalKey(ServerWebExchange exchange, String ip) {
         JwtClaims claims = exchange.getAttribute(GatewayAttributes.JWT_CLAIMS);
         return claims != null ? "user:" + claims.userId() : "ip:" + ip;
-    }
-
-    /**
-     * Doğrudan bağlantının adresi. X-Forwarded-For bilerek okunmaz: istemci bu başlığı istediği gibi
-     * yazabilir ve her istekte farklı IP göstererek sınırı atlatabilirdi. Gateway bir proxy (nginx)
-     * arkasına alındığında (Faz 8) güvenilen proxy sayısıyla XForwardedRemoteAddressResolver kullanılmalı.
-     */
-    private static String clientIp(ServerWebExchange exchange) {
-        InetSocketAddress remote = exchange.getRequest().getRemoteAddress();
-        return remote != null && remote.getAddress() != null ? remote.getAddress().getHostAddress() : "unknown";
     }
 }

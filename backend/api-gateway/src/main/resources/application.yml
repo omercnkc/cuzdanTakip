@@ -59,6 +59,9 @@ cuzdan:
       - /api/auth/login
       - /api/auth/refresh
     admin-paths: [/api/admin/**]
+    # Gateway'in önündeki güvenilen proxy sayısı (ClientIpResolver). 0: doğrudan bağlantı (yerel geliştirme).
+    # Docker'da nginx arkasında 1: rate limit gerçek istemci IP'sini X-Forwarded-For'un son değerinden alır.
+    trusted-proxies: ${GATEWAY_TRUSTED_PROXIES:0}
     # Redis token bucket (plan §6.3). Kova saniyede replenish-rate jeton dolar, en fazla
     # burst-capacity jeton tutar; her istek requested-tokens jeton harcar.
     rate-limit:
