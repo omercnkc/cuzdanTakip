@@ -91,6 +91,9 @@ Uygulama: **http://localhost** (port meşgulse `.env` içinde `APP_PORT=8088` gi
 Servisler birbirini bekleyerek açılır (`depends_on: service_healthy`); `docker compose ps` ile hepsinin
 `healthy` olduğunu görebilirsiniz. Gateway yeni açılan servisleri ~30 sn içinde görür; bu sürede 503 dönebilir.
 
+API dokümanları (Swagger): **http://localhost/api/docs** — sağ üstteki listeden servis seçilir; korumalı uçlar için
+`/api/auth/login` yanıtındaki `accessToken` değerini "Authorize" penceresine yapıştırın.
+
 Dışarıya yalnızca frontend (nginx) açılır; gateway ve servisler yalnızca Docker ağında erişilebilir.
 Oturum çerezi `Secure` olduğundan uygulamayı `localhost` üzerinden açın (tarayıcılar yalnızca localhost'u
 HTTPS'siz güvenli sayar).
@@ -129,7 +132,7 @@ Hızlı kontrol: `curl localhost:8080/api/budget/ping` → `{"service":"budget-s
 | http://localhost:8080 | API Gateway |
 | http://localhost:8761 | Eureka paneli |
 | http://localhost:15672 | RabbitMQ paneli |
-| http://localhost:8082/swagger-ui.html | Swagger (her servis kendi portunda: 8081–8084) |
+| http://localhost:4200/api/docs | Swagger: dört servisin API dokümanı tek sayfada (Docker'da http://localhost/api/docs) |
 
 ## 📁 Proje Yapısı
 

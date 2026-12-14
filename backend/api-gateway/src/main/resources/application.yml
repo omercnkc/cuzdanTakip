@@ -45,6 +45,24 @@ spring:
               uri: lb://notification-service
               predicates:
                 - Path=/api/notification/**,/api/notifications/**
+            # Swagger (8.3): her servisin /v3/api-docs'u gateway'den okunur. /api altında olması nginx'in
+            # yalnızca /api/'yi ilettiği Docker kurulumunda da çalışmasını sağlar.
+            - id: auth-service-docs
+              uri: lb://auth-service
+              predicates: [Path=/api/docs/auth-service/v3/api-docs]
+              filters: [SetPath=/v3/api-docs]
+            - id: budget-service-docs
+              uri: lb://budget-service
+              predicates: [Path=/api/docs/budget-service/v3/api-docs]
+              filters: [SetPath=/v3/api-docs]
+            - id: group-service-docs
+              uri: lb://group-service
+              predicates: [Path=/api/docs/group-service/v3/api-docs]
+              filters: [SetPath=/v3/api-docs]
+            - id: notification-service-docs
+              uri: lb://notification-service
+              predicates: [Path=/api/docs/notification-service/v3/api-docs]
+              filters: [SetPath=/v3/api-docs]
           httpclient:
             connect-timeout: 3000
             response-timeout: 15s
@@ -58,6 +76,7 @@ cuzdan:
       - /api/auth/register
       - /api/auth/login
       - /api/auth/refresh
+      - /api/docs/**           # Swagger arayüzü ve dokümanlar (8.3); denemeler yine token ister
     admin-paths: [/api/admin/**]
     # Gateway'in önündeki güvenilen proxy sayısı (ClientIpResolver). 0: doğrudan bağlantı (yerel geliştirme).
     # Docker'da nginx arkasında 1: rate limit gerçek istemci IP'sini X-Forwarded-For'un son değerinden alır.
@@ -98,3 +117,21 @@ management:
 logging:
   pattern:
     level: "%5p [${spring.application.name:},%X{correlationId:-},%X{userId:-}]"
+
+# Tek Swagger arayüzü (8.3): http://localhost/api/docs (Docker) · http://localhost:4200/api/docs (ng serve)
+# Gateway'in kendi uçları belgelenmez; açılır listede dört servisin dokümanı vardır. SWAGGER_ENABLED=false ile kapatılır.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /api/docs/v3/api-docs
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /api/docs
+    urls-primary-name: auth-service
+    urls:
+      - { name: auth-service, url: /api/docs/auth-service/v3/api-docs }
+      - { name: budget-service, url: /api/docs/budget-service/v3/api-docs }
+      - { name: group-service, url: /api/docs/group-service/v3/api-docs }
+      - { name: notification-service, url: /api/docs/notification-service/v3/api-docs }
+  webjars:
+    prefix: /api/docs/webjars

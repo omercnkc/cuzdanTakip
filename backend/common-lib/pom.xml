@@ -87,6 +87,13 @@
             <artifactId>spring-boot-starter-rabbitmq</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- OpenAPI ortak ayarları (CommonOpenApiAutoConfiguration); yalnızca springdoc kullanan servislerde etkin -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-common</artifactId>
+            <version>${springdoc.version}</version>
+            <optional>true</optional>
+        </dependency>
 
         <dependency>
             <groupId>org.projectlombok</groupId>

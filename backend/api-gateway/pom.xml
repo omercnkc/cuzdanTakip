@@ -33,6 +33,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis-reactive</artifactId>
         </dependency>
+        <!-- Tüm servislerin API dokümanları tek Swagger arayüzünde (Faz 8.3): /api/docs -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webflux-ui</artifactId>
+        </dependency>
         <!-- Yalnızca ErrorResponse, hata kodları ve JwtValidator kullanılır (servlet kısmı koşullu, yüklenmez) -->
         <dependency>
             <groupId>com.cuzdan</groupId>

@@ -4,3 +4,4 @@ com.cuzdan.common.autoconfigure.CommonSecurityAutoConfiguration
 com.cuzdan.common.autoconfigure.CommonJpaAutoConfiguration
 com.cuzdan.common.autoconfigure.CommonFeignAutoConfiguration
 com.cuzdan.common.autoconfigure.CommonMessagingAutoConfiguration
+com.cuzdan.common.autoconfigure.CommonOpenApiAutoConfiguration
