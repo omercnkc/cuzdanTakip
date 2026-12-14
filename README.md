@@ -2,7 +2,30 @@
 
 **Kişisel bütçe ve grup içi ortak harcama takip uygulaması.** Gelirlerinizi, giderlerinizi, faturalarınızı ve aboneliklerinizi tek yerden yönetin. Arkadaşlarınızla yaptığınız ortak harcamaları bölüştürün ve kimin kime ne kadar borcu olduğunu anında görün.
 
-> 🚧 **Durum:** Faz 0 (altyapı) tamamlandı, sırada Faz 1 – Kimlik doğrulama var. Ayrıntılı tasarım: [PROJE_PLANI.md](PROJE_PLANI.md)
+> ✅ **Durum:** Faz 0–7 tamamlandı; Faz 8'de (testler ve son kontroller) son prova kaldı. Ayrıntılı tasarım: [PROJE_PLANI.md](PROJE_PLANI.md)
+
+**Hızlı bağlantılar:** [Kurulum](#-kurulum) · [Ortam değişkenleri](#-ortam-değişkenleri) · [Ekran görüntüleri](#-ekran-görüntüleri) · [API dokümanı (Swagger)](#-api-dokümanı-swagger) · [Testler](#-testler)
+
+---
+
+## 📸 Ekran Görüntüleri
+
+Görüntüler `dev` profilindeki demo verisiyle (`ayse@demo.local`) alınmıştır.
+
+| Dashboard | Raporlar |
+|---|---|
+| ![Dashboard: aylık özet, ortak harcama bakiyesi, kategori dağılımı ve 6 aylık gelir–gider grafiği](docs/screenshots/dashboard.png) | ![Raporlar: tarih aralığı filtresi, kategori ve ödeme yöntemi dağılımı, gelir–gider trendi](docs/screenshots/reports.png) |
+| **Bütçeler** | **Faturalar** |
+| ![Bütçeler: kategori bütçeleri, aşılan ve uyarı eşiğindeki limitler](docs/screenshots/budgets.png) | ![Faturalar: bekleyen, gecikmiş ve ödenmiş sekmeleri, kalan gün etiketleri](docs/screenshots/bills.png) |
+| **Grup bakiyeleri** | **Yönetim paneli** |
+| ![Grup bakiyeleri: sadeleştirilmiş "kim kime ne kadar ödemeli" listesi ve üye bakiyeleri](docs/screenshots/group-balances.png) | ![Yönetim özeti: yalnızca toplu sayılar, kişisel finans verisi yok](docs/screenshots/admin-dashboard.png) |
+
+<details>
+<summary>Mobil görünüm</summary>
+
+<img src="docs/screenshots/mobile-dashboard.png" alt="Dashboard'un telefon genişliğinde (390 px) görünümü" width="300">
+
+</details>
 
 ---
 
@@ -91,8 +114,10 @@ Uygulama: **http://localhost** (port meşgulse `.env` içinde `APP_PORT=8088` gi
 Servisler birbirini bekleyerek açılır (`depends_on: service_healthy`); `docker compose ps` ile hepsinin
 `healthy` olduğunu görebilirsiniz. Gateway yeni açılan servisleri ~30 sn içinde görür; bu sürede 503 dönebilir.
 
-API dokümanları (Swagger): **http://localhost/api/docs** — sağ üstteki listeden servis seçilir; korumalı uçlar için
-`/api/auth/login` yanıtındaki `accessToken` değerini "Authorize" penceresine yapıştırın.
+İlk admin hesabı `.env` içindeki `ADMIN_EMAIL` / `ADMIN_PASSWORD` ile açılışta oluşturulur; giriş yaptıktan sonra
+kenar menüsünün altındaki **Yönetim paneli** bağlantısıyla panele geçilir. API dokümanı için [aşağıya](#-api-dokümanı-swagger) bakın.
+
+Durdurmak için `docker compose down`; veritabanı dahil her şeyi silmek için `docker compose down -v`.
 
 Dışarıya yalnızca frontend (nginx) açılır; gateway ve servisler yalnızca Docker ağında erişilebilir.
 Oturum çerezi `Secure` olduğundan uygulamayı `localhost` üzerinden açın (tarayıcılar yalnızca localhost'u
@@ -158,6 +183,57 @@ Hızlı kontrol: `curl localhost:8080/api/budget/ping` → `{"service":"budget-s
 | http://localhost:8761 | Eureka paneli |
 | http://localhost:15672 | RabbitMQ paneli |
 | http://localhost:4200/api/docs | Swagger: dört servisin API dokümanı tek sayfada (Docker'da http://localhost/api/docs) |
+| http://localhost:8025 | MailHog: `MAIL_ENABLED=true` iken gönderilen e-postalar |
+
+## 🔧 Ortam Değişkenleri
+
+Tüm değerler repo kökündeki `.env` dosyasından okunur (`cp .env.example .env`); `.env` git'e eklenmez.
+Docker Compose, **Zorunlu** işaretli bir değer eksikse sistemi açmadan hata verir. Yerel geliştirmede servisler
+aynı dosyayı repo kökünden okur.
+
+| Değişken | Zorunlu | Örnek / varsayılan | Açıklama |
+|---|:---:|---|---|
+| `MYSQL_ROOT_PASSWORD` | ✔ | `change_me_root` | MySQL root şifresi; yalnızca ilk açılışta veritabanlarını ve kullanıcıları oluşturmak için |
+| `AUTH_DB_PASSWORD` | ✔ | `change_me_auth` | auth-service'in yalnızca `auth_db`'ye erişen kullanıcısının şifresi |
+| `BUDGET_DB_PASSWORD` | ✔ | `change_me_budget` | budget-service → `budget_db` |
+| `GROUP_DB_PASSWORD` | ✔ | `change_me_group` | group-service → `group_db` |
+| `NOTIFICATION_DB_PASSWORD` | ✔ | `change_me_notification` | notification-service → `notification_db` |
+| `REDIS_PASSWORD` | ✔ | `change_me_redis` | Redis şifresi (refresh token, rate limit, önbellek) |
+| `RABBITMQ_USER` | ✔ | `cuzdan` | RabbitMQ kullanıcı adı (panel girişi de bununla) |
+| `RABBITMQ_PASSWORD` | ✔ | `change_me_rabbit` | RabbitMQ şifresi |
+| `JWT_SECRET` | ✔ | — | Access token imza anahtarı (HS256); **en az 32 karakter**. Üretmek için `openssl rand -base64 48` |
+| `INTERNAL_API_KEY` | ✔ | — | Servisler arası `/internal/**` çağrılarındaki `X-Internal-Api-Key` başlığı |
+| `ADMIN_EMAIL` | | `admin@cuzdan.local` | Açılışta oluşturulan ilk admin hesabı; boş bırakılırsa admin oluşturulmaz |
+| `ADMIN_PASSWORD` | | `Admin12345` | İlk admin şifresi |
+| `APP_PORT` | | `80` | Uygulamanın açılacağı port (`http://localhost:APP_PORT`); 80 meşgulse ör. `8088`. CORS kökeni ve e-posta bağlantıları buna göre ayarlanır |
+| `FRONTEND_ORIGIN` | | `http://localhost:4200` | Yalnızca yerel geliştirme: CORS için izin verilen köken (Docker'da compose kendisi ayarlar) |
+| `APP_URL` | | `http://localhost:4200` | Yalnızca yerel geliştirme: e-postalardaki bağlantıların açılacağı adres |
+| `MAIL_ENABLED` | | `false` | `true` ise bazı bildirimler e-posta olarak da gönderilir (Docker'da MailHog'a) |
+| `MAIL_HOST` / `MAIL_PORT` | | `localhost` / `1025` | Yalnızca yerel geliştirme: SMTP sunucusu (Docker'da `mailhog:1025`) |
+| `JOBS_ENABLED` | | `true` | Zamanlanmış işler (abonelik yenileme, fatura ve borç hatırlatma); `false` ile kapatılır |
+| `DEMO_PASSWORD` | | `Demo12345` | `dev` profilindeki demo kullanıcılarının şifresi |
+
+> ⚠️ `change_me` ile başlayan değerler yalnızca yerel deneme içindir; örnek değerlerle açılan servisler loga uyarı
+> yazar. Sunucuya kurmadan önce hepsini değiştirin.
+
+Servislerin kendi aralarında kullandığı adresler (`MYSQL_HOST`, `REDIS_HOST`, `RABBITMQ_HOST`, `EUREKA_URL` vb.)
+Docker'da compose tarafından verilir; yerelde varsayılanları `localhost`'tur, `.env`'e yazmanız gerekmez.
+
+## 📘 API Dokümanı (Swagger)
+
+Dört servisin (auth, budget, group, notification) OpenAPI dokümanı gateway üzerinden tek sayfada toplanır:
+
+| Ortam | Adres |
+|---|---|
+| Docker | **http://localhost/api/docs** (`APP_PORT` değiştiyse `http://localhost:APP_PORT/api/docs`) |
+| Yerel geliştirme | http://localhost:4200/api/docs veya doğrudan gateway: http://localhost:8080/api/docs |
+
+1. Sağ üstteki listeden servisi seçin.
+2. Korumalı uçlar için önce `POST /api/auth/login` ile giriş yapın ve yanıttaki `accessToken` değerini kopyalayın.
+3. **Authorize** düğmesine basıp token'ı yapıştırın; artık "Try it out" ile istek atabilirsiniz.
+
+Ham OpenAPI JSON'u: `/api/docs/{servis-adı}/v3/api-docs` (ör. `/api/docs/auth-service/v3/api-docs`). Yerel geliştirmede gateway'e
+`SWAGGER_ENABLED=false` verilerek kapatılabilir.
 
 ## 🧪 Testler
 
@@ -191,6 +267,8 @@ cuzdanTakip/
 │   └── notification-service/
 ├── frontend/                  # Angular uygulaması
 ├── infra/                     # MySQL init, performans ve demo verisi betikleri
+├── docs/screenshots/          # README ekran görüntüleri
+├── .env.example               # Ortam değişkenleri şablonu
 ├── docker-compose.yml
 └── PROJE_PLANI.md             # Detaylı tasarım dokümanı
 ```
@@ -201,14 +279,14 @@ Alt görevler ve her fazın “bitti” kriterleri: [GOREVLER.md](GOREVLER.md)
 
 - [x] Proje planlaması ve mimari tasarım
 - [x] Faz 0 – Altyapı (gateway, discovery, common-lib, docker-compose)
-- [ ] Faz 1 – Kimlik doğrulama
-- [ ] Faz 2 – Gelir/gider ve kategoriler
-- [ ] Faz 3 – Abonelik, fatura, bütçe ve job'lar
-- [ ] Faz 4 – Dashboard ve grafikler
-- [ ] Faz 5 – Grup ve ortak harcamalar
-- [ ] Faz 6 – RabbitMQ olayları ve bildirimler
-- [ ] Faz 7 – Admin paneli
-- [ ] Faz 8 – Testler ve son kontroller
+- [x] Faz 1 – Kimlik doğrulama
+- [x] Faz 2 – Gelir/gider ve kategoriler
+- [x] Faz 3 – Abonelik, fatura, bütçe ve job'lar
+- [x] Faz 4 – Dashboard ve grafikler
+- [x] Faz 5 – Grup ve ortak harcamalar
+- [x] Faz 6 – RabbitMQ olayları ve bildirimler
+- [x] Faz 7 – Admin paneli
+- [ ] Faz 8 – Testler ve son kontroller (son prova kaldı)
 
 ---
 
