@@ -48,6 +48,18 @@ describe('Topbar', () => {
     expect(el().querySelector('.dropdown-menu')).toBeNull();
   });
 
+  it('bildirim zili gösterilir; zile tıklanınca kullanıcı menüsü kapanır', () => {
+    http.expectOne('/api/notifications/unread-count').flush({ count: 2 });
+    fixture.detectChanges();
+    expect(el().querySelector('app-notification-bell .unread-badge')!.textContent!.trim()).toBe('2');
+
+    openMenu();
+    el().querySelector<HTMLButtonElement>('.bell-btn')!.click();
+    fixture.detectChanges();
+    expect(el().querySelector('.dropdown-menu[role="menu"]')).toBeNull();
+    expect(el().querySelector('.bell-menu')).toBeTruthy();
+  });
+
   it('çıkış yap: logout çağrılır, oturum temizlenir, login e gidilir', () => {
     openMenu();
     [...el().querySelectorAll<HTMLButtonElement>('button.dropdown-item')].find((b) => b.textContent!.includes('Çıkış'))!.click();

@@ -1,12 +1,13 @@
-import { Component, ElementRef, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { LayoutService } from '../layout.service';
+import { NotificationBell } from '../notification-bell/notification-bell';
 
-/** Üst bar: mobil menü düğmesi, sayfa başlığı ve kullanıcı menüsü (profil, çıkış). Faz 6: bildirim zili. */
+/** Üst bar: mobil menü düğmesi, sayfa başlığı, bildirim zili (6.12) ve kullanıcı menüsü (profil, çıkış). */
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink],
+  imports: [RouterLink, NotificationBell],
   host: {
     '(document:click)': 'closeMenuOnOutsideClick($event)',
     '(document:keydown.escape)': 'menuOpen.set(false)',
@@ -19,8 +20,8 @@ import { LayoutService } from '../layout.service';
       </button>
       <h1 class="h5 mb-0 text-truncate">{{ layout.pageTitle() }}</h1>
       <div class="ms-auto d-flex align-items-center gap-2">
-        <!-- Faz 6: bildirim zili -->
-        <div class="dropdown">
+        <app-notification-bell />
+        <div class="dropdown" #userMenu>
           <button type="button" class="btn btn-light d-flex align-items-center gap-2" aria-haspopup="menu"
                   [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
             <span class="avatar" aria-hidden="true">{{ initials() }}</span>
@@ -62,7 +63,7 @@ export class Topbar {
   protected readonly layout = inject(LayoutService);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly userMenu = viewChild.required<ElementRef<HTMLElement>>('userMenu');
 
   protected readonly menuOpen = signal(false);
 
@@ -72,7 +73,8 @@ export class Topbar {
   }
 
   protected closeMenuOnOutsideClick(event: MouseEvent): void {
-    if (this.menuOpen() && !this.host.nativeElement.contains(event.target as Node)) {
+    // Yalnızca kullanıcı menüsünün dışı: zile tıklanınca da bu menü kapanır
+    if (this.menuOpen() && !this.userMenu().nativeElement.contains(event.target as Node)) {
       this.menuOpen.set(false);
     }
   }
