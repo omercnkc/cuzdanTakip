@@ -245,7 +245,7 @@
 - [x] **8.3 Swagger:** gateway üzerinden tüm servislerin API dokümanları tek yerde
 - [x] **8.4 Demo verisi:** sadece `dev` profilinde demo kullanıcılar, grup ve işlemler (sunum için)
 - [x] **8.5 Test tamamlama:** kritik iş kurallarında eksik testler; (opsiyonel) Testcontainers ile entegrasyon testleri
-- [ ] **8.6 Güvenlik gözden geçirmesi:** tüm uç noktalarda sahiplik kontrolü, `/internal/**` kapalı, gizli bilgiler `.env`'de, CORS, loglarda token veya şifre yok
+- [x] **8.6 Güvenlik gözden geçirmesi:** tüm uç noktalarda sahiplik kontrolü, `/internal/**` kapalı, gizli bilgiler `.env`'de, CORS, loglarda token veya şifre yok
 - [ ] **8.7 Arayüz cilası:** mobil kontrol; boş, yükleniyor ve hata durumları; erişilebilirlik (etiketler, kontrast, klavye ile gezinme)
 - [ ] **8.8 README güncellemesi:** kurulum, ortam değişkenleri tablosu, ekran görüntüleri, Swagger bağlantısı
 - [ ] **8.9 Son prova:** PROJE_PLANI §14.4'teki kullanıcı akışı temiz bir `docker compose up` sonrası baştan sona denenir

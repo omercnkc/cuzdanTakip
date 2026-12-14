@@ -2,6 +2,7 @@ package com.cuzdan.common.autoconfigure;
 
 import com.cuzdan.common.security.CommonSecurityProperties;
 import com.cuzdan.common.security.JwtValidator;
+import com.cuzdan.common.security.PlaceholderSecrets;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -17,6 +18,7 @@ public class CommonJwtAutoConfiguration {
     @ConditionalOnMissingBean
     @ConditionalOnProperty(prefix = "cuzdan.security", name = "jwt-secret")
     public JwtValidator jwtValidator(CommonSecurityProperties properties) {
+        PlaceholderSecrets.warnIfPlaceholder("JWT_SECRET", properties.getJwtSecret());
         return new JwtValidator(properties.getJwtSecret());
     }
 }

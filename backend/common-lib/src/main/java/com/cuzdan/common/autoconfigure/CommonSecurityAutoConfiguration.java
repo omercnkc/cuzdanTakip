@@ -5,6 +5,7 @@ import com.cuzdan.common.security.CommonSecurityProperties;
 import com.cuzdan.common.security.InternalApiKeyFilter;
 import com.cuzdan.common.security.JwtAuthenticationFilter;
 import com.cuzdan.common.security.JwtValidator;
+import com.cuzdan.common.security.PlaceholderSecrets;
 import com.cuzdan.common.security.SecurityErrorWriter;
 import com.cuzdan.common.security.TokenRevocationChecker;
 import org.springframework.beans.factory.ObjectProvider;
@@ -69,6 +70,7 @@ public class CommonSecurityAutoConfiguration {
                                                          ObjectProvider<TokenRevocationChecker> revocationChecker)
             throws Exception {
         Assert.hasText(properties.getInternalApiKey(), "cuzdan.security.internal-api-key (INTERNAL_API_KEY) tanımlı olmalı");
+        PlaceholderSecrets.warnIfPlaceholder("INTERNAL_API_KEY", properties.getInternalApiKey());
         String[] publicPaths = properties.allPublicPaths().toArray(String[]::new);
 
         // Filtreler bean DEĞİL: bean olsalardı Boot onları servlet filtresi olarak bir kez daha kaydederdi.

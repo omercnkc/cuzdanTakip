@@ -11,6 +11,7 @@ const MESSAGES: Record<string, MessageFn> = {
   minlength: (e) => `En az ${(e as { requiredLength: number }).requiredLength} karakter olmalıdır`,
   maxlength: (e) => `En fazla ${(e as { requiredLength: number }).requiredLength} karakter olabilir`,
   passwordPattern: () => 'Şifre en az bir harf ve bir rakam içermelidir',
+  passwordBytes: () => 'Şifre çok uzun: ç, ğ, ı, İ, ö, ş, ü gibi harfler iki karakter sayılır (en fazla 72)',
   mismatch: () => 'Şifreler eşleşmiyor',
   min: (e) => `En az ${(e as { min: number }).min} olmalıdır`,
   max: (e) => `En fazla ${(e as { max: number }).max} olabilir`,

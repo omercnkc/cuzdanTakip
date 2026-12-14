@@ -171,6 +171,12 @@ Entegrasyon testleri gerçek MySQL, Redis ve RabbitMQ konteynerleriyle çalış�
 akışlar da böyle sınanır: ör. grup harcaması olayının RabbitMQ üzerinden kişisel gidere yansıması, bütçe eşiği
 bildirimi, oturumun kayıt → giriş → refresh → çıkış döngüsü.
 
+## 🔒 Güvenlik
+
+Sahiplik kontrolleri, `/internal/**` katmanları, sırlar, CORS ve loglar için yapılan gözden geçirme:
+[GUVENLIK.md](GUVENLIK.md). **Sunucuya kurmadan önce** `.env` içindeki tüm `change_me` değerlerini
+değiştirin (`openssl rand -base64 48`); örnek değerlerle açılan servisler loga uyarı yazar.
+
 ## 📁 Proje Yapısı
 
 ```

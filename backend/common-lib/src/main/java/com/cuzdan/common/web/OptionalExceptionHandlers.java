@@ -52,8 +52,19 @@ public final class OptionalExceptionHandlers {
         @ExceptionHandler(DataIntegrityViolationException.class)
         public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex,
                                                                  HttpServletRequest request) {
-            log.warn("Veri bütünlüğü ihlali: {}", ex.getMostSpecificCause().getMessage());
+            log.warn("Veri bütünlüğü ihlali: {}", maskValues(ex.getMostSpecificCause().getMessage()));
             return GlobalExceptionHandler.build(CommonErrorCode.DATA_CONFLICT, request, List.of());
+        }
+
+        private static final java.util.regex.Pattern DUPLICATE_VALUE =
+                java.util.regex.Pattern.compile("(?s)(Duplicate entry ')(.*)(' for key)");
+
+        /**
+         * MySQL'in tekil anahtar mesajı çakışan değeri içerir ("Duplicate entry 'ayse@x.com' for key 'uk_users_email'").
+         * Kişisel veri log'a düşmesin: değer maskelenir, hangi kısıt olduğu (iz sürmek için yeterli) kalır.
+         */
+        static String maskValues(String message) {
+            return message == null ? null : DUPLICATE_VALUE.matcher(message).replaceAll("$1***$3");
         }
 
         @ExceptionHandler(OptimisticLockingFailureException.class)

@@ -23,6 +23,7 @@ public record RegisterRequest(
         @NotBlank(message = "Şifre boş olamaz")
         @Size(min = PasswordRules.MIN_LENGTH, max = PasswordRules.MAX_LENGTH, message = PasswordRules.SIZE_MESSAGE)
         @Pattern(regexp = PasswordRules.PATTERN, message = PasswordRules.PATTERN_MESSAGE)
+        @MaxUtf8Bytes(value = PasswordRules.MAX_BYTES, message = PasswordRules.BYTES_MESSAGE)
         String password) {
 
     /** Doğrulamadan önce çalışır: " ali@x.com " yapıştırılınca @Email boşluk yüzünden reddetmesin. */

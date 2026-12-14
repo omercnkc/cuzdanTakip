@@ -109,10 +109,15 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,gateway
+        # "gateway" uç noktası listede yok ve kapalı (8.6). Bu sürümde zaten kayıtlı değildi (denendi: 404), ama
+        # açılırsa kimlik doğrulamasız POST /actuator/gateway/routes ile rota eklenebilir: JWT kontrolü bir
+        # GlobalFilter'dır, yalnızca yönlendirilen isteklerde çalışır, actuator'ı korumaz.
+        include: health,info
   endpoint:
     health:
       show-details: never
+    gateway:
+      access: none          # açılması da engellensin (Boot 3.4+: enabled yerine access)
 
 logging:
   pattern:

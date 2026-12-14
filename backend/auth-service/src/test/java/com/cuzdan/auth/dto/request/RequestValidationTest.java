@@ -53,6 +53,31 @@ class RequestValidationTest {
     }
 
     @Test
+    void register_turkishPasswordWithinCharsButOverBcryptBytesFails() {
+        String password = "ş".repeat(40) + "1"; // 41 karakter ama 81 byte: BCrypt encode() hata fırlatırdı (500)
+
+        var messages = validator.validate(register("ayse@example.com", password)).stream()
+                .map(ConstraintViolation::getMessage).toList();
+
+        assertThat(messages).containsExactly(PasswordRules.BYTES_MESSAGE);
+    }
+
+    @Test
+    void register_turkishPasswordAtExactly72BytesPasses() {
+        String password = "ş".repeat(35) + "12"; // 37 karakter, 72 byte
+
+        assertThat(password.getBytes(java.nio.charset.StandardCharsets.UTF_8)).hasSize(72);
+        assertThat(invalidFields(register("ayse@example.com", password))).isEmpty();
+    }
+
+    @Test
+    void changePassword_newPasswordOverBcryptBytesFails() {
+        var request = new ChangePasswordRequest("eski-parola1", "ğ".repeat(37) + "1");
+
+        assertThat(invalidFields(request)).containsExactly("newPassword");
+    }
+
+    @Test
     void register_passwordLongerThanBcryptLimitFails() {
         assertThat(invalidFields(register("ayse@example.com", "a1".repeat(37)))).containsExactly("password");
     }

@@ -5,11 +5,19 @@ export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 72;
 const PASSWORD_PATTERN = /^(?=.*\p{L})(?=.*\d).*$/u;
 
+/** BCrypt 72 byte işler; Türkçe harfler UTF-8'de 2 byte olduğu için karakter sınırı tek başına yetmez. */
+export const PASSWORD_MAX_BYTES = 72;
+const utf8 = new TextEncoder();
+
 export const passwordValidators: ValidatorFn[] = [
   Validators.required,
   Validators.minLength(PASSWORD_MIN),
   Validators.maxLength(PASSWORD_MAX),
   (control) => (!control.value || PASSWORD_PATTERN.test(control.value) ? null : { passwordPattern: true }),
+  (control) =>
+    typeof control.value === 'string' && utf8.encode(control.value).length > PASSWORD_MAX_BYTES
+      ? { passwordBytes: true }
+      : null,
 ];
 
 /** Grup doğrulayıcı: `confirmField` alanı `field` ile aynı olmalı. Hata onay alanının üstüne yazılır. */
