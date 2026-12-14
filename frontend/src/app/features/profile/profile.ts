@@ -10,11 +10,12 @@ import { ToastService } from '../../core/services/toast.service';
 import { FieldError } from '../../shared/forms/field-error';
 import { applyServerErrors } from '../../shared/forms/server-errors';
 import { matchFields, passwordValidators } from '../../shared/forms/validators';
+import { NotificationPreferencesCard } from '../notifications/notification-preferences/notification-preferences';
 import { ProfileService } from './profile.service';
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, DatePipe, FieldError, RouterLink],
+  imports: [ReactiveFormsModule, DatePipe, FieldError, RouterLink, NotificationPreferencesCard],
   template: `
     <div class="row g-4">
       <div class="col-lg-6">
@@ -100,6 +101,10 @@ import { ProfileService } from './profile.service';
             </form>
           </div>
         </div>
+      </div>
+
+      <div class="col-12">
+        <app-notification-preferences />
       </div>
 
       <div class="col-12">

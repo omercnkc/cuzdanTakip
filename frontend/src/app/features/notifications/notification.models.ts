@@ -93,3 +93,29 @@ export function relativeTime(iso: string, now: Date = new Date()): string {
 export function badgeText(count: number): string {
   return count > 99 ? '99+' : String(count);
 }
+
+/** GET/PUT /api/notifications/preferences. SYSTEM ve MONTHLY_SUMMARY kapatılamadığı için alanları yok. */
+export interface NotificationPreferences {
+  emailEnabled: boolean;
+  budgetAlerts: boolean;
+  subscriptionReminders: boolean;
+  billReminders: boolean;
+  groupUpdates: boolean;
+  debtReminders: boolean;
+}
+
+export type PreferenceKey = keyof NotificationPreferences;
+
+/** Profil sayfasındaki aç/kapa düğmeleri; açıklamalar backend NotificationPreference.allows ile aynı eşlemeyi anlatır. */
+export const PREFERENCE_OPTIONS: readonly { key: PreferenceKey; label: string; description: string }[] = [
+  { key: 'budgetAlerts', label: 'Bütçe uyarıları', description: 'Bütçende uyarı sınırını geçince ve bütçeyi aşınca' },
+  { key: 'billReminders', label: 'Fatura hatırlatmaları', description: 'Son ödeme günü yaklaşan ve geciken faturalar' },
+  { key: 'subscriptionReminders', label: 'Abonelik hatırlatmaları', description: 'Abonelik ödemesi gider olarak eklenince' },
+  { key: 'groupUpdates', label: 'Grup hareketleri', description: 'Davetler, yeni harcamalar, üye katılma/ayrılma ve ödemeler' },
+  { key: 'debtReminders', label: 'Borç hatırlatmaları', description: 'Gruplardaki ödenmemiş borcun için haftalık hatırlatma' },
+  {
+    key: 'emailEnabled',
+    label: 'E-posta ile de gönder',
+    description: 'Davet, bütçe, fatura, abonelik, borç ve aylık özet bildirimleri e-postana da gelir',
+  },
+];

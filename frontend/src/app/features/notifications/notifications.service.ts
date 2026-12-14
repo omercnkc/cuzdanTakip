@@ -4,7 +4,7 @@ import { map, Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { silentRequest } from '../../core/interceptors/http-context';
 import { PageResponse } from '../../shared/models/page-response.model';
-import { AppNotification, ReadAllResponse, UnreadCountResponse } from './notification.models';
+import { AppNotification, NotificationPreferences, ReadAllResponse, UnreadCountResponse } from './notification.models';
 
 const URL = `${environment.apiUrl}/notifications`;
 
@@ -51,6 +51,16 @@ export class NotificationsService {
 
   markAllRead(): Observable<ReadAllResponse> {
     return this.http.patch<ReadAllResponse>(`${URL}/read-all`, null).pipe(tap(() => this.unread.set(0)));
+  }
+
+  /** Hiç kaydedilmemişse backend varsayılanları (hepsi açık) döner. */
+  getPreferences(): Observable<NotificationPreferences> {
+    return this.http.get<NotificationPreferences>(`${URL}/preferences`);
+  }
+
+  /** PUT tam değiştirmedir: altı alanın hepsi gönderilir. */
+  updatePreferences(preferences: NotificationPreferences): Observable<NotificationPreferences> {
+    return this.http.put<NotificationPreferences>(`${URL}/preferences`, preferences);
   }
 
   delete(notification: AppNotification): Observable<void> {

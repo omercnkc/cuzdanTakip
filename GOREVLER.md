@@ -206,7 +206,7 @@
 ### Frontend
 - [x] **6.12 Bildirim zili:** okunmamış sayısı rozeti; 30 sn'de bir sorar, sekme arka plandayken durur; açılır menüde son 5 bildirim
 - [x] **6.13 Bildirimler sayfası:** okunmuş/okunmamış ve tür filtresi, tümünü okundu yap; tıklayınca `ref_type`/`ref_id`'ye göre ilgili sayfaya gider
-- [ ] **6.14 Bildirim tercihleri:** Profil sayfasında aç/kapa düğmeleri
+- [x] **6.14 Bildirim tercihleri:** Profil sayfasında aç/kapa düğmeleri
 
 **Bitti sayılır:**
 - Grup harcaması eklenince her katılımcının kişisel giderlerinde payı görünüyor; harcama silinince yansıyan kayıtlar da siliniyor

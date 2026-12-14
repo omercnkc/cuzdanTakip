@@ -33,7 +33,11 @@ describe('Profile', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // Gömülü bildirim tercihleri kartının isteği (kendi testleri notification-preferences.spec.ts'te)
+    http.match('/api/notifications/preferences');
+    http.verify();
+  });
 
   const el = () => fixture.nativeElement as HTMLElement;
   const fill = (id: string, value: string) => {
@@ -45,6 +49,10 @@ describe('Profile', () => {
     el().querySelectorAll('form')[index].dispatchEvent(new Event('submit'));
     fixture.detectChanges();
   };
+
+  it('bildirim tercihleri kartını içerir', () => {
+    expect(el().querySelector('app-notification-preferences')).toBeTruthy();
+  });
 
   it('mevcut bilgileri gösterir', () => {
     expect(el().querySelector<HTMLInputElement>('#firstName')!.value).toBe('Ayşe');
