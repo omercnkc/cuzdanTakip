@@ -126,8 +126,8 @@ describe('GroupDetailPage + GroupExpensesTab', () => {
     const req = await open();
     expect(TestBed.inject(Router).url).toBe('/groups/5/expenses');
     expect(req.request.params.get('sort')).toBe('expenseDate,desc');
-    expect(text('h4')).toContain('Ev arkadaşları');
-    expect(text('h4')).toContain('Sahip');
+    expect(text('h2')).toContain('Ev arkadaşları');
+    expect(text('h2')).toContain('Sahip');
     expect(el().textContent).toContain('3 üye');
     expect(text('[data-testid=my-balance]')).toBe('Borçlusun 45,50 ₺');
     const active = el().querySelector('nav a.active')!;
@@ -245,7 +245,7 @@ describe('GroupDetailPage + GroupExpensesTab', () => {
     expect(el().textContent).toContain('Bu grup arşivlenmiş');
     expect(el().textContent).toContain('Bu grupta kayıtlı harcama yok');
     expect(button('Harcama ekle')).toBeUndefined();
-    expect(text('h4')).toContain('Arşivlendi');
+    expect(text('h2')).toContain('Arşivlendi');
   });
 
   it('üye olunmayan grup (403): bulunamadı kartı', async () => {

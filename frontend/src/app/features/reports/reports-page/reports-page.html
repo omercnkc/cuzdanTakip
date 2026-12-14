@@ -35,7 +35,8 @@
         <h2 class="h6 mb-0" id="report-category">Kategori dağılımı <small class="text-body-secondary fw-normal">({{ typeLabel() }})</small></h2>
       </div>
       <div class="card-body">
-        <app-donut-chart [data]="distribution.value()" [loading]="distribution.isLoading()" [height]="380"
+        <app-donut-chart [data]="valueOrNothing(distribution)" [loading]="distribution.isLoading()"
+                 [failed]="!!distribution.error()" (retry)="distribution.reload()" [height]="380"
                          [emptyTitle]="'Bu aralıkta ' + typeLabel().toLocaleLowerCase('tr-TR') + ' yok'"
                          (sliceClick)="openCategory($event)" />
       </div>
@@ -47,7 +48,8 @@
         <h2 class="h6 mb-0" id="report-methods">Ödeme yöntemleri <small class="text-body-secondary fw-normal">({{ typeLabel() }})</small></h2>
       </div>
       <div class="card-body">
-        <app-donut-chart [data]="paymentMethods.value()" [loading]="paymentMethods.isLoading()" [height]="380"
+        <app-donut-chart [data]="valueOrNothing(paymentMethods)" [loading]="paymentMethods.isLoading()"
+                 [failed]="!!paymentMethods.error()" (retry)="paymentMethods.reload()" [height]="380"
                          [emptyTitle]="'Bu aralıkta ' + typeLabel().toLocaleLowerCase('tr-TR') + ' yok'"
                          (sliceClick)="openPaymentMethod($event)" />
       </div>
@@ -67,7 +69,8 @@
     </div>
   </div>
   <div class="card-body">
-    <app-line-chart [data]="trend.value()" [loading]="trend.isLoading()" [height]="360" />
+    <app-line-chart [data]="valueOrNothing(trend)" [loading]="trend.isLoading()"
+                 [failed]="!!trend.error()" (retry)="trend.reload()" [height]="360" />
   </div>
 </section>
 
@@ -79,7 +82,8 @@
         <h2 class="h6 mb-0" id="report-daily">Günlük harcama <small class="text-body-secondary fw-normal">({{ periodLabel() }})</small></h2>
       </div>
       <div class="card-body">
-        <app-area-chart [data]="daily.value()" [loading]="daily.isLoading()" [height]="320" emptyTitle="Bu ay gider yok" />
+        <app-area-chart [data]="valueOrNothing(daily)" [loading]="daily.isLoading()"
+                 [failed]="!!daily.error()" (retry)="daily.reload()" [height]="320" emptyTitle="Bu ay gider yok" />
       </div>
     </section>
   </div>
@@ -89,7 +93,8 @@
         <h2 class="h6 mb-0" id="report-budget">Bütçe vs gerçekleşen <small class="text-body-secondary fw-normal">({{ periodLabel() }})</small></h2>
       </div>
       <div class="card-body">
-        <app-bar-chart horizontal [data]="budgetVsActual.value()" [loading]="budgetVsActual.isLoading()"
+        <app-bar-chart horizontal [data]="valueOrNothing(budgetVsActual)" [loading]="budgetVsActual.isLoading()"
+                 [failed]="!!budgetVsActual.error()" (retry)="budgetVsActual.reload()"
                        [height]="budgetChartHeight()" emptyTitle="Bu ay kategori bütçesi yok" />
       </div>
     </section>

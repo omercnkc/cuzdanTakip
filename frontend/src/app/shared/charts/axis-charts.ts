@@ -1,4 +1,4 @@
-import { Component, computed, Directive, input } from '@angular/core';
+import { Component, computed, Directive, input, output } from '@angular/core';
 import { ChartComponent } from 'ng-apexcharts';
 import { ChartPlaceholder } from './chart-placeholder';
 import { ChartConfig, SeriesChartData } from './chart.models';
@@ -33,7 +33,7 @@ const AXIS_CHART_TEMPLATE = `
                [stroke]="config().stroke" [fill]="config().fill" [grid]="config().grid" [markers]="config().markers" />
   } @else {
     <app-chart-placeholder [status]="state" [height]="height()" [emptyTitle]="emptyTitle()"
-                           [emptyDescription]="emptyDescription()" />
+                           [emptyDescription]="emptyDescription()" (retry)="retry.emit()" />
   }
 `;
 
@@ -41,13 +41,16 @@ const AXIS_CHART_TEMPLATE = `
 abstract class AxisChartBase {
   readonly data = input<SeriesChartData | null | undefined>();
   readonly loading = input(false);
+  /** Veri isteği hata verdi: grafik yerine "yüklenemedi" kutusu ve "Tekrar dene" düğmesi çıkar. */
+  readonly failed = input(false);
+  readonly retry = output<void>();
   readonly height = input(300);
   readonly emptyTitle = input('Bu dönemde veri yok');
   readonly emptyDescription = input<string>();
   /** money: "1,2 B ₺" ekseni ve "₺1.250,00" tooltip · count: düz tam sayı (ör. aylık kayıt sayısı, 7.6). */
   readonly valueFormat = input<'money' | 'count'>('money');
 
-  protected readonly status = computed(() => chartStatus(this.loading(), isSeriesEmpty(this.data())));
+  protected readonly status = computed(() => chartStatus(this.loading(), isSeriesEmpty(this.data()), this.failed()));
 
   protected readonly config = computed<ChartConfig>(() => {
     const data = this.data() ?? { categories: [], series: [] };

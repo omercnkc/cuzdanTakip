@@ -28,7 +28,7 @@ import {
                  [plotOptions]="config().plotOptions" [tooltip]="config().tooltip" [stroke]="config().stroke" />
     } @else {
       <app-chart-placeholder [status]="state" [height]="height()" [emptyTitle]="emptyTitle()"
-                             [emptyDescription]="emptyDescription()" />
+                             [emptyDescription]="emptyDescription()" (retry)="retry.emit()" />
     }
   `,
   host: { class: 'd-block' },
@@ -36,13 +36,16 @@ import {
 export class DonutChart {
   readonly data = input<PieChartData | null | undefined>();
   readonly loading = input(false);
+  /** Veri isteği hata verdi: grafik yerine "yüklenemedi" kutusu ve "Tekrar dene" düğmesi çıkar. */
+  readonly failed = input(false);
+  readonly retry = output<void>();
   readonly height = input(300);
   readonly totalLabel = input('Toplam');
   readonly emptyTitle = input('Bu dönemde veri yok');
   readonly emptyDescription = input<string>();
   readonly sliceClick = output<string>();
 
-  protected readonly status = computed(() => chartStatus(this.loading(), isPieEmpty(this.data())));
+  protected readonly status = computed(() => chartStatus(this.loading(), isPieEmpty(this.data()), this.failed()));
 
   protected readonly config = computed<ChartConfig>(() => {
     const data = this.data() ?? { keys: [], labels: [], series: [], colors: [], total: 0 };

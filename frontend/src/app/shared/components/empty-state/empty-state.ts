@@ -10,7 +10,7 @@ import { Component, input, output } from '@angular/core';
   template: `
     <div class="text-center py-5 px-3">
       <div class="empty-icon mx-auto mb-3"><i class="bi {{ icon() }}" aria-hidden="true"></i></div>
-      <h6 class="fw-semibold mb-1">{{ title() }}</h6>
+      <h3 class="h6 fw-semibold mb-1">{{ title() }}</h3>
       @if (description()) {
         <p class="text-body-secondary small mb-3">{{ description() }}</p>
       }

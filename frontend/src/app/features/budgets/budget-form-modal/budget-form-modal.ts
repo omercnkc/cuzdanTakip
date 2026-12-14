@@ -9,6 +9,7 @@ import { amountValidator, normalizeAmount } from '../../transactions/transaction
 import { Category } from '../../transactions/transaction.models';
 import { Budget, BudgetStatus, DEFAULT_ALERT_THRESHOLD } from '../budget.models';
 import { BudgetsService } from '../budgets.service';
+import { FocusTrap } from '../../../shared/a11y/focus-trap';
 
 export type BudgetScope = 'TOTAL' | 'CATEGORY';
 
@@ -26,7 +27,7 @@ const FIELD_ERRORS = {
  */
 @Component({
   selector: 'app-budget-form-modal',
-  imports: [ReactiveFormsModule, FieldError],
+  imports: [FocusTrap, ReactiveFormsModule, FieldError],
   host: { '(document:keydown.escape)': 'cancel()' },
   templateUrl: './budget-form-modal.html',
 })

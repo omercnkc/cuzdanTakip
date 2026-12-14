@@ -1,5 +1,5 @@
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-  <h4 class="mb-0 me-auto">Abonelikler</h4>
+  <h2 class="h4 mb-0 me-auto">Abonelikler</h2>
   <button type="button" class="btn btn-primary" (click)="openCreate()">
     <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Abonelik ekle
   </button>
@@ -94,7 +94,7 @@
                 <i class="bi {{ sub.category.icon }}" aria-hidden="true"></i>
               </span>
               <div class="flex-grow-1" style="min-width: 0">
-                <h6 class="mb-0 text-truncate" data-testid="name">{{ sub.name }}</h6>
+                <h3 class="h6 mb-0 text-truncate" data-testid="name">{{ sub.name }}</h3>
                 <div class="small text-body-secondary text-truncate">{{ sub.category.name }} · {{ cycleLabels[sub.billingCycle] }}</div>
               </div>
               @if (sub.status !== 'ACTIVE') {

@@ -15,6 +15,7 @@ import {
   TYPE_TEXTS,
 } from '../transaction.models';
 import { TransactionsService } from '../transactions.service';
+import { FocusTrap } from '../../../shared/a11y/focus-trap';
 
 /** Backend TransactionRequest ile aynı: en fazla 13 tam + 2 ondalık hane; virgül de kabul edilir (Türkçe klavye). */
 const AMOUNT_PATTERN = /^\d{1,13}([.,]\d{1,2})?$/;
@@ -49,7 +50,7 @@ const CATEGORY_ERRORS = {
  */
 @Component({
   selector: 'app-transaction-form-modal',
-  imports: [ReactiveFormsModule, FieldError],
+  imports: [FocusTrap, ReactiveFormsModule, FieldError],
   host: { '(document:keydown.escape)': 'cancel()' },
   templateUrl: './transaction-form-modal.html',
 })

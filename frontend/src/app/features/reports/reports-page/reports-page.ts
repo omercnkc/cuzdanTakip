@@ -11,6 +11,7 @@ import { formatPeriod } from '../../../shared/date/month';
 import { TransactionType } from '../../transactions/transaction.models';
 import { resolveReportFilter, TREND_MONTHS, TrendMonths } from '../reports.models';
 import { ReportsService } from '../reports.service';
+import { valueOrNothing } from '../../../shared/charts/chart-theme';
 
 /** Backend'in "ödeme yöntemi belirtilmedi" dilimi; listede bu değerle filtre yok. */
 const NO_METHOD_KEY = 'NONE';
@@ -28,6 +29,9 @@ const NO_METHOD_KEY = 'NONE';
   templateUrl: './reports-page.html',
 })
 export class ReportsPage {
+  /** Hata veren kaynağı şablonda patlamadan okur (bkz. chart-theme.ts). */
+  protected readonly valueOrNothing = valueOrNothing;
+
   private readonly reports = inject(ReportsService);
   private readonly router = inject(Router);
   private readonly today = inject(TODAY);

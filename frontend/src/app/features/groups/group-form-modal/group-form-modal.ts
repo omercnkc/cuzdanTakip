@@ -4,6 +4,7 @@ import { FieldError } from '../../../shared/forms/field-error';
 import { applyServerErrors } from '../../../shared/forms/server-errors';
 import { Group } from '../group.models';
 import { GroupsService } from '../groups.service';
+import { FocusTrap } from '../../../shared/a11y/focus-trap';
 
 /**
  * Grup oluşturma (5.15) ve düzenleme (5.18, Üyeler sekmesinde OWNER) penceresi. Ad zorunlu (en fazla 100),
@@ -11,7 +12,7 @@ import { GroupsService } from '../groups.service';
  */
 @Component({
   selector: 'app-group-form-modal',
-  imports: [ReactiveFormsModule, FieldError],
+  imports: [FocusTrap, ReactiveFormsModule, FieldError],
   host: { '(document:keydown.escape)': 'cancel()' },
   templateUrl: './group-form-modal.html',
 })

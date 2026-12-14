@@ -3,6 +3,7 @@ import localeTr from '@angular/common/locales/tr';
 import {
   axisLabel,
   chartStatus,
+  valueOrNothing,
   CHART_PALETTE,
   formatCompactMoney,
   formatMoney,
@@ -69,5 +70,17 @@ describe('chart-theme', () => {
     expect(chartStatus(true, true)).toBe('loading');
     expect(chartStatus(false, true)).toBe('empty');
     expect(chartStatus(false, false)).toBe('ready');
+  });
+
+  it('durum: hata boşluktan önce, yüklemeden sonra gelir ("Tekrar dene" basılınca yeniden iskelet)', () => {
+    expect(chartStatus(false, true, true)).toBe('error');
+    expect(chartStatus(false, false, true)).toBe('error');
+    expect(chartStatus(true, true, true)).toBe('loading');
+  });
+
+  it('valueOrNothing: hatalı kaynakta value() çağırmaz (Angular orada istisna fırlatır)', () => {
+    const failed = { hasValue: () => false, value: () => { throw new Error('Resource is currently in an error state'); } };
+    expect(valueOrNothing(failed)).toBeUndefined();
+    expect(valueOrNothing({ hasValue: () => true, value: () => 42 })).toBe(42);
   });
 });

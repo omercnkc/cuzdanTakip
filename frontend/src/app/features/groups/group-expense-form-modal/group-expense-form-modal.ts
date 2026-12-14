@@ -31,6 +31,7 @@ import {
   percentageSplit,
   percentStatus,
 } from '../split';
+import { FocusTrap } from '../../../shared/a11y/focus-trap';
 
 /** Pay editörünün form satırı: EQUAL'de included, EXACT'te amount, PERCENTAGE'de percent kullanılır. */
 type ShareGroup = FormGroup<{ included: FormControl<boolean>; amount: FormControl<string>; percent: FormControl<string> }>;
@@ -67,7 +68,7 @@ const toInput = (value: number | null | undefined) => (value === null || value =
  */
 @Component({
   selector: 'app-group-expense-form-modal',
-  imports: [ReactiveFormsModule, FieldError, MoneyPipe],
+  imports: [FocusTrap, ReactiveFormsModule, FieldError, MoneyPipe],
   host: { '(document:keydown.escape)': 'cancel()' },
   templateUrl: './group-expense-form-modal.html',
   styles: `

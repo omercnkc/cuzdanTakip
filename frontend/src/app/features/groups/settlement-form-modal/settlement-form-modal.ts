@@ -10,6 +10,7 @@ import { MemberBalance, Settlement } from '../group.models';
 import { GroupsService } from '../groups.service';
 import { maxPayable } from '../settle';
 import { centsToDecimal, centsToNumber, parseCents } from '../split';
+import { FocusTrap } from '../../../shared/a11y/focus-trap';
 
 /** Alıcı ve tutarla ilgili sunucu hataları ilgili alanın altında gösterilir. */
 const FIELD_ERRORS = {
@@ -26,7 +27,7 @@ const FIELD_ERRORS = {
  */
 @Component({
   selector: 'app-settlement-form-modal',
-  imports: [ReactiveFormsModule, FieldError, MoneyPipe],
+  imports: [FocusTrap, ReactiveFormsModule, FieldError, MoneyPipe],
   host: { '(document:keydown.escape)': 'cancel()' },
   templateUrl: './settlement-form-modal.html',
 })

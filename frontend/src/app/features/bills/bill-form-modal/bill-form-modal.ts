@@ -8,6 +8,7 @@ import { amountValidator, normalizeAmount } from '../../transactions/transaction
 import { Category } from '../../transactions/transaction.models';
 import { Bill, BILL_NAME_MAX, BillRecurrence, BillRequest } from '../bill.models';
 import { BillsService } from '../bills.service';
+import { FocusTrap } from '../../../shared/a11y/focus-trap';
 
 /** Kategori hataları kategori alanının altında gösterilir (form üstünde değil). */
 const FIELD_ERRORS = {
@@ -22,7 +23,7 @@ const FIELD_ERRORS = {
  */
 @Component({
   selector: 'app-bill-form-modal',
-  imports: [ReactiveFormsModule, FieldError],
+  imports: [FocusTrap, ReactiveFormsModule, FieldError],
   host: { '(document:keydown.escape)': 'cancel()' },
   templateUrl: './bill-form-modal.html',
 })

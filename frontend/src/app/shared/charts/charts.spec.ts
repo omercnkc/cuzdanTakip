@@ -52,12 +52,15 @@ registerLocaleData(localeTr); // uygulamada app.config.ts yapar; testler kendisi
 describe('DonutChart', () => {
   @Component({
     imports: [DonutChart],
-    template: `<app-donut-chart [data]="data()" [loading]="loading()" (sliceClick)="clicked = $event" />`,
+    template: `<app-donut-chart [data]="data()" [loading]="loading()" [failed]="failed()"
+                                (sliceClick)="clicked = $event" (retry)="retries = retries + 1" />`,
   })
   class Host {
     readonly data = signal<PieChartData | null>(null);
     readonly loading = signal(true);
+    readonly failed = signal(false);
     clicked = '';
+    retries = 0;
   }
 
   const setup = () => {
@@ -87,6 +90,19 @@ describe('DonutChart', () => {
     expect(stub()!.series()).toEqual([300.5, 99.5]);
     expect(stub()!.labels()).toEqual(['Market', 'Ulaşım']);
     expect(stub()!.colors()).toEqual(['#F97316', '#0EA5E9']);
+  });
+
+  it('istek hata verdi → "Grafik yüklenemedi" kutusu; "Tekrar dene" (retry) yayınlar', () => {
+    const { fixture, el, host, stub } = setup();
+    host.loading.set(false);
+    host.failed.set(true);
+    fixture.detectChanges();
+
+    const alert = el.querySelector('[role=alert]')!;
+    expect(alert.textContent).toContain('Grafik yüklenemedi');
+    expect(stub()).toBeUndefined();
+    alert.querySelector('button')!.click();
+    expect(host.retries).toBe(1);
   });
 
   it('ortadaki toplam backend toplamını ₺ ile yazar; dilime tıklamak anahtarı yayınlar', () => {

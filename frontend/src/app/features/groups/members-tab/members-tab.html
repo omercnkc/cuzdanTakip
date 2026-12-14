@@ -3,7 +3,7 @@
   <div class="col-12 col-lg-7">
     <div class="card">
       <div class="card-header bg-transparent d-flex align-items-center">
-        <h6 class="mb-0 me-auto">Üyeler</h6>
+        <h3 class="h6 mb-0 me-auto">Üyeler</h3>
         <span class="small text-body-secondary" data-testid="member-count">{{ members().length }} üye</span>
       </div>
       <ul class="list-group list-group-flush" data-testid="members">
@@ -55,7 +55,7 @@
     @if (canManage()) {
       <!-- Davet (yalnızca OWNER) -->
       <div class="card" data-testid="invite-card">
-        <div class="card-header bg-transparent"><h6 class="mb-0">Üye davet et</h6></div>
+        <div class="card-header bg-transparent"><h3 class="h6 mb-0">Üye davet et</h3></div>
         <div class="card-body">
           @if (group()?.inviteCode; as code) {
             <div class="small text-body-secondary mb-1">Davet kodu</div>
@@ -115,7 +115,7 @@
 
       <!-- Grup ayarları (yalnızca OWNER) -->
       <div class="card" data-testid="settings-card">
-        <div class="card-header bg-transparent"><h6 class="mb-0">Grup ayarları</h6></div>
+        <div class="card-header bg-transparent"><h3 class="h6 mb-0">Grup ayarları</h3></div>
         <div class="card-body d-flex flex-wrap gap-2">
           <button type="button" class="btn btn-outline-secondary" [disabled]="busy()" (click)="editing.set(true)">
             <i class="bi bi-pencil me-1" aria-hidden="true"></i>Düzenle
@@ -132,7 +132,7 @@
       <!-- Gruptan ayrıl (herkes) -->
       <div class="card border-danger-subtle" data-testid="leave-card">
         <div class="card-body">
-          <h6>Gruptan ayrıl</h6>
+          <h3 class="h6">Gruptan ayrıl</h3>
           @if (leaveBlocker(); as reason) {
             <p class="small text-body-secondary mb-2" data-testid="leave-blocker">{{ reason }}</p>
           } @else {

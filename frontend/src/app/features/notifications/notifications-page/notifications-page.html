@@ -1,5 +1,5 @@
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-  <h4 class="mb-0 me-auto">Bildirimler</h4>
+  <h2 class="h4 mb-0 me-auto">Bildirimler</h2>
   <button type="button" class="btn btn-outline-primary mark-all"
           [disabled]="markingAll() || notifications.unreadCount() === 0" (click)="markAllRead()">
     <i class="bi bi-check2-all me-1" aria-hidden="true"></i>Tümünü okundu yap
@@ -59,7 +59,7 @@
               <span class="title text-truncate">{{ n.title }}</span>
             </div>
             <div class="text-body-secondary message">{{ n.message }}</div>
-            <div class="small text-body-tertiary mt-1">
+            <div class="small text-body-secondary mt-1">
               <span class="badge rounded-pill text-bg-light border fw-normal me-1">{{ meta[n.type].label }}</span>
               <span [title]="n.createdAt | date: 'd MMMM y HH:mm'">{{ timeAgo(n.createdAt) }}</span>
             </div>

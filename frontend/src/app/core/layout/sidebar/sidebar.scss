@@ -30,6 +30,12 @@
   border-bottom: 1px solid rgba(255, 255, 255, .06);
 }
 
+// Mobilde menüyü kapatan X: dokunma alanı en az 40×40 px (ikon küçük kalsa da)
+.sidebar-close {
+  width: 2.5rem; height: 2.5rem; margin-right: -.5rem; padding: 0;
+  display: grid; place-items: center;
+}
+
 .brand-logo {
   width: 32px; height: 32px; border-radius: .5rem;
   display: grid; place-items: center;
@@ -62,5 +68,5 @@
 }
 
 // Yönetim panelinde olunduğu her an belli olsun: rozet ve aktif öğe turuncu
-.admin-badge { background: $warning; color: #fff; font-size: .65rem; font-weight: 600; }
+.admin-badge { background: $warning-text; color: #fff; font-size: .6875rem; font-weight: 600; }
 :host(.admin) .nav-link.active { background: rgba($warning, .35); }

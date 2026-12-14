@@ -1,5 +1,6 @@
 import { Component, effect, ElementRef, inject, viewChild } from '@angular/core';
 import { ConfirmService } from '../../../core/services/confirm.service';
+import { FocusTrap } from '../../a11y/focus-trap';
 
 /**
  * ConfirmService.ask() çağrıldığında açılan onay penceresi. Bootstrap'ın modal görünümü kullanılır
@@ -7,12 +8,13 @@ import { ConfirmService } from '../../../core/services/confirm.service';
  * Escape ve arka plana tıklama "vazgeç" sayılır.
  */
 @Component({
+  imports: [FocusTrap],
   selector: 'app-confirm-modal',
   host: { '(document:keydown.escape)': 'onEscape()' },
   template: `
     @if (confirm.current(); as dialog) {
       <div class="modal-backdrop fade show"></div>
-      <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true"
+      <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" appFocusTrap
            aria-labelledby="confirm-title" (click)="confirm.close(false)">
         <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
           <div class="modal-content">

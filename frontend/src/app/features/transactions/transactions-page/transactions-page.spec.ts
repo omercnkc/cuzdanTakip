@@ -111,7 +111,7 @@ describe('TransactionsPage', () => {
     expect(el().querySelectorAll('tbody tr').length).toBe(2);
     expect(el().querySelector('[data-testid=total]')!.textContent).toContain('1.370,50 ₺');
     expect(el().querySelector('[data-testid=count]')!.textContent).toContain('2 kayıt');
-    expect(el().querySelector('h4')!.textContent).toContain('Giderler');
+    expect(el().querySelector('h2')!.textContent).toContain('Giderler');
   });
 
   it('otomatik kayıtta kaynak rozeti gösterir, düzenle/sil gizlenir', async () => {

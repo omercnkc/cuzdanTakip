@@ -11,10 +11,11 @@
   <section class="col-12 col-lg-5">
     <div class="card h-100">
       <div class="card-header bg-transparent">
-        <h6 class="mb-0">Kategori dağılımı</h6>
+        <h3 class="h6 mb-0">Kategori dağılımı</h3>
       </div>
       <div class="card-body">
-        <app-donut-chart [data]="distribution.value()" [loading]="distribution.isLoading()" [height]="340"
+        <app-donut-chart [data]="valueOrNothing(distribution)" [loading]="distribution.isLoading()"
+                 [failed]="!!distribution.error()" (retry)="distribution.reload()" [height]="340"
                          emptyTitle="Bu aralıkta harcama yok" (sliceClick)="openCategory($event)" />
         <div class="small text-body-secondary text-center">Dilime tıklayınca o kategorinin harcamaları açılır.</div>
       </div>
@@ -24,11 +25,12 @@
   <section class="col-12 col-lg-7">
     <div class="card h-100">
       <div class="card-header bg-transparent">
-        <h6 class="mb-0">Üye katkısı</h6>
+        <h3 class="h6 mb-0">Üye katkısı</h3>
         <div class="small text-body-secondary">Ödediği: cebinden çıkan · Payı: harcamalardaki payı. Fark bakiyeye yansır.</div>
       </div>
       <div class="card-body">
-        <app-bar-chart horizontal [data]="contribution.value()" [loading]="contribution.isLoading()"
+        <app-bar-chart horizontal [data]="valueOrNothing(contribution)" [loading]="contribution.isLoading()"
+                 [failed]="!!contribution.error()" (retry)="contribution.reload()"
                        [height]="contributionHeight()" emptyTitle="Bu aralıkta harcama yok" />
       </div>
     </div>
@@ -37,7 +39,7 @@
   <section class="col-12">
     <div class="card">
       <div class="card-header bg-transparent d-flex flex-wrap align-items-center gap-2">
-        <h6 class="mb-0 me-auto">Aylık harcama trendi</h6>
+        <h3 class="h6 mb-0 me-auto">Aylık harcama trendi</h3>
         <div class="btn-group btn-group-sm" role="group" aria-label="Ay sayısı">
           @for (m of trendOptions; track m) {
             <button type="button" class="btn btn-outline-secondary" [class.active]="trendMonths() === m"
@@ -46,7 +48,8 @@
         </div>
       </div>
       <div class="card-body">
-        <app-line-chart [data]="trend.value()" [loading]="trend.isLoading()" [height]="320" />
+        <app-line-chart [data]="valueOrNothing(trend)" [loading]="trend.isLoading()"
+                 [failed]="!!trend.error()" (retry)="trend.reload()" [height]="320" />
       </div>
     </div>
   </section>

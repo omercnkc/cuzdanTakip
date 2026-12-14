@@ -9,6 +9,7 @@ import { DateRange, dateRangeError } from '../../../shared/date/date-range';
 import { DEFAULT_TREND_MONTHS, TREND_MONTHS, TrendMonths } from '../../reports/reports.models';
 import { GroupDetailStore } from '../group-detail/group-detail.store';
 import { DateRangeParams, GroupsService } from '../groups.service';
+import { valueOrNothing } from '../../../shared/charts/chart-theme';
 
 const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
@@ -30,6 +31,9 @@ export function resolveGroupRange(startDate: string | undefined, endDate: string
   templateUrl: './stats-tab.html',
 })
 export class StatsTab {
+  /** Hata veren kaynağı şablonda patlamadan okur (bkz. chart-theme.ts). */
+  protected readonly valueOrNothing = valueOrNothing;
+
   private readonly store = inject(GroupDetailStore);
   private readonly groups = inject(GroupsService);
   private readonly router = inject(Router);

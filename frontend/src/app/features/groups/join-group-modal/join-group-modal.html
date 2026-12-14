@@ -1,5 +1,5 @@
 <div class="modal-backdrop fade show"></div>
-<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="join-group-title"
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" appFocusTrap aria-labelledby="join-group-title"
      (click)="cancel()">
   <div class="modal-dialog modal-dialog-centered modal-sm" (click)="$event.stopPropagation()">
     <form class="modal-content" [formGroup]="form" (ngSubmit)="submit()" novalidate>

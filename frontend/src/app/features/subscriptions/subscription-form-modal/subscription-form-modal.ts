@@ -17,6 +17,7 @@ import {
   SubscriptionRequest,
 } from '../subscription.models';
 import { SubscriptionsService } from '../subscriptions.service';
+import { FocusTrap } from '../../../shared/a11y/focus-trap';
 
 /** Kategori ve tarih hataları ilgili alanın altında gösterilir (form üstünde değil). */
 const FIELD_ERRORS = {
@@ -45,7 +46,7 @@ const END_BEFORE_START = 'Bitiş tarihi başlangıç tarihinden önce olamaz';
  */
 @Component({
   selector: 'app-subscription-form-modal',
-  imports: [ReactiveFormsModule, FieldError],
+  imports: [FocusTrap, ReactiveFormsModule, FieldError],
   host: { '(document:keydown.escape)': 'cancel()' },
   templateUrl: './subscription-form-modal.html',
 })

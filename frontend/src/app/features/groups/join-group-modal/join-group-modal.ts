@@ -4,6 +4,7 @@ import { FieldError } from '../../../shared/forms/field-error';
 import { applyServerErrors } from '../../../shared/forms/server-errors';
 import { Group, INVITE_CODE_PATTERN, normalizeInviteCode } from '../group.models';
 import { GroupsService } from '../groups.service';
+import { FocusTrap } from '../../../shared/a11y/focus-trap';
 
 /** Kodla ilgili tüm sunucu hataları kod alanının altında gösterilir. */
 const FIELD_ERRORS = {
@@ -27,7 +28,7 @@ function inviteCodeValidator(control: AbstractControl<string>): ValidationErrors
  */
 @Component({
   selector: 'app-join-group-modal',
-  imports: [ReactiveFormsModule, FieldError],
+  imports: [FocusTrap, ReactiveFormsModule, FieldError],
   host: { '(document:keydown.escape)': 'cancel()' },
   templateUrl: './join-group-modal.html',
 })

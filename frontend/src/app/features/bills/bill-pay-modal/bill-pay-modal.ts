@@ -8,6 +8,7 @@ import { amountValidator, normalizeAmount } from '../../transactions/transaction
 import { PAYMENT_METHOD_LABELS, PAYMENT_METHODS, PaymentMethod } from '../../transactions/transaction.models';
 import { Bill, BillPayResponse } from '../bill.models';
 import { BillsService } from '../bills.service';
+import { FocusTrap } from '../../../shared/a11y/focus-trap';
 
 const FIELD_ERRORS = { BILL_PAID_DATE_IN_FUTURE: 'paidDate' };
 
@@ -19,7 +20,7 @@ const FUTURE_DATE = 'Ödeme tarihi bugünden sonra olamaz';
  */
 @Component({
   selector: 'app-bill-pay-modal',
-  imports: [ReactiveFormsModule, FieldError, MoneyPipe],
+  imports: [FocusTrap, ReactiveFormsModule, FieldError, MoneyPipe],
   host: { '(document:keydown.escape)': 'cancel()' },
   templateUrl: './bill-pay-modal.html',
 })

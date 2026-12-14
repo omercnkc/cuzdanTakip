@@ -16,6 +16,7 @@ import {
   COLOR_PATTERN,
   ICON_PATTERN,
 } from '../category-options';
+import { FocusTrap } from '../../../shared/a11y/focus-trap';
 
 /** Ad çakışması (409) ad alanının altında gösterilir. */
 const NAME_ERRORS = { CATEGORY_NAME_EXISTS: 'name' };
@@ -30,7 +31,7 @@ export type EditableCategory = Pick<Category, 'id' | 'name' | 'type' | 'icon' | 
  */
 @Component({
   selector: 'app-category-form-modal',
-  imports: [ReactiveFormsModule, FieldError, CategoryBadge],
+  imports: [FocusTrap, ReactiveFormsModule, FieldError, CategoryBadge],
   host: { '(document:keydown.escape)': 'cancel()' },
   templateUrl: './category-form-modal.html',
   styles: `

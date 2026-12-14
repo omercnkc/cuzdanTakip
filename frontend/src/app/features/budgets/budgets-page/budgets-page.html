@@ -1,5 +1,5 @@
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-  <h4 class="mb-0 me-auto">Bütçeler</h4>
+  <h2 class="h4 mb-0 me-auto">Bütçeler</h2>
   <app-month-picker [value]="activePeriod()" (valueChange)="selectPeriod($event)" [current]="thisMonth" />
   <button type="button" class="btn btn-outline-secondary" [disabled]="copying()" (click)="copyPrevious()"
           [title]="previousLabel() + ' bütçelerini bu aya kopyala'">
@@ -80,7 +80,7 @@
     }
 
     <div class="d-flex align-items-center mb-2">
-      <h6 class="mb-0 me-auto">Kategori bütçeleri</h6>
+      <h3 class="h6 mb-0 me-auto">Kategori bütçeleri</h3>
       @if (exceededCount() > 0) {
         <span class="small text-danger" data-testid="exceeded-count">{{ exceededCount() }} kategori aşıldı</span>
       }

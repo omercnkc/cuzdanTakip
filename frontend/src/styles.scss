@@ -6,7 +6,7 @@
 html, body { height: 100%; }
 
 // Gelir / gider renkleri
-.text-income  { color: $income !important; }
+.text-income  { color: $income-text !important; }
 .text-expense { color: $expense !important; }
 .bg-income-subtle  { background-color: rgba($income, .1) !important; }
 .bg-expense-subtle { background-color: rgba($expense, .1) !important; }
@@ -17,6 +17,26 @@ html, body { height: 100%; }
 @each $name, $color in $category-colors {
   .cat-#{$name} { --cat-color: #{$color}; }
 }
+
+// Anlam renklerinin YAZI hâlleri koyu tonda (bkz. _variables.scss): yeşil/turuncu yazı okunur kalsın
+.text-success, .text-warning { --bs-text-opacity: 1; }
+.text-success { color: $income-text !important; }
+.text-warning { color: $warning-text !important; }
+.btn-outline-success {
+  --bs-btn-color: #{$income-text}; --bs-btn-border-color: #{$income-text};
+  --bs-btn-hover-bg: #{$income-text}; --bs-btn-hover-border-color: #{$income-text};
+  --bs-btn-active-bg: #{$income-text}; --bs-btn-active-border-color: #{$income-text};
+}
+
+// Rozet .75em ile küçülür; .small/.btn-sm içinde 10.5 px'e iniyordu. Alt sınır 11 px.
+.badge { font-size: max(.75em, .6875rem); }
+
+// .visually-hidden (position: absolute) kapsayıcı bloğunu tablonun dışında bulup sayfayı
+// yana taşırıyordu (mobilde 80–180 px). Kaydırma kutusu kendi içindekileri konumlasın.
+.table-responsive { position: relative; }
+
+// Klavye ile gezinirken odak her zaman görünsün (fare tıklamasında değil)
+:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
 
 .card { box-shadow: $box-shadow-sm; }
 

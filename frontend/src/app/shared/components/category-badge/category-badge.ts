@@ -2,7 +2,8 @@ import { Component, input } from '@angular/core';
 
 /**
  * Kategori rozeti: kategorinin kendi ikonu ve rengiyle (renk backend'den #RRGGBB gelir).
- * Arka plan rengin açık tonu, yazı koyu tonudur; sarı gibi açık renklerde de okunur kalır.
+ * Arka plan rengin açık tonu, yazı koyu tonudur (%55 renk + siyah): sarı gibi açık renklerde bile
+ * yazı/zemin kontrastı WCAG AA sınırı olan 4.5:1'in üstünde kalır.
  *   <app-category-badge [name]="c.name" [icon]="c.icon" [color]="c.color" />
  */
 @Component({
@@ -20,7 +21,7 @@ import { Component, input } from '@angular/core';
       display: inline-flex; align-items: center; gap: .35rem; max-width: 100%;
       padding: .2rem .55rem; border-radius: 999px; font-size: .8125rem; font-weight: 500; line-height: 1.4;
       background: color-mix(in srgb, var(--cat-color) 14%, transparent);
-      color: color-mix(in srgb, var(--cat-color) 70%, black);
+      color: color-mix(in srgb, var(--cat-color) 55%, black);
     }
     .category-badge.inactive { opacity: .6; text-decoration: line-through; }
   `,

@@ -27,7 +27,7 @@ export interface SeriesChartData {
 }
 
 /** Bir grafiğin ekrandaki hâli. */
-export type ChartStatus = 'loading' | 'empty' | 'ready';
+export type ChartStatus = 'loading' | 'error' | 'empty' | 'ready';
 
 /**
  * <apx-chart>'a verilen ayarlar. ApexOptions'ta her alan isteğe bağlıdır; burada kullandıklarımızı zorunlu

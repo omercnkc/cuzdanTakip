@@ -143,6 +143,15 @@ export function isSeriesEmpty(data: SeriesChartData | null | undefined): boolean
   return !data || data.series.every((s) => s.data.every((value) => !value));
 }
 
-export function chartStatus(loading: boolean, empty: boolean): ChartStatus {
-  return loading ? 'loading' : empty ? 'empty' : 'ready';
+export function chartStatus(loading: boolean, empty: boolean, failed = false): ChartStatus {
+  return loading ? 'loading' : failed ? 'error' : empty ? 'empty' : 'ready';
+}
+
+/**
+ * Bir rxResource'un değerini HATA durumunda patlamadan okur. Angular 20+ `resource.value()` hata
+ * durumundaki kaynakta istisna fırlatır; şablonda doğrudan okunursa tek bir uç hata verdiğinde
+ * bütün sayfa çizilemez. Hata varsa undefined döner, grafik "yüklenemedi" kutusunu gösterir.
+ */
+export function valueOrNothing<T>(resource: { hasValue(): boolean; value(): T }): T | undefined {
+  return resource.hasValue() ? resource.value() : undefined;
 }

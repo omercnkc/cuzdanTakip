@@ -27,7 +27,7 @@
     <div class="col-12 col-lg-7">
       <div class="card h-100">
         <div class="card-header d-flex align-items-center gap-2 bg-transparent">
-          <h6 class="mb-0 me-auto">Kim kime ne kadar ödemeli?</h6>
+          <h3 class="h6 mb-0 me-auto">Kim kime ne kadar ödemeli?</h3>
           @if (canPay()) {
             <button type="button" class="btn btn-sm btn-primary" (click)="paying.set(null)">
               <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>Ödeme yap
@@ -38,7 +38,7 @@
           @if (list.length === 0) {
             <div class="card-body text-center py-5" data-testid="all-settled">
               <i class="bi bi-check2-circle fs-1 text-income" aria-hidden="true"></i>
-              <h6 class="mt-2">Herkes ödeşik</h6>
+              <h3 class="h6 mt-2">Herkes ödeşik</h3>
               <p class="small text-body-secondary mb-0">Bu grupta ödenmesi gereken borç yok.</p>
             </div>
           } @else {
@@ -70,7 +70,7 @@
     <!-- Üye bakiyeleri -->
     <div class="col-12 col-lg-5">
       <div class="card h-100">
-        <div class="card-header bg-transparent"><h6 class="mb-0">Üye bakiyeleri</h6></div>
+        <div class="card-header bg-transparent"><h3 class="h6 mb-0">Üye bakiyeleri</h3></div>
         @if (balances(); as list) {
           <ul class="list-group list-group-flush" data-testid="balances">
             @for (b of list; track b.userId) {

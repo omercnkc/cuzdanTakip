@@ -19,6 +19,7 @@ import { TransactionType } from '../transactions/transaction.models';
 import { upcomingPayments } from './dashboard.models';
 import { DashboardService } from './dashboard.service';
 import { GroupSummaryCard } from './group-summary-card';
+import { valueOrNothing } from '../../shared/charts/chart-theme';
 
 /** Dashboard'da gösterilen kategori bütçesi sayısı; fazlası "Tüm bütçeler" bağlantısında. */
 const BUDGET_ROWS = 5;
@@ -54,6 +55,9 @@ const BUDGET_ROWS = 5;
   `,
 })
 export class Dashboard {
+  /** Hata veren grafik kaynağını şablonda patlamadan okur (bkz. chart-theme.ts). */
+  protected readonly valueOrNothing = valueOrNothing;
+
   private readonly dashboardService = inject(DashboardService);
   private readonly reports = inject(ReportsService);
   private readonly categoriesService = inject(CategoriesService);
