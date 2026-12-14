@@ -227,7 +227,7 @@
 
 ### Frontend
 - [x] **7.5 Admin layout:** ayrı menü, `adminGuard`
-- [ ] **7.6 Ekranlar:** Admin Dashboard, Kullanıcı Yönetimi (onay modalları ile), Sistem Kategorileri, Duyurular
+- [x] **7.6 Ekranlar:** Admin Dashboard, Kullanıcı Yönetimi (onay modalları ile), Sistem Kategorileri, Duyurular
 
 **Bitti sayılır:**
 - Engellenen kullanıcı en geç bir sonraki isteğinde dışarı atılıyor

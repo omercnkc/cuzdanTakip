@@ -1,0 +1,93 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h4 class="mb-0 me-auto">Yönetim özeti</h4>
+  <span class="small text-body-secondary"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Yalnızca toplu sayılar; kişisel finans verisi gösterilmez</span>
+</div>
+
+@if (loadFailed()) {
+  <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span class="me-auto">Özet yüklenemedi.</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="retry()">Tekrar dene</button>
+  </div>
+} @else {
+  <div class="row g-3 mb-3">
+    @for (kpi of primary(); track kpi.key) {
+      <div class="col-12 col-sm-6 col-xl-3">
+        <article class="card h-100" [attr.aria-label]="kpi.label">
+          <div class="card-body d-flex gap-3 align-items-start">
+            <div class="kpi-icon bg-{{ kpi.tone }}-subtle text-{{ kpi.tone }}"><i class="bi {{ kpi.icon }}" aria-hidden="true"></i></div>
+            <div class="min-w-0">
+              <div class="text-body-secondary small">{{ kpi.label }}</div>
+              @if (data()) {
+                <div class="fs-4 fw-semibold tabular-nums" [attr.data-testid]="'kpi-' + kpi.key">
+                  {{ kpi.value === null ? '—' : (kpi.value | number) }}
+                </div>
+                @if (kpi.hint) {
+                  <div class="small text-warning-emphasis" [attr.data-testid]="'hint-' + kpi.key">
+                    <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ kpi.hint }}
+                  </div>
+                }
+              } @else {
+                <div class="placeholder-glow"><span class="placeholder col-8 fs-4"></span></div>
+              }
+            </div>
+          </div>
+        </article>
+      </div>
+    }
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <section class="card h-100" aria-labelledby="reg-title">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+          <h2 class="h6 mb-0 me-auto" id="reg-title">
+            Aylık yeni kayıt
+            @if (periodTotal() !== null) {
+              <span class="text-body-secondary fw-normal small ms-1" data-testid="period-total">· son {{ months() }} ayda {{ periodTotal() | number }}</span>
+            }
+          </h2>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Dönem">
+            @for (range of ranges; track range) {
+              <button type="button" class="btn range-btn" [class.btn-primary]="months() === range"
+                      [class.btn-outline-secondary]="months() !== range" [attr.aria-pressed]="months() === range"
+                      (click)="months.set(range)">{{ range }} ay</button>
+            }
+          </div>
+        </div>
+        <div class="card-body">
+          @if (chartFailed()) {
+            <div class="alert alert-danger d-flex align-items-center gap-2 mb-0" role="alert">
+              <span class="me-auto">Grafik yüklenemedi.</span>
+              <button type="button" class="btn btn-sm btn-outline-danger" (click)="retryChart()">Tekrar dene</button>
+            </div>
+          } @else {
+            <app-line-chart [data]="chart()" [loading]="chartLoading()" valueFormat="count" [height]="280"
+                            emptyTitle="Bu dönemde kayıt yok" />
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="col-lg-4">
+      <section class="card h-100" aria-labelledby="more-title">
+        <div class="card-header"><h2 class="h6 mb-0" id="more-title">Diğer sayılar</h2></div>
+        <ul class="list-group list-group-flush">
+          @for (kpi of secondary(); track kpi.key) {
+            <li class="list-group-item d-flex align-items-center gap-2">
+              <i class="bi {{ kpi.icon }} text-{{ kpi.tone }}" aria-hidden="true"></i>
+              <span class="me-auto">{{ kpi.label }}</span>
+              @if (kpi.value === null) {
+                <span class="text-body-secondary" [title]="kpi.hint ?? ''" [attr.data-testid]="'kpi-' + kpi.key">—</span>
+              } @else {
+                <span class="fw-semibold tabular-nums" [attr.data-testid]="'kpi-' + kpi.key">{{ kpi.value | number }}</span>
+              }
+            </li>
+          } @empty {
+            <li class="list-group-item placeholder-glow"><span class="placeholder col-10"></span></li>
+          }
+        </ul>
+      </section>
+    </div>
+  </div>
+}

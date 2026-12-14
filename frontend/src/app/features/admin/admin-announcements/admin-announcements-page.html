@@ -1,0 +1,74 @@
+<h4 class="mb-3">Duyurular</h4>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <form class="card" [formGroup]="form" (ngSubmit)="publish()" novalidate aria-labelledby="new-ann-title">
+      <div class="card-header"><h2 class="h6 mb-0" id="new-ann-title">Yeni duyuru</h2></div>
+      <div class="card-body">
+        @if (formError(); as message) {
+          <div class="alert alert-danger py-2 small" role="alert">{{ message }}</div>
+        }
+        <div class="mb-3">
+          <div class="d-flex">
+            <label for="ann-title" class="form-label me-auto">Başlık</label>
+            <span class="small text-body-secondary" data-testid="title-count">{{ titleLength() }}/{{ titleMax }}</span>
+          </div>
+          <input id="ann-title" type="text" class="form-control" formControlName="title" autocomplete="off"
+                 [attr.maxlength]="titleMax" [class.is-invalid]="form.controls.title.touched && form.controls.title.invalid" />
+          <app-field-error [control]="form.controls.title" />
+        </div>
+        <div>
+          <div class="d-flex">
+            <label for="ann-message" class="form-label me-auto">Mesaj</label>
+            <span class="small text-body-secondary" data-testid="message-count">{{ messageLength() }}/{{ messageMax }}</span>
+          </div>
+          <textarea id="ann-message" class="form-control" rows="5" formControlName="message"
+                    [attr.maxlength]="messageMax"
+                    [class.is-invalid]="form.controls.message.touched && form.controls.message.invalid"></textarea>
+          <app-field-error [control]="form.controls.message" />
+        </div>
+        <div class="form-text mt-2">
+          <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Tüm aktif kullanıcılara "Sistem" bildirimi olarak gider.
+        </div>
+      </div>
+      <div class="card-footer bg-transparent text-end">
+        <button type="submit" class="btn btn-primary" [disabled]="publishing()">
+          @if (publishing()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          } @else {
+            <i class="bi bi-megaphone me-1" aria-hidden="true"></i>
+          }
+          Yayınla
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-lg-7">
+    <h2 class="h6 mb-2">Geçmiş</h2>
+    @if (loadFailed()) {
+      <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        <span class="me-auto">Duyurular yüklenemedi.</span>
+        <button type="button" class="btn btn-sm btn-outline-danger" (click)="retry()">Tekrar dene</button>
+      </div>
+    } @else {
+      <app-paged-table [page]="page()" [loading]="loading()" emptyIcon="bi-megaphone" emptyTitle="Henüz duyuru yok"
+                       emptyDescription="Yayınladığınız duyurular burada listelenir" [sizeOptions]="[10, 20, 50]"
+                       (pageChange)="query.setPage($event)" (sizeChange)="query.setSize($event)">
+        <ul class="list-group list-group-flush">
+          @for (a of page()?.content ?? []; track a.id) {
+            <li class="list-group-item" [attr.data-id]="a.id">
+              <div class="d-flex flex-wrap gap-2 align-items-baseline">
+                <span class="fw-semibold me-auto">{{ a.title }}</span>
+                <span class="small text-body-secondary">{{ a.createdAt | date: 'd MMM y HH:mm' }}</span>
+              </div>
+              <p class="message mb-1 small">{{ a.message }}</p>
+              <div class="small text-body-secondary">{{ a.createdByName ?? 'Silinmiş yönetici' }}</div>
+            </li>
+          }
+        </ul>
+      </app-paged-table>
+    }
+  </div>
+</div>

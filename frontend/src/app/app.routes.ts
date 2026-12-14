@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
 import { MainLayout } from './core/layout/main-layout/main-layout';
-import { ADMIN_NAV_SECTIONS, NAV_SECTIONS } from './core/layout/nav-items';
+import { NAV_SECTIONS } from './core/layout/nav-items';
 
 const comingSoon = () => import('./features/coming-soon/coming-soon').then((m) => m.ComingSoon);
 const transactionsPage = () =>
@@ -20,13 +20,31 @@ const placeholderRoutes: Routes = NAV_SECTIONS.flatMap((s) => s.items)
     loadComponent: comingSoon,
   }));
 
-/** Yönetim paneli ekranları 7.6'da gelir; o zamana kadar "yakında" sayfası. */
-const adminRoutes: Routes = ADMIN_NAV_SECTIONS.flatMap((s) => s.items).map((item) => ({
-  path: item.path.slice('/admin/'.length),
-  title: item.label,
-  data: { phase: item.phase },
-  loadComponent: comingSoon,
-}));
+/** Yönetim paneli ekranları (7.6); menüdeki her öğenin (ADMIN_NAV_SECTIONS) burada rotası olmalı. */
+const adminRoutes: Routes = [
+  {
+    path: 'dashboard',
+    title: 'Yönetim özeti',
+    loadComponent: () => import('./features/admin/admin-dashboard/admin-dashboard').then((m) => m.AdminDashboard),
+  },
+  {
+    path: 'users',
+    title: 'Kullanıcılar',
+    loadComponent: () => import('./features/admin/admin-users/admin-users-page').then((m) => m.AdminUsersPage),
+  },
+  {
+    path: 'categories',
+    title: 'Sistem kategorileri',
+    loadComponent: () =>
+      import('./features/admin/admin-categories/admin-categories-page').then((m) => m.AdminCategoriesPage),
+  },
+  {
+    path: 'announcements',
+    title: 'Duyurular',
+    loadComponent: () =>
+      import('./features/admin/admin-announcements/admin-announcements-page').then((m) => m.AdminAnnouncementsPage),
+  },
+];
 
 export const routes: Routes = [
   // Oturum gerektirmeyen ekranlar (layout dışında); giriş yapmış kullanıcı dashboard'a döner

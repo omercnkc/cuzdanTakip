@@ -26,3 +26,7 @@ export function matchFields(field: string, confirmField: string): ValidatorFn {
     return null;
   };
 }
+
+/** Yalnızca boşluktan oluşan metin boş sayılır (backend @NotBlank ile aynı). Boş değer Validators.required'ın işi. */
+export const notBlank: ValidatorFn = (control) =>
+  typeof control.value === 'string' && control.value.length > 0 && control.value.trim() === '' ? { required: true } : null;

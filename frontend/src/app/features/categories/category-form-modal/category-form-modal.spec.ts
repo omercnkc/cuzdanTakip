@@ -50,6 +50,31 @@ describe('CategoryFormModal', () => {
     request.flush({ ...coffee, id: 41 });
   });
 
+  it('scope=system: sistem kategorisi admin ucuna kaydedilir (ekle POST, düzenle PUT)', () => {
+    fixture = TestBed.createComponent(CategoryFormModal);
+    fixture.componentRef.setInput('scope', 'system');
+    fixture.detectChanges();
+    expect(el().querySelector('.modal-title')!.textContent).toContain('(sistem)');
+    typeName('Eğitim');
+    submit();
+    const post = http.expectOne({ method: 'POST', url: '/api/admin/categories' });
+    expect(post.request.body).toMatchObject({ name: 'Eğitim', type: 'EXPENSE' });
+    post.flush({ id: 90 });
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(CategoryFormModal);
+    fixture.componentRef.setInput('scope', 'system');
+    fixture.componentRef.setInput('category', { id: 12, name: 'Market', type: 'EXPENSE', icon: 'bi-cart', color: '#16A34A' });
+    fixture.detectChanges();
+    typeName('Market & Gıda');
+    submit();
+    const put = http.expectOne({ method: 'PUT', url: '/api/admin/categories/12' });
+    expect(put.request.body).toEqual({ name: 'Market & Gıda', icon: 'bi-cart', color: '#16A34A' });
+    put.flush({ id: 12 });
+  });
+
   it('önizleme yazdıkça güncellenir', () => {
     create();
     typeName('Kitap');

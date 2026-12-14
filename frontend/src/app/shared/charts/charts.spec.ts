@@ -111,7 +111,7 @@ describe('eksenli grafikler', () => {
     template: `
       @switch (kind) {
         @case ('bar') { <app-bar-chart [data]="data()" [horizontal]="horizontal" /> }
-        @case ('line') { <app-line-chart [data]="data()" /> }
+        @case ('line') { <app-line-chart [data]="data()" [valueFormat]="format" /> }
         @case ('area') { <app-area-chart [data]="data()" /> }
       }
     `,
@@ -119,13 +119,14 @@ describe('eksenli grafikler', () => {
   class Host {
     kind: 'bar' | 'line' | 'area' = 'bar';
     horizontal = false;
+    format: 'money' | 'count' = 'money';
     readonly data = signal<SeriesChartData | null>(TREND);
   }
 
-  const render = (kind: Host['kind'], horizontal = false, data: SeriesChartData = TREND) => {
+  const render = (kind: Host['kind'], horizontal = false, data: SeriesChartData = TREND, format: Host['format'] = 'money') => {
     [BarChart, LineChart, AreaChart].forEach(useStub);
     const fixture = TestBed.createComponent(Host);
-    Object.assign(fixture.componentInstance, { kind, horizontal });
+    Object.assign(fixture.componentInstance, { kind, horizontal, format });
     fixture.componentInstance.data.set(data);
     fixture.detectChanges();
     const stub = fixture.debugElement.query((d) => d.componentInstance instanceof ApxChartStub)?.componentInstance as
@@ -170,6 +171,15 @@ describe('eksenli grafikler', () => {
     const area = render('area').stub!;
     expect(area.chart()!.type).toBe('area');
     expect(area.fill()!.type).toBe('gradient');
+  });
+
+  it('valueFormat=count: ₺ yerine düz sayı, eksen 0dan başlar (ör. aylık kayıt sayısı)', () => {
+    const { stub } = render('line', false, { categories: ['2026-11', '2026-12'], series: [{ name: 'Yeni kayıt', data: [3, 1250] }] }, 'count');
+    const yaxis = stub!.yaxis() as { min: number; labels: { formatter: (v: number) => string } };
+    expect(yaxis.labels.formatter(1250)).toBe('1.250');
+    expect(yaxis.labels.formatter(2.5)).toBe('3');
+    expect(yaxis.min).toBe(0);
+    expect((stub!.tooltip()!.y as { formatter: (v: number | null) => string }).formatter(1250)).toBe('1.250');
   });
 
   it('bütün değerler 0 ya da null ise boş durum', () => {

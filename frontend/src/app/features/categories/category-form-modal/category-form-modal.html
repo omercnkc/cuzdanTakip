@@ -4,7 +4,7 @@
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" (click)="$event.stopPropagation()">
     <form class="modal-content" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="modal-header">
-        <h5 class="modal-title" id="cat-form-title">{{ isEdit() ? 'Kategoriyi düzenle' : 'Kategori ekle' }}</h5>
+        <h5 class="modal-title" id="cat-form-title">{{ isEdit() ? 'Kategoriyi düzenle' : 'Kategori ekle' }}{{ scope() === 'system' ? ' (sistem)' : '' }}</h5>
         <button type="button" class="btn-close" aria-label="Kapat" [disabled]="saving()" (click)="cancel()"></button>
       </div>
 

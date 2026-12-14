@@ -1,10 +1,12 @@
 import { Component, computed, effect, ElementRef, inject, input, OnInit, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { ToastService } from '../../../core/services/toast.service';
 import { CategoryBadge } from '../../../shared/components/category-badge/category-badge';
 import { FieldError } from '../../../shared/forms/field-error';
 import { applyServerErrors } from '../../../shared/forms/server-errors';
+import { AdminService } from '../../admin/admin.service';
 import { Category, TransactionType } from '../../transactions/transaction.models';
 import { CategoriesService } from '../categories.service';
 import {
@@ -18,9 +20,13 @@ import {
 /** Ad çakışması (409) ad alanının altında gösterilir. */
 const NAME_ERRORS = { CATEGORY_NAME_EXISTS: 'name' };
 
+/** Formun düzenlediği alanlar: kullanıcı kategorisi (Category) ve sistem kategorisi (AdminCategory) ikisi de uyar. */
+export type EditableCategory = Pick<Category, 'id' | 'name' | 'type' | 'icon' | 'color'>;
+
 /**
- * Kendi kategorini ekle/düzenle. category verilirse düzenleme: tip kilitlidir ve PUT gövdesine girmez
+ * Kategori ekle/düzenle. category verilirse düzenleme: tip kilitlidir ve PUT gövdesine girmez
  * (disabled kontrol form.value'da yer almaz).
+ * scope="system" (7.6, yönetim paneli): aynı form sistem kategorisini /api/admin/categories'e kaydeder.
  */
 @Component({
   selector: 'app-category-form-modal',
@@ -40,13 +46,16 @@ const NAME_ERRORS = { CATEGORY_NAME_EXISTS: 'name' };
 export class CategoryFormModal implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly categories = inject(CategoriesService);
+  private readonly admin = inject(AdminService);
   private readonly toast = inject(ToastService);
 
-  readonly category = input<Category | null>(null);
+  readonly category = input<EditableCategory | null>(null);
+  /** user: kendi kategorin (/api/categories) · system: herkese görünen sistem kategorisi (yalnızca ADMIN). */
+  readonly scope = input<'user' | 'system'>('user');
   /** Yeni kategoride başlangıç tipi (açık sekme). */
   readonly defaultType = input<TransactionType>('EXPENSE');
 
-  readonly saved = output<Category>();
+  readonly saved = output<void>();
   readonly closed = output<void>();
 
   protected readonly icons = CATEGORY_ICONS;
@@ -123,16 +132,22 @@ export class CategoryFormModal implements OnInit {
     const { name, icon, color } = this.form.getRawValue();
     const body = { name: name.trim(), icon, color };
     const current = this.category();
-    const call = current
-      ? this.categories.update(current.id, body)
-      : this.categories.create({ ...body, type: this.form.controls.type.value });
+    const type = this.form.controls.type.value;
+    const call: Observable<unknown> =
+      this.scope() === 'system'
+        ? current
+          ? this.admin.updateCategory(current.id, body)
+          : this.admin.createCategory({ ...body, type })
+        : current
+          ? this.categories.update(current.id, body)
+          : this.categories.create({ ...body, type });
 
     this.saving.set(true);
     call.subscribe({
-      next: (result) => {
+      next: () => {
         this.saving.set(false);
         this.toast.success(current ? 'Kategori güncellendi' : 'Kategori eklendi');
-        this.saved.emit(result);
+        this.saved.emit();
       },
       error: (error: unknown) => {
         this.saving.set(false);

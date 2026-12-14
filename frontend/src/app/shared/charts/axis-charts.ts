@@ -44,11 +44,14 @@ abstract class AxisChartBase {
   readonly height = input(300);
   readonly emptyTitle = input('Bu dönemde veri yok');
   readonly emptyDescription = input<string>();
+  /** money: "1,2 B ₺" ekseni ve "₺1.250,00" tooltip · count: düz tam sayı (ör. aylık kayıt sayısı, 7.6). */
+  readonly valueFormat = input<'money' | 'count'>('money');
 
   protected readonly status = computed(() => chartStatus(this.loading(), isSeriesEmpty(this.data())));
 
   protected readonly config = computed<ChartConfig>(() => {
     const data = this.data() ?? { categories: [], series: [] };
+    const count = this.valueFormat() === 'count';
     const base: ChartConfig = {
       chart: baseChart('line', this.height()),
       series: data.series,
@@ -59,7 +62,9 @@ abstract class AxisChartBase {
         axisBorder: { show: false },
         axisTicks: { show: false },
       },
-      yaxis: { labels: { formatter: (value: number) => formatCompactMoney(value) } },
+      yaxis: count
+        ? { labels: { formatter: (value: number) => formatCount(value) }, forceNiceScale: true, min: 0 }
+        : { labels: { formatter: (value: number) => formatCompactMoney(value) } },
       legend: { show: data.series.length > 1, position: 'top', horizontalAlign: 'right' },
       dataLabels: { enabled: false },
       grid: { borderColor: '#e2e8f0', strokeDashArray: 4 },
@@ -69,7 +74,7 @@ abstract class AxisChartBase {
         // Eksende kısa etiket ("Oca 26"), tooltip'te uzun ("Ocak 2026"): ham anahtara indeksle ulaşılır.
         x: { formatter: (_value: number, opts?: { dataPointIndex: number }) =>
           tooltipLabel(data.categories[opts?.dataPointIndex ?? 0] ?? '') },
-        y: { formatter: (value: number | null) => formatMoney(value) },
+        y: { formatter: (value: number | null) => (count ? formatCount(value) : formatMoney(value)) },
       },
       plotOptions: {},
       stroke: {},
@@ -137,4 +142,11 @@ export class AreaChart extends AxisChartBase {
       fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.45, opacityTo: 0.05, stops: [0, 90, 100] } },
     };
   }
+}
+
+const countFormat = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
+
+/** Sayı ekseni: ApexCharts ara değerler (2,5) üretebilir; kişi sayısında yuvarlanır. */
+function formatCount(value: number | null): string {
+  return value === null ? '—' : countFormat.format(value);
 }

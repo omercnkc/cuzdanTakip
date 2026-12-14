@@ -1,0 +1,107 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h4 class="mb-0 me-auto">Kullanıcılar</h4>
+  @if (page(); as p) {
+    <span class="small text-body-secondary" data-testid="total">{{ p.totalElements }} kullanıcı</span>
+  }
+</div>
+
+<app-filter-panel [activeCount]="query.activeFilterCount()" (clear)="query.clear()">
+  <form class="row g-3" [formGroup]="filterForm" (submit)="$event.preventDefault()">
+    <div class="col-12 col-lg-4">
+      <label class="form-label small mb-1" for="u-search">Arama</label>
+      <app-search-input id="u-search" formControlName="search" placeholder="Ad, soyad ya da e-posta" />
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label small mb-1" for="u-role">Rol</label>
+      <select id="u-role" class="form-select form-select-sm" formControlName="role">
+        <option [ngValue]="null">Tümü</option>
+        @for (role of roles; track role) {
+          <option [ngValue]="role">{{ roleLabels[role] }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label small mb-1" for="u-status">Durum</label>
+      <select id="u-status" class="form-select form-select-sm" formControlName="status">
+        <option [ngValue]="null">Tümü</option>
+        @for (status of statuses; track status) {
+          <option [ngValue]="status">{{ statusMeta[status].label }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-12 col-lg-4">
+      <span class="form-label small mb-1 d-block">Kayıt tarihi</span>
+      <app-date-range-picker formControlName="registered" label="Kayıt tarihi" />
+    </div>
+  </form>
+</app-filter-panel>
+
+@if (loadFailed()) {
+  <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span class="me-auto">Kullanıcılar yüklenemedi.</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="retry()">Tekrar dene</button>
+  </div>
+} @else {
+  <app-paged-table [page]="page()" [loading]="loading()" emptyIcon="bi-people"
+                   [emptyTitle]="query.activeFilterCount() > 0 ? 'Filtreye uyan kullanıcı yok' : 'Henüz kullanıcı yok'"
+                   (pageChange)="query.setPage($event)" (sizeChange)="query.setSize($event)">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th appSortHeader="firstName" [sort]="query.state().sort" (sortChange)="query.toggleSort($event)">Kullanıcı</th>
+          <th class="d-none d-md-table-cell" appSortHeader="email" [sort]="query.state().sort" (sortChange)="query.toggleSort($event)">E-posta</th>
+          <th>Rol</th>
+          <th>Durum</th>
+          <th class="d-none d-lg-table-cell" appSortHeader="createdAt" [sort]="query.state().sort" (sortChange)="query.toggleSort($event)">Kayıt</th>
+          <th class="d-none d-lg-table-cell" appSortHeader="lastLoginAt" [sort]="query.state().sort" (sortChange)="query.toggleSort($event)">Son giriş</th>
+          <th class="text-end"><span class="visually-hidden">İşlemler</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of page()?.content ?? []; track user.id) {
+          @let self = user.id === currentUserId();
+          <tr [attr.data-id]="user.id">
+            <td>
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <span class="avatar" aria-hidden="true">{{ initials(user) }}</span>
+                <div class="min-w-0">
+                  <div class="text-truncate">
+                    {{ user.firstName }} {{ user.lastName }}
+                    @if (self) {
+                      <span class="badge text-bg-light border ms-1">Siz</span>
+                    }
+                  </div>
+                  <div class="small text-body-secondary text-truncate d-md-none">{{ user.email }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="d-none d-md-table-cell text-truncate" style="max-width: 16rem">{{ user.email }}</td>
+            <td>
+              <span class="badge role-badge" [class.text-bg-warning]="user.role === 'ADMIN'"
+                    [class.text-bg-light]="user.role === 'USER'" [class.border]="user.role === 'USER'">{{ roleLabels[user.role] }}</span>
+            </td>
+            <td><span class="badge status-badge text-bg-{{ statusMeta[user.status].tone }}">{{ statusMeta[user.status].label }}</span></td>
+            <td class="d-none d-lg-table-cell small">{{ user.createdAt | date: 'd MMM y' }}</td>
+            <td class="d-none d-lg-table-cell small text-body-secondary">{{ user.lastLoginAt ? (user.lastLoginAt | date: 'd MMM y HH:mm') : 'Hiç' }}</td>
+            <td class="text-end text-nowrap">
+              @if (!self) {
+                @if (user.status !== 'PASSIVE') {
+                  <button type="button" class="btn btn-sm ban-btn" [disabled]="busyId() === user.id"
+                          [class.btn-outline-danger]="user.status === 'ACTIVE'" [class.btn-outline-success]="user.status === 'BANNED'"
+                          (click)="toggleBan(user)">
+                    {{ user.status === 'ACTIVE' ? 'Engelle' : 'Engeli kaldır' }}
+                  </button>
+                }
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-1 role-btn" [disabled]="busyId() === user.id"
+                        (click)="toggleRole(user)">
+                  {{ user.role === 'USER' ? 'Yönetici yap' : 'Yetkiyi kaldır' }}
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </app-paged-table>
+}
