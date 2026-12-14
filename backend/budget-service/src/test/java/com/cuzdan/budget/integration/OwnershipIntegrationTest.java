@@ -130,6 +130,28 @@ class OwnershipIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(SYSTEM_CATEGORY_COUNT));
     }
 
+    /**
+     * Gizlilik kuralı (plan §13.2, Faz 7 "bitti sayılır"): ADMIN rolü de yalnızca kendi kayıtlarını görür. Sahiplik
+     * her sorguda token'daki userId ile süzülür; rol bu süzgeci kaldırmaz.
+     */
+    @Test
+    void adminDeBaskasininFinansalVerisineErisemez() throws Exception {
+        String admin = bearer(1L, "ADMIN");
+
+        mvc.perform(get("/api/transactions/" + transactionOfA).header("Authorization", admin))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/transactions").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.totalElements").value(0));
+        // userId parametresi diye bir şey yok: verilse de yok sayılır, liste yine admin'in kendi kayıtlarıdır
+        mvc.perform(get("/api/transactions").param("userId", String.valueOf(USER_A)).header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.totalElements").value(0));
+        mvc.perform(get("/api/categories").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + categoryOfA + ")]").isEmpty());
+    }
+
     // ---------- yardımcılar ----------
 
     private ResultActions as(long userId, MockHttpServletRequestBuilder request) throws Exception {

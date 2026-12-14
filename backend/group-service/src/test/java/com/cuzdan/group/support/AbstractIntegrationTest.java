@@ -91,11 +91,16 @@ public abstract class AbstractIntegrationTest {
 
     /** Gateway'den geçmiş gibi imzalı access token; JwtAuthenticationFilter bunu CurrentUser'a çevirir. */
     protected static String bearer(long userId) {
+        return bearer(userId, "USER");
+    }
+
+    /** Sistem rolüyle (ör. ADMIN, Faz 7.4): admin'in gruplarda özel yetkisi olmadığını sınamak için. */
+    protected static String bearer(long userId, String role) {
         Instant now = Instant.now();
         String jwt = Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim(JwtClaimNames.EMAIL, "kullanici" + userId + "@example.com")
-                .claim(JwtClaimNames.ROLE, "USER")
+                .claim(JwtClaimNames.ROLE, role)
                 .id("jti-" + userId + "-" + now.toEpochMilli())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(Duration.ofMinutes(15))))
