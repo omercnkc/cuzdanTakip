@@ -1,6 +1,52 @@
 name: cuzdan-takip
 
+# Tüm sistem tek komutla:   docker compose up -d --build      → http://localhost
+# Yalnızca altyapı (servisleri IDE'den/yerelde çalıştırırken):
+#                           docker compose up -d mysql redis rabbitmq mailhog
+#
+# Değerler kök dizindeki .env dosyasından okunur (cp .env.example .env). Her servis yalnızca ihtiyaç duyduğu
+# gizli bilgileri alır (ör. budget-service diğer servislerin veritabanı şifrelerini görmez).
+#
+# Dışarıya yalnızca frontend (nginx) açılır. Gateway ve servisler yalnızca iç ağda: gateway'in
+# GATEWAY_TRUSTED_PROXIES=1 ayarı, isteklerin yalnızca nginx'ten gelebilmesine dayanır (Faz 8.1).
+# Altyapı portları yerel geliştirme için yalnızca 127.0.0.1'e açılır (aynı ağdaki başka makineler erişemez).
+
+# ---------- ortak parçalar (YAML anchor) ----------
+x-java-service: &java-service
+  restart: unless-stopped
+  deploy:
+    resources:
+      limits:
+        memory: 512m   # JVM heap bunun %75'i (Dockerfile JAVA_TOOL_OPTIONS)
+  healthcheck: &java-healthcheck
+    # Servis portu SERVER_PORT ile her konteynerde aynı ifadeyle bulunur; busybox wget alpine imajında hazır
+    test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${SERVER_PORT}/actuator/health || exit 1"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+    start_period: 60s
+
+x-service-env: &service-env
+  TZ: UTC
+  EUREKA_URL: http://discovery-server:8761/eureka
+  REDIS_HOST: redis
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USER: ${RABBITMQ_USER:?}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?}
+  MYSQL_HOST: mysql
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET .env içinde tanımlı olmalı}
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY:?}
+  JOBS_ENABLED: ${JOBS_ENABLED:-true}
+
+x-service-deps: &service-deps
+  mysql: { condition: service_healthy }
+  redis: { condition: service_healthy }
+  rabbitmq: { condition: service_healthy }
+  discovery-server: { condition: service_healthy }
+
 services:
+  # ==================== Altyapı ====================
   mysql:
     image: mysql:8.4
     container_name: cuzdan-mysql
@@ -17,7 +63,7 @@ services:
       NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?}
       TZ: UTC
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./infra/mysql:/docker-entrypoint-initdb.d:ro
@@ -37,7 +83,7 @@ services:
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD}
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -54,8 +100,8 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?}
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
@@ -72,8 +118,116 @@ services:
     container_name: cuzdan-mailhog
     restart: unless-stopped
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+  # ==================== Uygulama ====================
+  discovery-server:
+    <<: *java-service
+    image: cuzdan/discovery-server:latest
+    container_name: cuzdan-discovery
+    build:
+      context: ./backend
+      args: { SERVICE: discovery-server, PORT: 8761 }
+    environment:
+      TZ: UTC
+      SERVER_PORT: 8761
+      EUREKA_HOSTNAME: discovery-server
+
+  api-gateway:
+    <<: *java-service
+    image: cuzdan/api-gateway:latest
+    container_name: cuzdan-gateway
+    build:
+      context: ./backend
+      args: { SERVICE: api-gateway, PORT: 8080 }
+    environment:
+      TZ: UTC
+      SERVER_PORT: 8080
+      EUREKA_URL: http://discovery-server:8761/eureka
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      # Önünde tek proxy var (nginx): rate limit gerçek istemci IP'sini X-Forwarded-For'un son değerinden alır
+      GATEWAY_TRUSTED_PROXIES: 1
+      FRONTEND_ORIGIN: http://localhost:${APP_PORT:-80}
+    depends_on:
+      redis: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+
+  auth-service:
+    <<: *java-service
+    image: cuzdan/auth-service:latest
+    container_name: cuzdan-auth
+    build:
+      context: ./backend
+      args: { SERVICE: auth-service, PORT: 8081 }
+    environment:
+      <<: *service-env
+      SERVER_PORT: 8081
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on: *service-deps
+
+  budget-service:
+    <<: *java-service
+    image: cuzdan/budget-service:latest
+    container_name: cuzdan-budget
+    build:
+      context: ./backend
+      args: { SERVICE: budget-service, PORT: 8082 }
+    environment:
+      <<: *service-env
+      SERVER_PORT: 8082
+      BUDGET_DB_PASSWORD: ${BUDGET_DB_PASSWORD:?}
+    depends_on: *service-deps
+
+  group-service:
+    <<: *java-service
+    image: cuzdan/group-service:latest
+    container_name: cuzdan-group
+    build:
+      context: ./backend
+      args: { SERVICE: group-service, PORT: 8083 }
+    environment:
+      <<: *service-env
+      SERVER_PORT: 8083
+      GROUP_DB_PASSWORD: ${GROUP_DB_PASSWORD:?}
+    depends_on: *service-deps
+
+  notification-service:
+    <<: *java-service
+    image: cuzdan/notification-service:latest
+    container_name: cuzdan-notification
+    build:
+      context: ./backend
+      args: { SERVICE: notification-service, PORT: 8084 }
+    environment:
+      <<: *service-env
+      SERVER_PORT: 8084
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
+      # E-postalardaki bağlantılar
+      APP_URL: http://localhost:${APP_PORT:-80}
+    depends_on:
+      <<: *service-deps
+      mailhog: { condition: service_started }
+
+  frontend:
+    image: cuzdan/frontend:latest
+    container_name: cuzdan-frontend
+    restart: unless-stopped
+    build:
+      context: ./frontend
+    environment:
+      API_UPSTREAM: api-gateway:8080
+    ports:
+      - "${APP_PORT:-80}:80"
+    depends_on:
+      api-gateway: { condition: service_healthy }
 
 volumes:
   mysql_data:

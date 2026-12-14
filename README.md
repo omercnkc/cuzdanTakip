@@ -76,17 +76,32 @@ Ayrıntılı yetki tablosu: [PROJE_PLANI.md § 13.3](PROJE_PLANI.md#133-grup-iç
 
 ## 🚀 Kurulum
 
-**Gereksinimler:** Docker ve Docker Compose, Java 21, Node.js 22+. Maven kurmanız gerekmez: proje Maven Wrapper (`backend/mvnw`) ile gelir.
+### Docker ile (önerilen)
 
-> Servislerin Docker imajları Faz 8'de eklenecek. Şimdilik `docker compose` yalnızca MySQL, Redis ve RabbitMQ'yu çalıştırır; Java servisleri ve Angular yerelde başlatılır.
+**Gereksinim:** yalnızca Docker (Compose v2 ile).
 
 ```bash
 git clone https://github.com/omercnkc/cuzdanTakip.git
 cd cuzdanTakip
-cp .env.example .env              # DB şifresi, JWT secret vb. değerleri doldurun
-docker compose up -d              # MySQL, Redis, RabbitMQ (healthy olana kadar bekleyin)
+cp .env.example .env              # şifreleri ve JWT secret'ı değiştirin
+docker compose up -d --build      # ilk derleme birkaç dakika sürer
+```
 
-cd backend && ./mvnw clean install   # tüm modülleri derler (Windows: mvnw.cmd)
+Uygulama: **http://localhost** (port meşgulse `.env` içinde `APP_PORT=8088` gibi bir değer verin).
+Servisler birbirini bekleyerek açılır (`depends_on: service_healthy`); `docker compose ps` ile hepsinin
+`healthy` olduğunu görebilirsiniz. Gateway yeni açılan servisleri ~30 sn içinde görür; bu sürede 503 dönebilir.
+
+Dışarıya yalnızca frontend (nginx) açılır; gateway ve servisler yalnızca Docker ağında erişilebilir.
+Oturum çerezi `Secure` olduğundan uygulamayı `localhost` üzerinden açın (tarayıcılar yalnızca localhost'u
+HTTPS'siz güvenli sayar).
+
+### Yerel geliştirme (servisler IDE'den)
+
+**Gereksinimler:** Docker, Java 21, Node.js 22+. Maven kurmanız gerekmez: proje Maven Wrapper (`backend/mvnw`) ile gelir.
+
+```bash
+docker compose up -d mysql redis rabbitmq mailhog   # yalnızca altyapı
+cd backend && ./mvnw clean install                   # tüm modülleri derler (Windows: mvnw.cmd)
 ```
 
 Servisleri **repo kökünden** başlatın (`.env` dosyasını oradan okurlar). Önce Eureka, sonra diğerleri:
