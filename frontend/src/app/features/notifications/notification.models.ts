@@ -11,6 +11,11 @@ export type NotificationType =
   | 'MONTHLY_SUMMARY'
   | 'SYSTEM';
 
+export const NOTIFICATION_TYPES: readonly NotificationType[] = [
+  'BUDGET_ALERT', 'SUBSCRIPTION', 'BILL', 'GROUP_EXPENSE', 'GROUP_INVITE',
+  'GROUP_MEMBER', 'SETTLEMENT', 'DEBT_REMINDER', 'MONTHLY_SUMMARY', 'SYSTEM',
+];
+
 export interface AppNotification {
   id: number;
   type: NotificationType;

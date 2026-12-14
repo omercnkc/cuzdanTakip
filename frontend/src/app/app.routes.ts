@@ -8,7 +8,7 @@ const transactionsPage = () =>
   import('./features/transactions/transactions-page/transactions-page').then((m) => m.TransactionsPage);
 
 /** Gerçek ekranı olan menü öğeleri; geri kalanlar "yakında" sayfasına gider. */
-const IMPLEMENTED = ['/dashboard', '/profile', '/incomes', '/expenses', '/categories', '/subscriptions', '/bills', '/budgets', '/reports', '/groups'];
+const IMPLEMENTED = ['/dashboard', '/profile', '/incomes', '/expenses', '/categories', '/subscriptions', '/bills', '/budgets', '/reports', '/groups', '/notifications'];
 
 /** Henüz yapılmamış menü öğeleri: her faz tamamlandıkça gerçek feature rotasıyla değiştirilir. */
 const placeholderRoutes: Routes = NAV_SECTIONS.flatMap((s) => s.items)
@@ -120,6 +120,12 @@ export const routes: Routes = [
             loadComponent: () => import('./features/groups/stats-tab/stats-tab').then((m) => m.StatsTab),
           },
         ],
+      },
+      {
+        path: 'notifications',
+        title: 'Bildirimler',
+        loadComponent: () =>
+          import('./features/notifications/notifications-page/notifications-page').then((m) => m.NotificationsPage),
       },
       ...placeholderRoutes,
       {
