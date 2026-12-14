@@ -3,6 +3,7 @@ package com.cuzdan.auth.repository;
 import com.cuzdan.auth.entity.User;
 import com.cuzdan.auth.entity.UserStatus;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -31,4 +32,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("select u from User u where u.role = com.cuzdan.auth.entity.Role.ADMIN "
             + "and u.status = com.cuzdan.auth.entity.UserStatus.ACTIVE order by u.id")
     List<User> lockActiveAdmins();
+
+    long countByStatus(UserStatus status);
+
+    /** Kayıt sayısı, [from, to) aralığı: admin paneli "bu ay yeni" kartı ve aylık kayıt grafiği (idx_users_created_at). */
+    long countByCreatedAtGreaterThanEqualAndCreatedAtLessThan(Instant from, Instant to);
 }

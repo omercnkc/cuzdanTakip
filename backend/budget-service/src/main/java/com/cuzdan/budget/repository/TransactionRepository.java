@@ -67,4 +67,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
             for update
             """, nativeQuery = true)
     List<Transaction> findGroupMirrorsForUpdate(@Param("expenseId") Long expenseId);
+
+    /** S6 (admin paneli): ay içindeki kayıt sayısı; silinenler @SQLRestriction ile zaten sayılmaz. */
+    long countByTransactionDateBetween(LocalDate start, LocalDate end);
 }

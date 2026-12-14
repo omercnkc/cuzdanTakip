@@ -40,6 +40,13 @@ spring:
           group-service:
             connect-timeout: 2000
             read-timeout: 2000
+          # Admin paneli istatistikleri (S6, S7); hata/zaman aşımında ilgili kart alanları null döner
+          group-stats:
+            connect-timeout: 2000
+            read-timeout: 2000
+          budget-service:
+            connect-timeout: 2000
+            read-timeout: 2000
 
 cuzdan:
   security:

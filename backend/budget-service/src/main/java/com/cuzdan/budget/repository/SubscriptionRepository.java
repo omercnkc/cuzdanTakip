@@ -57,4 +57,7 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
             order by s.nextBillingDate, s.id
             """)
     List<Subscription> findActiveBillingBetween(@Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** S6 (admin paneli). */
+    long countByStatus(SubscriptionStatus status);
 }

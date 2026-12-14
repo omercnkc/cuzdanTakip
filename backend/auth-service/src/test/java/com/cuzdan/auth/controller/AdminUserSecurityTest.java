@@ -19,6 +19,7 @@ import com.cuzdan.auth.entity.Role;
 import com.cuzdan.auth.entity.User;
 import com.cuzdan.auth.entity.UserStatus;
 import com.cuzdan.auth.exception.AuthErrorCode;
+import com.cuzdan.auth.service.AdminDashboardService;
 import com.cuzdan.auth.service.AdminUserService;
 import com.cuzdan.auth.token.JwtTokenProvider;
 import com.cuzdan.common.autoconfigure.CommonJwtAutoConfiguration;
@@ -48,7 +49,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * Admin kullanıcı uç noktaları (Faz 7.1): gerçek güvenlik zinciri ve GlobalExceptionHandler, servis mock.
  * USER rolü → 403 (servise hiç ulaşmaz), ADMIN → işlem yapılır; admin kimliği token'dan gelir.
  */
-@WebMvcTest(controllers = AdminUserController.class,
+@WebMvcTest(controllers = {AdminUserController.class, AdminDashboardController.class},
         properties = {
                 "cuzdan.security.jwt-secret=" + AdminUserSecurityTest.SECRET,
                 "cuzdan.security.internal-api-key=test-internal-key",
@@ -65,6 +66,8 @@ class AdminUserSecurityTest {
 
     @MockitoBean
     private AdminUserService adminUserService;
+    @MockitoBean
+    private AdminDashboardService adminDashboardService;
 
     private static String bearer(Role role, long userId) {
         CommonSecurityProperties security = new CommonSecurityProperties();
@@ -92,7 +95,25 @@ class AdminUserSecurityTest {
         mvc.perform(patch("/api/admin/users/8/role").header("Authorization", user)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"ADMIN\"}"))
                 .andExpect(status().isForbidden());
-        verifyNoInteractions(adminUserService);
+        mvc.perform(get("/api/admin/users/registrations").header("Authorization", user)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/dashboard").header("Authorization", user)).andExpect(status().isForbidden());
+        verifyNoInteractions(adminUserService, adminDashboardService);
+    }
+
+    @Test
+    void registrations_isNotMistakenForUserId_andMonthsIsValidated() throws Exception {
+        String admin = bearer(Role.ADMIN, 1L);
+        when(adminDashboardService.registrations(6)).thenReturn(List.of());
+
+        mvc.perform(get("/api/admin/users/registrations").param("months", "6").header("Authorization", admin))
+                .andExpect(status().isOk());
+        verify(adminDashboardService).registrations(6);
+        verify(adminUserService, never()).get(any());
+
+        mvc.perform(get("/api/admin/users/registrations").param("months", "0").header("Authorization", admin))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/admin/users/registrations").param("months", "25").header("Authorization", admin))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

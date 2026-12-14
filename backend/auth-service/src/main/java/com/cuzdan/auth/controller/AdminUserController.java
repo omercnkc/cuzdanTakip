@@ -3,13 +3,18 @@ package com.cuzdan.auth.controller;
 import com.cuzdan.auth.dto.request.AdminUserFilter;
 import com.cuzdan.auth.dto.request.UpdateUserRoleRequest;
 import com.cuzdan.auth.dto.request.UpdateUserStatusRequest;
+import com.cuzdan.auth.dto.response.MonthlyCountResponse;
 import com.cuzdan.auth.dto.response.UserResponse;
+import com.cuzdan.auth.service.AdminDashboardService;
 import com.cuzdan.auth.service.AdminUserService;
 import com.cuzdan.common.security.CurrentUser;
 import com.cuzdan.common.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +25,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -34,6 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminUserController {
 
     private final AdminUserService adminUserService;
+    private final AdminDashboardService adminDashboardService;
 
     @Operation(summary = "Kullanıcılar",
             description = "search (e-posta/ad/soyad), role, status, registeredFrom/registeredTo (yyyy-MM-dd) isteğe bağlı. "
@@ -41,6 +48,17 @@ public class AdminUserController {
     @GetMapping
     public PageResponse<UserResponse> list(@ParameterObject AdminUserFilter filter, @ParameterObject Pageable pageable) {
         return adminUserService.list(filter, pageable);
+    }
+
+    /** /{id}'den önce eşleşir: Spring sabit yolu değişkenli yola tercih eder. */
+    @Operation(summary = "Aylık kayıt grafiği",
+            description = "Son N ay (bu ay dahil, eskiden yeniye; varsayılan 12, en fazla 24). Kayıt olmayan aylar 0.")
+    @GetMapping("/registrations")
+    public List<MonthlyCountResponse> registrations(
+            @RequestParam(required = false)
+            @Min(value = 1, message = "Ay sayısı en az 1 olmalı")
+            @Max(value = AdminDashboardService.MAX_MONTHS, message = "Ay sayısı en fazla 24 olabilir") Integer months) {
+        return adminDashboardService.registrations(months);
     }
 
     @Operation(summary = "Kullanıcı detayı", description = "Finansal veri içermez.")
