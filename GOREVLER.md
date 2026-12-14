@@ -201,7 +201,7 @@
 - [x] **6.8 Bildirim API'si:** liste, okunmamış sayısı (Redis), okundu işaretleme, tümünü okundu yapma, silme, tercihler
 - [x] **6.9 NotificationCleanupJob**
 - [x] **6.10 Hata senaryosu testi:** tüketicide bilerek hata üretilir → 3 deneme → mesaj DLQ'ya düşer; aynı olay iki kez gönderilince bir kez işlenir
-- [ ] **6.11 (Opsiyonel) E-posta:** MailHog, Feign S4, tercih kontrolü
+- [x] **6.11 (Opsiyonel) E-posta:** MailHog, Feign S4, tercih kontrolü
 
 ### Frontend
 - [ ] **6.12 Bildirim zili:** okunmamış sayısı rozeti; 30 sn'de bir sorar, sekme arka plandayken durur; açılır menüde son 5 bildirim

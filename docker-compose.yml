@@ -65,6 +65,16 @@ services:
       retries: 5
       start_period: 30s
 
+  # Opsiyonel e-posta bildirimi (6.11): gönderilen e-postaları yakalar, hiçbirini dışarı iletmez.
+  # SMTP 1025 (notification-service buraya gönderir), web arayüzü http://localhost:8025
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: cuzdan-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   mysql_data:
   redis_data:

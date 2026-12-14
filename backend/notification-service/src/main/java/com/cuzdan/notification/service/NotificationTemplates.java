@@ -1,6 +1,7 @@
 package com.cuzdan.notification.service;
 
 import com.cuzdan.notification.entity.NotificationType;
+import com.cuzdan.notification.mail.OutgoingEmail;
 import com.cuzdan.notification.messaging.IncomingEvents.AnnouncementCreated;
 import com.cuzdan.notification.messaging.IncomingEvents.BillDue;
 import com.cuzdan.notification.messaging.IncomingEvents.BillOverdue;
@@ -83,6 +84,21 @@ public class NotificationTemplates {
         return List.of(draft(e.inviteeUserId(), NotificationType.GROUP_INVITE, "Grup daveti",
                 q(e.groupName()) + " grubuna davet edildin. Davetler sayfasından kabul edebilir ya da reddedebilirsin.",
                 REF_INVITATION, e.invitationId()));
+    }
+
+    /**
+     * A5 e-postası: davet edilen henüz kayıtlı değilse uygulama içi bildirim alamaz; davet adresine e-posta gider
+     * (tercih yok: kullanıcı değil). Kayıtlıysa null: e-postası normal bildirim yolundan, tercihine göre gider.
+     */
+    public OutgoingEmail invitationEmail(MemberInvited e, String appUrl) {
+        if (e.inviteeUserId() != null || e.inviteeEmail() == null || e.inviteeEmail().isBlank()) {
+            return null;
+        }
+        return OutgoingEmail.toAddress(e.inviteeEmail().strip(), "Cüzdan Takip grup daveti",
+                "Merhaba,\n\n" + q(e.groupName()) + " grubuna davet edildin. Cüzdan Takip ile arkadaşlarınla ortak "
+                        + "harcamaları bölüşebilir, kimin kime ne kadar borcu olduğunu görebilirsin.\n\n"
+                        + "Bu e-posta adresiyle kayıt olduğunda davet hesabında görünür: " + appUrl + "/register\n"
+                        + "Davet 7 gün geçerlidir.");
     }
 
     /** A6: diğer üyelere. */

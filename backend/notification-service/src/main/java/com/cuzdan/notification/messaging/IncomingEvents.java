@@ -49,8 +49,9 @@ public final class IncomingEvents {
 
     // ---------- group-service ----------
 
-    /** @param inviteeUserId kayıtlı değilse null: uygulama içi bildirim yok (e-posta 6.9'da) */
-    public record MemberInvited(Long invitationId, Long groupId, String groupName, Long inviteeUserId) {
+    /** @param inviteeUserId kayıtlı değilse null: uygulama içi bildirim yok, davet e-postası inviteeEmail'e gider */
+    public record MemberInvited(Long invitationId, Long groupId, String groupName, String inviteeEmail,
+                                Long inviteeUserId) {
     }
 
     /** @param memberIds katılan hariç aktif üyeler */

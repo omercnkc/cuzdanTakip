@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.cuzdan.notification.entity.NotificationType;
 import com.cuzdan.notification.messaging.IncomingEvents.AnnouncementCreated;
+import com.cuzdan.notification.mail.OutgoingEmail;
 import com.cuzdan.notification.messaging.IncomingEvents.BillOverdue;
 import com.cuzdan.notification.messaging.IncomingEvents.BudgetThreshold;
 import com.cuzdan.notification.messaging.IncomingEvents.DebtReminder;
@@ -11,6 +12,7 @@ import com.cuzdan.notification.messaging.IncomingEvents.ExpenseChanged;
 import com.cuzdan.notification.messaging.IncomingEvents.ExpenseDeleted;
 import com.cuzdan.notification.messaging.IncomingEvents.ExpenseShare;
 import com.cuzdan.notification.messaging.IncomingEvents.GroupDebt;
+import com.cuzdan.notification.messaging.IncomingEvents.MemberInvited;
 import com.cuzdan.notification.messaging.IncomingEvents.SettlementResponded;
 import com.cuzdan.notification.messaging.IncomingEvents.SubscriptionCharged;
 import com.cuzdan.notification.messaging.IncomingEvents.UserRegistered;
@@ -142,5 +144,18 @@ class NotificationTemplatesTest {
         BroadcastDraft longOne = templates.announcement(new AnnouncementCreated(7L, "b".repeat(200), "m".repeat(2000)));
         assertThat(longOne.title()).hasSize(150).endsWith("…");
         assertThat(longOne.message()).hasSize(500).endsWith("…");
+    }
+
+    @Test
+    void davetE_postasiYalnizcaKayitsizAdreseUretilir() {
+        OutgoingEmail mail = templates.invitationEmail(
+                new MemberInvited(11L, 7L, "Ev", " yeni@example.com ", null), "http://app");
+        assertThat(mail.address()).isEqualTo("yeni@example.com");
+        assertThat(mail.userId()).isNull();
+        assertThat(mail.subject()).isEqualTo("Cüzdan Takip grup daveti");
+        assertThat(mail.body()).contains("“Ev” grubuna davet edildin").contains("http://app/register");
+        assertThat(templates.invitationEmail(new MemberInvited(12L, 7L, "Ev", "b@example.com", 2L), "http://app"))
+                .isNull();
+        assertThat(templates.invitationEmail(new MemberInvited(13L, 7L, "Ev", " ", null), "http://app")).isNull();
     }
 }

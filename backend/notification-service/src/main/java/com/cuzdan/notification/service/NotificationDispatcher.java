@@ -1,6 +1,8 @@
 package com.cuzdan.notification.service;
 
 import com.cuzdan.notification.entity.Notification;
+import com.cuzdan.notification.entity.NotificationType;
+import com.cuzdan.notification.mail.OutgoingEmail;
 import com.cuzdan.notification.entity.NotificationPreference;
 import com.cuzdan.notification.repository.NotificationPreferenceRepository;
 import com.cuzdan.notification.repository.NotificationRepository;
@@ -9,6 +11,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -17,6 +20,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +35,15 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class NotificationDispatcher {
 
+    /**
+     * E-posta olarak da gönderilen türler (6.11): kişiyi doğrudan ilgilendiren, kaçırılmaması gerekenler. Grup
+     * harcaması / üyelik / ödeme bildirimleri sık ve gürültülü olduğu için yalnızca uygulama içinde kalır; duyurular
+     * (SYSTEM) binlerce alıcıya tek tek S4 çağrısı gerektireceği için e-postayla gönderilmez.
+     */
+    static final Set<NotificationType> EMAIL_TYPES = EnumSet.of(NotificationType.GROUP_INVITE,
+            NotificationType.BUDGET_ALERT, NotificationType.BILL, NotificationType.SUBSCRIPTION,
+            NotificationType.DEBT_REMINDER, NotificationType.MONTHLY_SUMMARY);
+
     /** Duyuru dağıtımında tek JDBC batch'indeki satır sayısı. */
     static final int BROADCAST_BATCH_SIZE = 500;
     private static final String BROADCAST_INSERT = "INSERT INTO notifications "
@@ -41,6 +54,7 @@ public class NotificationDispatcher {
     private final NotificationPreferenceRepository preferenceRepository;
     private final JdbcTemplate jdbcTemplate;
     private final UnreadCountCache unreadCountCache;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     /**
@@ -58,12 +72,17 @@ public class NotificationDispatcher {
         Map<Long, NotificationPreference> preferences = preferenceRepository
                 .findAllById(drafts.stream().map(NotificationDraft::userId).distinct().toList()).stream()
                 .collect(Collectors.toMap(NotificationPreference::getUserId, Function.identity()));
-        List<Notification> allowed = drafts.stream()
-                .filter(d -> preferences.getOrDefault(d.userId(), NotificationPreference.defaults(d.userId(), now))
-                        .allows(d.type()))
+        List<NotificationDraft> allowedDrafts = drafts.stream()
+                .filter(d -> preference(preferences, d.userId(), now).allows(d.type()))
+                .toList();
+        List<Notification> allowed = allowedDrafts.stream()
                 .map(d -> new Notification(d.userId(), d.type(), d.title(), d.message(), d.refType(), d.refId(), now))
                 .toList();
         notificationRepository.saveAll(allowed);
+        // E-posta: türü uygunsa ve kullanıcı e-postayı kapatmadıysa. Commit sonrası gönderilir (EmailNotifier)
+        allowedDrafts.stream()
+                .filter(d -> EMAIL_TYPES.contains(d.type()) && preference(preferences, d.userId(), now).isEmailEnabled())
+                .forEach(d -> events.publishEvent(OutgoingEmail.toUser(d.userId(), d.title(), d.message())));
         unreadCountCache.evictAfterCommit(allowed.stream().map(Notification::getUserId).toList());
         if (allowed.size() < drafts.size()) {
             log.debug("Tercih nedeniyle atlanan bildirim: {}/{}", drafts.size() - allowed.size(), drafts.size());
@@ -74,6 +93,19 @@ public class NotificationDispatcher {
     @Transactional
     public int deliver(NotificationDraft draft) {
         return deliver(List.of(draft));
+    }
+
+    /** Kullanıcıya bağlı olmayan e-posta (kayıtsız adrese grup daveti); null ise bir şey yapılmaz. */
+    public void email(OutgoingEmail email) {
+        if (email != null) {
+            events.publishEvent(email);
+        }
+    }
+
+    private static NotificationPreference preference(Map<Long, NotificationPreference> preferences, Long userId,
+                                                     Instant now) {
+        NotificationPreference p = preferences.get(userId);
+        return p != null ? p : NotificationPreference.defaults(userId, now);
     }
 
     /**

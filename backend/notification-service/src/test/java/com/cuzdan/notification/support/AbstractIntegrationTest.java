@@ -2,6 +2,8 @@ package com.cuzdan.notification.support;
 
 import com.cuzdan.common.event.EventEnvelope;
 import com.cuzdan.common.security.JwtClaimNames;
+import com.icegreen.greenmail.util.GreenMail;
+import com.icegreen.greenmail.util.ServerSetupTest;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
@@ -40,7 +42,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         "eureka.client.enabled=false",
         // Cron'lar kurulmaz, job'lar testten doğrudan çağrılır; küçük parça boyutu parça döngüsünü de sınar
         "jobs.enabled=false",
-        "jobs.notification-cleanup.batch-size=2"
+        "jobs.notification-cleanup.batch-size=2",
+        // E-posta açık: gönderilenler bellekteki GreenMail SMTP sunucusuna düşer
+        "cuzdan.mail.enabled=true"
 })
 @AutoConfigureMockMvc
 @Import(TestContainersConfig.class)
@@ -52,6 +56,9 @@ public abstract class AbstractIntegrationTest {
 
     /** Feign istemcisi Eureka yerine doğrudan bu adrese gider. */
     protected static final FakeAuthService authService = FakeAuthService.instance();
+
+    /** Bellekte çalışan gerçek SMTP sunucusu (boş bir porta açılır); JVM başına bir kez başlar. */
+    protected static final GreenMail smtp = startSmtp();
 
     @Autowired
     protected JdbcTemplate jdbc;
@@ -65,11 +72,13 @@ public abstract class AbstractIntegrationTest {
     @DynamicPropertySource
     static void authServiceUrl(DynamicPropertyRegistry registry) {
         registry.add("spring.cloud.openfeign.client.config.auth-service.url", authService::baseUrl);
+        registry.add("spring.mail.port", () -> smtp.getSmtp().getPort());
     }
 
     @AfterEach
-    void cleanUp() {
+    void cleanUp() throws Exception {
         authService.reset();
+        smtp.purgeEmailFromAllMailboxes();
         jdbc.update("DELETE FROM notifications");
         jdbc.update("DELETE FROM notification_preferences");
         jdbc.update("DELETE FROM processed_events");
@@ -79,6 +88,12 @@ public abstract class AbstractIntegrationTest {
                 redis.delete(keys);
             }
         }
+    }
+
+    private static GreenMail startSmtp() {
+        GreenMail greenMail = new GreenMail(ServerSetupTest.SMTP.dynamicPort());
+        greenMail.start();
+        return greenMail;
     }
 
     /** Gateway'den geçmiş gibi imzalı access token; JwtAuthenticationFilter bunu CurrentUser'a çevirir. */

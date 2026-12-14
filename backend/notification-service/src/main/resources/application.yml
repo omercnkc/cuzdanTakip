@@ -33,6 +33,15 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD}
+  # Opsiyonel e-posta (6.11); yalnızca cuzdan.mail.enabled=true iken kullanılır. Yerelde MailHog (kimlik doğrulama yok)
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    default-encoding: UTF-8
+    properties:
+      "[mail.smtp.connectiontimeout]": 2000
+      "[mail.smtp.timeout]": 3000
+      "[mail.smtp.writetimeout]": 3000
   cloud:
     openfeign:
       client:
@@ -54,6 +63,10 @@ cuzdan:
   security:
     jwt-secret: ${JWT_SECRET}
     internal-api-key: ${INTERNAL_API_KEY}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: "Cüzdan Takip <bildirim@cuzdantakip.local>"
+    app-url: ${APP_URL:http://localhost:4200}
 
 eureka:
   client:
@@ -70,6 +83,10 @@ management:
   endpoint:
     health:
       show-details: never
+  health:
+    mail:
+      # E-posta opsiyonel: SMTP sunucusu kapalıyken servis "DOWN" görünmesin (uygulama içi bildirimler çalışır)
+      enabled: false
 
 springdoc:
   swagger-ui:

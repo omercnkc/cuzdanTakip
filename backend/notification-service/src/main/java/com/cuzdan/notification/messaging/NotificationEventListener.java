@@ -4,6 +4,7 @@ import com.cuzdan.common.event.EventEnvelope;
 import com.cuzdan.common.messaging.ConsumerQueue;
 import com.cuzdan.common.messaging.IdempotentEventProcessor;
 import com.cuzdan.notification.client.AuthUserClient;
+import com.cuzdan.notification.mail.MailProperties;
 import com.cuzdan.notification.messaging.IncomingEvents.AnnouncementCreated;
 import com.cuzdan.notification.messaging.IncomingEvents.BillDue;
 import com.cuzdan.notification.messaging.IncomingEvents.BillOverdue;
@@ -69,7 +70,7 @@ public class NotificationEventListener {
 
     public NotificationEventListener(IdempotentEventProcessor idempotent, MessageConverter messageConverter,
                                      NotificationTemplates templates, NotificationDispatcher dispatcher,
-                                     AuthUserClient authUserClient) {
+                                     AuthUserClient authUserClient, MailProperties mailProperties) {
         this.idempotent = idempotent;
         this.messageConverter = messageConverter;
         this.templates = templates;
@@ -79,7 +80,10 @@ public class NotificationEventListener {
         on(USER_REGISTERED, UserRegistered.class, e -> dispatcher.userRegistered(e.userId(), templates.welcome(e)));
         on(USER_DEACTIVATED, UserDeactivated.class, e -> dispatcher.userDeactivated(e.userId()));
 
-        on(MEMBER_INVITED, MemberInvited.class, e -> dispatcher.deliver(templates.invited(e)));
+        on(MEMBER_INVITED, MemberInvited.class, e -> {
+            dispatcher.deliver(templates.invited(e));
+            dispatcher.email(templates.invitationEmail(e, mailProperties.appUrl()));
+        });
         on(MEMBER_JOINED, MemberJoined.class, e -> dispatcher.deliver(templates.joined(e)));
         on(MEMBER_LEFT, MemberLeft.class, e -> dispatcher.deliver(templates.left(e)));
         on(EXPENSE_CREATED, ExpenseChanged.class, e -> dispatcher.deliver(templates.expenseCreated(e)));
