@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -20,6 +21,9 @@ import com.cuzdan.auth.entity.User;
 import com.cuzdan.auth.entity.UserStatus;
 import com.cuzdan.auth.exception.AuthErrorCode;
 import com.cuzdan.auth.service.AdminDashboardService;
+import com.cuzdan.auth.service.AnnouncementService;
+import com.cuzdan.auth.dto.request.AnnouncementRequest;
+import com.cuzdan.auth.dto.response.AnnouncementResponse;
 import com.cuzdan.auth.service.AdminUserService;
 import com.cuzdan.auth.token.JwtTokenProvider;
 import com.cuzdan.common.autoconfigure.CommonJwtAutoConfiguration;
@@ -49,7 +53,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * Admin kullanıcı uç noktaları (Faz 7.1): gerçek güvenlik zinciri ve GlobalExceptionHandler, servis mock.
  * USER rolü → 403 (servise hiç ulaşmaz), ADMIN → işlem yapılır; admin kimliği token'dan gelir.
  */
-@WebMvcTest(controllers = {AdminUserController.class, AdminDashboardController.class},
+@WebMvcTest(controllers = {AdminUserController.class, AdminDashboardController.class,
+        AdminAnnouncementController.class},
         properties = {
                 "cuzdan.security.jwt-secret=" + AdminUserSecurityTest.SECRET,
                 "cuzdan.security.internal-api-key=test-internal-key",
@@ -68,6 +73,8 @@ class AdminUserSecurityTest {
     private AdminUserService adminUserService;
     @MockitoBean
     private AdminDashboardService adminDashboardService;
+    @MockitoBean
+    private AnnouncementService announcementService;
 
     private static String bearer(Role role, long userId) {
         CommonSecurityProperties security = new CommonSecurityProperties();
@@ -97,7 +104,37 @@ class AdminUserSecurityTest {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/users/registrations").header("Authorization", user)).andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/dashboard").header("Authorization", user)).andExpect(status().isForbidden());
-        verifyNoInteractions(adminUserService, adminDashboardService);
+        mvc.perform(get("/api/admin/announcements").header("Authorization", user)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/announcements").header("Authorization", user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"x\",\"message\":\"y\"}"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(adminUserService, adminDashboardService, announcementService);
+    }
+
+    @Test
+    void announcement_created201_withAdminIdFromToken() throws Exception {
+        when(announcementService.create(1L, new AnnouncementRequest("Bakım", "Pazar gecesi bakım var.")))
+                .thenReturn(new AnnouncementResponse(42L, "Bakım", "Pazar gecesi bakım var.", 1L, "Zeynep Kaya",
+                        Instant.parse("2026-12-14T10:00:00Z")));
+
+        mvc.perform(post("/api/admin/announcements").header("Authorization", bearer(Role.ADMIN, 1L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Bakım\",\"message\":\"Pazar gecesi bakım var.\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(42))
+                .andExpect(jsonPath("$.createdByName").value("Zeynep Kaya"));
+    }
+
+    @Test
+    void announcement_blankTitleAndTooLongMessage_areFieldErrors() throws Exception {
+        String longMessage = "a".repeat(501);
+        mvc.perform(post("/api/admin/announcements").header("Authorization", bearer(Role.ADMIN, 1L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"  \",\"message\":\"" + longMessage + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors[?(@.field == 'title')]").exists())
+                .andExpect(jsonPath("$.validationErrors[?(@.field == 'message')]").exists());
+        verifyNoInteractions(announcementService);
     }
 
     @Test
