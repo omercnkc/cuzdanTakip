@@ -51,6 +51,20 @@ Görüntüler `dev` profilindeki demo verisiyle (`ayse@demo.local`) alınmışt�
 - Uygulama içi bildirimler (bütçe, fatura, abonelik, grup, borç hatırlatma)
 - Admin paneli: kullanıcı yönetimi, sistem kategorileri, duyurular, toplu istatistikler
 
+**Arayüz**
+- Lacivert "cüzdan" kabuğu, mavi-gri zemin üzerinde beyaz paneller, Geist yazı tipi; kurallar [DESIGN.md](DESIGN.md)'de
+- Düğme animasyonları (hepsi işletim sistemindeki "hareketi azalt" tercihinde kapanır):
+
+| Nerede | Animasyon | Teknik |
+|---|---|---|
+| Dashboard "Gelir ekle" / "Gider ekle" | Tıklanan noktadan yayılan dalga (ripple) | Angular attribute directive (`appRipple`) + `@keyframes` |
+| Sayfa başlığındaki "… ekle" düğmeleri | Artı çeyrek tur döner, üzerinden ışık süpürür | CSS `transition` + `::after` |
+| Faturalar "Öde" | Onay işareti yaylanarak büyür | CSS `linear()` easing (yay eğrisi) |
+| Kullanıcı ve bildirim menüleri | Düğmenin altından büyüyerek açılır, küçülerek kapanır; ok ters döner | Angular `animate.enter` / `animate.leave`, `aria-expanded` seçicisi |
+| Bildirim zili | Yeni bildirim gelince (ve üzerine gelince) sallanır, rozet "pop" ile belirir | Signal + `effect` (`onChange`), `@keyframes` |
+| Giriş "Giriş yap" | Hatalı şifrede sağa sola sallanır | Signal ile sınıf + `(animationend)` |
+| Ay seçici | Ok gittiği yöne kayar; ay adı o yönden kayarak gelir | Tek elemanlı `@for` + `track` ile `animate.enter` |
+
 ## 🧱 Teknoloji Yığını
 
 | Katman | Teknolojiler |
@@ -59,7 +73,7 @@ Görüntüler `dev` profilindeki demo verisiyle (`ayse@demo.local`) alınmışt�
 | Mikroservis | Spring Cloud Gateway, Eureka, OpenFeign, Resilience4j |
 | Veri | MySQL 8, Redis |
 | Mesajlaşma | RabbitMQ |
-| Frontend | Angular 22, Bootstrap 5, SCSS, ApexCharts |
+| Frontend | Angular 22 (signals, `animate.enter`), Bootstrap 5, SCSS, ApexCharts, Geist yazı tipi |
 | Altyapı | Docker, Docker Compose |
 
 ## 🏗️ Mimari
@@ -274,6 +288,8 @@ cuzdanTakip/
 │   └── screenshots/           # README ekran görüntüleri
 ├── .env.example               # Ortam değişkenleri şablonu
 ├── docker-compose.yml
+├── PRODUCT.md                 # Ürün özeti: kullanıcılar, amaç, sınırlar
+├── DESIGN.md                  # Arayüz tasarım sistemi: renkler, yazı, bileşenler
 └── PROJE_PLANI.md             # Detaylı tasarım dokümanı
 ```
 
