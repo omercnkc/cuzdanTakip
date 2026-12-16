@@ -35,6 +35,26 @@ server {
         client_max_body_size 2m;
     }
 
+    # Uygulama simgeleri (public/): adları hash'lenmez, logo değişince tarayıcı 1 gün içinde yenisini alır.
+    # ^~ ve = eşleşmeleri aşağıdaki regex'ten (immutable önbellek) önce gelir.
+    location ^~ /icons/ {
+        add_header Cache-Control "public, max-age=86400";
+        include /etc/nginx/snippets/security-headers.conf;
+        try_files $uri =404;
+    }
+    location = /favicon.ico {
+        add_header Cache-Control "public, max-age=86400";
+        include /etc/nginx/snippets/security-headers.conf;
+        try_files $uri =404;
+    }
+    # nginx'in mime.types dosyasında .webmanifest yok; nosniff başlığıyla doğru tür şart
+    location = /manifest.webmanifest {
+        types { application/manifest+json webmanifest; }
+        add_header Cache-Control "public, max-age=86400";
+        include /etc/nginx/snippets/security-headers.conf;
+        try_files $uri =404;
+    }
+
     # Derlemede adı hash'lenen dosyalar (main-ABC123.js) hiç değişmez: uzun süreli önbellek
     location ~* \.(?:js|css|woff2?|ttf|svg|png|jpg|ico|webp)$ {
         add_header Cache-Control "public, max-age=31536000, immutable";

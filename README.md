@@ -1,4 +1,6 @@
-# 💰 Cüzdan Takip
+<p align="center"><img src="docs/brand/logo-256.png" alt="Cüzdan Takip logosu" width="128"></p>
+
+<h1 align="center">Cüzdan Takip</h1>
 
 **Kişisel bütçe ve grup içi ortak harcama takip uygulaması.** Gelirlerinizi, giderlerinizi, faturalarınızı ve aboneliklerinizi tek yerden yönetin. Arkadaşlarınızla yaptığınız ortak harcamaları bölüştürün ve kimin kime ne kadar borcu olduğunu anında görün.
 
@@ -267,7 +269,9 @@ cuzdanTakip/
 │   └── notification-service/
 ├── frontend/                  # Angular uygulaması
 ├── infra/                     # MySQL init, performans ve demo verisi betikleri
-├── docs/screenshots/          # README ekran görüntüleri
+├── docs/
+│   ├── brand/                 # Logo: ana görsel ve README için küçük kopya
+│   └── screenshots/           # README ekran görüntüleri
 ├── .env.example               # Ortam değişkenleri şablonu
 ├── docker-compose.yml
 └── PROJE_PLANI.md             # Detaylı tasarım dokümanı
