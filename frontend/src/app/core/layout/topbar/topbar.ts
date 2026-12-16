@@ -29,7 +29,8 @@ import { NotificationBell } from '../notification-bell/notification-bell';
             <i class="bi bi-chevron-down small" aria-hidden="true"></i>
           </button>
           @if (menuOpen()) {
-            <ul class="dropdown-menu dropdown-menu-end show mt-1" role="menu">
+            <ul class="dropdown-menu dropdown-menu-end show mt-1" role="menu"
+                animate.enter="menu-enter" animate.leave="menu-leave">
               <li class="px-3 py-2 small text-body-secondary text-truncate">{{ auth.currentUser()?.email }}</li>
               <li><hr class="dropdown-divider" /></li>
               <li>
@@ -61,6 +62,11 @@ import { NotificationBell } from '../notification-bell/notification-bell';
     .user-btn { border-radius: 50rem; padding: .25rem .75rem .25rem .25rem; box-shadow: $box-shadow-sm; }
     .avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
       background: $sidebar-bg; color: #fff; font-size: .75rem; font-weight: 600; letter-spacing: .02em; }
+    // Ok işareti menü açıkken yarım tur döner. Durumu ayrı bir sınıf değil, düğmenin zaten taşıdığı
+    // aria-expanded özniteliği verir: erişilebilirlik bilgisi ile görünüm aynı kaynaktan gelir.
+    .user-btn .bi-chevron-down { display: inline-block; transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
+    .user-btn[aria-expanded="true"] .bi-chevron-down { transform: rotate(180deg); }
+    @media (prefers-reduced-motion: reduce) { .user-btn .bi-chevron-down { transition: none; } }
   `,
 })
 export class Topbar {

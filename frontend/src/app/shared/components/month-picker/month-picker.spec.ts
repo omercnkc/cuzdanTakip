@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MonthPicker } from './month-picker';
 
 @Component({
@@ -43,5 +44,24 @@ describe('MonthPicker', () => {
     click('Bu ay');
     expect(fixture.componentInstance.period()).toBe('2026-12');
     expect(hasToday()).toBe(false);
+  });
+
+  it('ay adı tıklanan yönden kayarak gelir: sonraki sağdan, önceki soldan', () => {
+    const { fixture, click } = setup();
+    const debug = fixture.debugElement.query(By.directive(MonthPicker));
+    // enterClass protected: şablonun animate.enter'a verdiği değeri doğrudan okuyoruz. Sınıfın kendisi DOM'da
+    // görülemez: jsdom animasyon oynatmadığı için Angular onu takar takmaz söker.
+    const enterClass = () => (debug.componentInstance as unknown as { enterClass: () => string }).enterClass();
+    const span = () => fixture.nativeElement.querySelector('[data-testid=month-label] span') as HTMLElement;
+    const first = span();
+    expect(enterClass()).toBe('');
+
+    click('Sonraki ay');
+    // track değeri değişti: eski span gitti, yerine yenisi geldi (animate.enter her ay değişiminde yeniden çalışır)
+    expect(span()).not.toBe(first);
+    expect(enterClass()).toBe('slide-from-right');
+
+    click('Önceki ay');
+    expect(enterClass()).toBe('slide-from-left');
   });
 });

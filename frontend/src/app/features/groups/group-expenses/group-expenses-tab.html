@@ -5,7 +5,7 @@
     }
   </div>
   @if (!store.readOnly()) {
-    <button type="button" class="btn btn-primary" [disabled]="!store.group() || store.members().length === 0" (click)="openCreate()">
+    <button type="button" class="btn btn-primary btn-add" [disabled]="!store.group() || store.members().length === 0" (click)="openCreate()">
       <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Harcama ekle
     </button>
   }

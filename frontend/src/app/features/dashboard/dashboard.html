@@ -2,10 +2,10 @@
 <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
   <h2 class="h4 mb-0 me-auto period-title" data-testid="period-title">{{ periodLabel() }} özeti</h2>
   <app-month-picker [value]="activePeriod()" (valueChange)="selectPeriod($event)" [current]="thisMonth" />
-  <button type="button" class="btn btn-outline-success" (click)="adding.set('INCOME')">
+  <button type="button" class="btn btn-outline-success" appRipple (click)="adding.set('INCOME')">
     <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Gelir ekle
   </button>
-  <button type="button" class="btn btn-outline-danger" (click)="adding.set('EXPENSE')">
+  <button type="button" class="btn btn-outline-danger" appRipple (click)="adding.set('EXPENSE')">
     <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Gider ekle
   </button>
 </div>

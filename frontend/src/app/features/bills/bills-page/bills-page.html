@@ -1,6 +1,6 @@
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
   <h2 class="h4 mb-0 me-auto">Faturalar</h2>
-  <button type="button" class="btn btn-primary" (click)="openCreate()">
+  <button type="button" class="btn btn-primary btn-add" (click)="openCreate()">
     <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Fatura ekle
   </button>
 </div>
@@ -89,7 +89,7 @@
             </td>
             <td class="text-end text-nowrap">
               @if (bill.status !== 'PAID') {
-                <button type="button" class="btn btn-sm btn-success me-1" [disabled]="busyId() === bill.id"
+                <button type="button" class="btn btn-sm btn-success btn-pay me-1" [disabled]="busyId() === bill.id"
                         (click)="paying.set(bill)"><i class="bi bi-check2 me-1" aria-hidden="true"></i>Öde</button>
                 <button type="button" class="btn btn-sm btn-link text-body-secondary" [attr.aria-label]="'Düzenle: ' + bill.name"
                         [disabled]="busyId() === bill.id" (click)="openEdit(bill)"><i class="bi bi-pencil" aria-hidden="true"></i></button>

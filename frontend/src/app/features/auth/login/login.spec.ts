@@ -106,4 +106,22 @@ describe('Login', () => {
     expect(el().querySelector<HTMLInputElement>('#email')!.value).toBe('yeni@ornek.com');
     expect(el().querySelector('.alert-success')).toBeTruthy();
   });
+
+  it('hatalı girişte giriş düğmesi bir kez sallanır, animasyon bitince sınıf kalkar', async () => {
+    await harness.navigateByUrl('/login');
+    const button = () => el().querySelector<HTMLButtonElement>('button[type=submit]')!;
+    fill('email', 'ayse@ornek.com');
+    fill('password', 'yanlis1');
+    submit();
+    http.expectOne('/api/auth/login').flush(
+      { code: 'AUTH_INVALID_CREDENTIALS', message: 'E-posta veya şifre hatalı' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+    harness.detectChanges();
+    expect(button().classList).toContain('shake');
+
+    button().dispatchEvent(new Event('animationend'));
+    harness.detectChanges();
+    expect(button().classList).not.toContain('shake');
+  });
 });

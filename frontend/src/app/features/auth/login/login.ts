@@ -45,7 +45,8 @@ export interface LoginNavigationState {
           </div>
           <app-field-error [control]="form.controls.password" />
         </div>
-        <button type="submit" class="btn btn-primary w-100" [disabled]="submitting()">
+        <button type="submit" class="btn btn-primary w-100" [disabled]="submitting()"
+                [class.shake]="shake()" (animationend)="shake.set(false)">
           @if (submitting()) {
             <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
           }
@@ -55,6 +56,19 @@ export interface LoginNavigationState {
 
       <span footer>Hesabın yok mu? <a routerLink="/register">Kayıt ol</a></span>
     </app-auth-card>
+  `,
+  styles: `
+    // Hatalı girişte düğme "hayır" der gibi sağa sola sallanır (macOS şifre ekranındaki gibi).
+    // translateX adımları giderek küçülür: sönümlenen bir titreşim. Hata mesajı ve kırmızı alan yine görünür;
+    // animasyon yalnızca ek bir ipucu, tek başına anlam taşımaz.
+    .shake { animation: shake .6s cubic-bezier(.36, .07, .19, .97); }
+    @keyframes shake {
+      10%, 90% { transform: translateX(-3px); }
+      20%, 80% { transform: translateX(6px); }
+      30%, 50%, 70% { transform: translateX(-11px); }
+      40%, 60% { transform: translateX(11px); }
+    }
+    @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
   `,
 })
 export class Login {
@@ -73,6 +87,8 @@ export class Login {
   protected readonly submitting = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly showPassword = signal(false);
+  /** Sunucu girişi reddedince true: düğme bir kez sallanır, animasyon bitince şablon false yapar. */
+  protected readonly shake = signal(false);
 
   protected invalid(name: 'email' | 'password'): boolean {
     const control = this.form.controls[name];
@@ -100,6 +116,7 @@ export class Login {
         error: (error: unknown) => {
           this.form.controls.password.reset();
           this.formError.set(applyServerErrors(this.form, error));
+          this.shake.set(true);
         },
       });
   }

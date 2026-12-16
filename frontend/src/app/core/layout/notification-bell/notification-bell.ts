@@ -1,3 +1,4 @@
+import { onChange } from '../../../shared/signals/on-change';
 import { Component, DestroyRef, DOCUMENT, ElementRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
@@ -32,14 +33,16 @@ export const BELL_MENU_SIZE = 5;
   template: `
     <button type="button" class="btn btn-light position-relative bell-btn" aria-haspopup="true"
             [attr.aria-expanded]="open()" [attr.aria-label]="ariaLabel()" (click)="toggle()">
-      <i class="bi bi-bell fs-5" aria-hidden="true"></i>
+      <i class="bi bi-bell fs-5 bell-icon" [class.ringing]="ringing()" (animationend)="ringing.set(false)"
+         aria-hidden="true"></i>
       @if (notifications.unreadCount() > 0) {
-        <span class="badge rounded-pill bg-danger unread-badge" aria-hidden="true">{{ badge() }}</span>
+        <span class="badge rounded-pill bg-danger unread-badge" animate.enter="badge-pop" aria-hidden="true">{{ badge() }}</span>
       }
     </button>
 
     @if (open()) {
-      <div class="dropdown-menu dropdown-menu-end show mt-1 p-0 bell-menu" role="dialog" aria-label="Son bildirimler">
+      <div class="dropdown-menu dropdown-menu-end show mt-1 p-0 bell-menu" role="dialog" aria-label="Son bildirimler"
+           animate.enter="menu-enter" animate.leave="menu-leave">
         <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
           <span class="fw-semibold">Bildirimler</span>
           @if (notifications.unreadCount() > 0) {
@@ -103,6 +106,25 @@ export const BELL_MENU_SIZE = 5;
     .unread-badge { position: absolute; top: 2px; right: 0; transform: translateX(25%);
       font-size: .65rem; min-width: 1.2rem; }
     .bell-menu { position: absolute; right: 0; left: auto; width: 360px; max-width: calc(100vw - 1.5rem); }
+    // Zil çalması: yeni bildirim gelince ikon üst noktasından (sapından) asılı gibi sağa sola sallanır.
+    // Sınıf takılınca @keyframes bir kez oynar; (animationend) sınıfı söker, sonraki bildirimde yeniden oynar.
+    .bell-icon { display: inline-block; transform-origin: 50% 2px; }
+    .bell-icon.ringing { animation: bell-ring .9s cubic-bezier(.36, .07, .19, .97); }
+    // Fareyle üzerine gelince de kısa bir çalma: yeni bildirim beklemeden animasyon görülebilsin
+    .bell-btn:hover .bell-icon:not(.ringing) { animation: bell-ring .7s cubic-bezier(.36, .07, .19, .97); }
+    @keyframes bell-ring {
+      0%, 100% { transform: rotate(0); }
+      10% { transform: rotate(16deg); }
+      25% { transform: rotate(-14deg); }
+      40% { transform: rotate(10deg); }
+      55% { transform: rotate(-7deg); }
+      70% { transform: rotate(4deg); }
+      85% { transform: rotate(-2deg); }
+    }
+    // Rozet ilk belirdiğinde (0 → 1 okunmamış) Angular animate.enter ile "pop": küçükten büyüyüp oturur
+    .badge-pop { animation: badge-pop .45s cubic-bezier(.34, 1.56, .64, 1); }
+    @keyframes badge-pop { from { transform: translateX(25%) scale(0); } }
+    @media (prefers-reduced-motion: reduce) { .bell-icon.ringing, .bell-btn:hover .bell-icon, .badge-pop { animation: none; } }
     .items { max-height: 420px; overflow-y: auto; }
     .item { white-space: normal; align-items: flex-start; }
     .item.unread { background: rgba($primary, .05); }
@@ -127,8 +149,14 @@ export class NotificationBell {
   protected readonly loading = signal(false);
   protected readonly error = signal(false);
   protected readonly markingAll = signal(false);
+  /** true iken zil sallanır; animasyon bitince şablondaki (animationend) false yapar. */
+  protected readonly ringing = signal(false);
 
   constructor() {
+    // Sunucudaki okunmamış sayısı arttıkça (başkası bir şey yaptı) zil çalsın. onChange ilk değeri atlar:
+    // sayfa açılışındaki ilk yanıt zili çaldırmaz.
+    onChange(this.notifications.unreadIncreases, () => this.ringing.set(true));
+
     // Görünürlük değişince: görünürse hemen sor ve 30 sn'de bir tekrarla, gizliyse durdur (switchMap öncekini iptal eder).
     // exhaustMap: yavaş bir yanıt beklenirken yeni istek üst üste binmez. Hata yoklamayı öldürmez, sadece o tur atlanır.
     fromEvent(this.document, 'visibilitychange')

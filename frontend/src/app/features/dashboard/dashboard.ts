@@ -1,3 +1,4 @@
+import { Ripple } from '../../shared/directives/ripple.directive';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -45,6 +46,7 @@ const BUDGET_ROWS = 5;
     AreaChart,
     TransactionFormModal,
     GroupSummaryCard,
+    Ripple,
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',

@@ -168,4 +168,23 @@ describe('NotificationBell', () => {
     fixture.detectChanges();
     expect(el().querySelector('.bell-menu')).toBeNull();
   });
+
+  it('okunmamış sayısı artınca zil çalar, animasyon bitince durur; açılıştaki ilk yanıt çaldırmaz', () => {
+    const bell = () => el().querySelector('.bell-icon')!;
+    flushCount(2);
+    expect(bell().classList).not.toContain('ringing');
+
+    vi.advanceTimersByTime(UNREAD_POLL_MS);
+    flushCount(3);
+    expect(bell().classList).toContain('ringing');
+
+    bell().dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+    expect(bell().classList).not.toContain('ringing');
+
+    // Sayı aynı kalırsa (yeni bir şey yok) yeniden çalmaz
+    vi.advanceTimersByTime(UNREAD_POLL_MS);
+    flushCount(3);
+    expect(bell().classList).not.toContain('ringing');
+  });
 });

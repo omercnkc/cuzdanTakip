@@ -148,8 +148,85 @@ a:hover { text-decoration-color: rgba($primary, .45); }
 .list-group-item { border-color: #edf0f6; }
 .pagination { --bs-pagination-color: #{$body-secondary-color}; }
 
+// =====================================================================================================
+// Düğme animasyonları. Her biri farklı bir teknik; hepsi "hareketi azalt" tercihinde kapanır (en alttaki blok).
+// =====================================================================================================
+
+// Ortak yumuşak çıkış eğrisi: hızlı başlar, yavaşça oturur (ease-out-expo benzeri)
+$ease-out: cubic-bezier(.22, 1, .36, 1);
+
+// ---------- 1) Dalga (ripple): dashboard "Gelir ekle" / "Gider ekle" ----------
+// Span'i Ripple direktifi (shared/directives/ripple.directive.ts) tıklanan noktaya ekler. Burada yalnızca
+// görünüşü ve @keyframes var: scale(0)'dan scale(1)'e büyür, bu sırada saydamlaşır.
+.ripple-host { position: relative; overflow: hidden; isolation: isolate; }
+.ripple-wave {
+  position: absolute;
+  z-index: -1;            // yazının ve ikonun arkasında kalsın
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .4;
+  transform: scale(0);
+  pointer-events: none;
+  animation: ripple-grow .8s $ease-out forwards;
+}
+@keyframes ripple-grow {
+  to { transform: scale(1); opacity: 0; }
+}
+
+// ---------- 2) "Ekle" düğmeleri (.btn-add): artı döner + parıltı süpürür ----------
+// İki ayrı geçiş aynı hover'da: (a) ikon `transition: transform` ile çeyrek tur döner,
+// (b) ::after ile çizilen eğik bir ışık şeridi soldan sağa kayar. Şerit normalde düğmenin solunda, dışarıda
+// bekler (translateX(-120%)); hover'da sağın dışına (220%) gider. overflow: hidden taşanı keser.
+.btn-add {
+  position: relative;
+  overflow: hidden;
+
+  .bi-plus-lg { display: inline-block; transition: transform .45s $ease-out; }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, .38) 50%, transparent 100%);
+    transform: translateX(-120%) skewX(-18deg);
+    pointer-events: none;
+  }
+
+  &:hover:not(:disabled) {
+    .bi-plus-lg { transform: rotate(90deg); }
+    &::after { transform: translateX(260%) skewX(-18deg); transition: transform .7s $ease-out; }
+  }
+}
+
+// ---------- 3) Faturalar "Öde" (.btn-pay): yaylanan onay işareti ----------
+// CSS'in yeni `linear()` eğrisi: noktalar arasında doğrusal geçen ama 1'i aşıp geri dönen bir eğri tanımlar.
+// Böylece JavaScript fizik motoru olmadan "yay" (spring) hissi verilir: ikon büyür, hafif fazla gider, oturur.
+.btn-pay {
+  .bi-check2 { display: inline-block; transition: transform .7s linear(0, .55 14%, 1.18 30%, .94 48%, 1.03 66%, .99 82%, 1); }
+  &:hover:not(:disabled) .bi-check2 { transform: scale(1.6) rotate(-12deg); }
+}
+
+// ---------- 4) Açılır menüler: Angular `animate.enter` / `animate.leave` ----------
+// Kullanıcı menüsü ve bildirim menüsü @if ile DOM'a girip çıkar. Angular 20.2+'nın yerleşik
+// `animate.enter="menu-enter"` özelliği eleman eklenince bu sınıfı takar, animasyon bitince söker;
+// `animate.leave` ise elemanı silmeden önce sınıfı takıp animasyonun bitmesini bekler.
+// transform-origin sağ üst: menü, açan düğmenin altından büyüyerek çıkar.
+.menu-enter { animation: menu-in .35s $ease-out; transform-origin: top right; }
+.menu-leave { animation: menu-out .2s ease-in forwards; transform-origin: top right; }
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-12px) scale(.9); }
+}
+@keyframes menu-out {
+  to { opacity: 0; transform: translateY(-8px) scale(.95); }
+}
+
 // ---------- Hareket tercihi ----------
 @media (prefers-reduced-motion: reduce) {
   .btn { transition: none; }
   .btn:active { transform: none; }
+  .btn-add .bi-plus-lg, .btn-pay .bi-check2 { transition: none; }
+  .btn-add:hover .bi-plus-lg, .btn-pay:hover .bi-check2 { transform: none; }
+  .btn-add::after { display: none; }
+  .menu-enter, .menu-leave { animation: none; }
 }
