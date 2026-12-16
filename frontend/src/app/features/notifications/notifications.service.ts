@@ -19,6 +19,16 @@ export class NotificationsService {
   private readonly unread = signal(0);
   readonly unreadCount = this.unread.asReadonly();
 
+  /**
+   * Sunucudan gelen okunmamış sayısı bir öncekinden büyük çıktıkça 1 artan sayaç: "başkası bir şey yaptı" ipucu
+   * (bkz. RemoteChangesService). Yalnızca yoklama yanıtında hesaplanır; okundu işaretleme/silme sayıyı yerelde
+   * düşürür, onlar artış sayılmaz. İlk yanıt (açılıştaki 0 → N) taban değerdir, artış sayılmaz.
+   */
+  private readonly increases = signal(0);
+  readonly unreadIncreases = this.increases.asReadonly();
+  /** İlk sunucu yanıtı geldi mi? Gelmeden önceki 0 "bilinmiyor" demektir. */
+  private synced = false;
+
   /** params: isRead, type, page, size. En yeni önce gelir. */
   list(params: HttpParams, options: { silent?: boolean } = {}): Observable<PageResponse<AppNotification>> {
     return this.http.get<PageResponse<AppNotification>>(URL, {
@@ -36,7 +46,13 @@ export class NotificationsService {
   refreshUnreadCount(): Observable<number> {
     return this.http.get<UnreadCountResponse>(`${URL}/unread-count`, { context: silentRequest() }).pipe(
       map((r) => r.count),
-      tap((count) => this.unread.set(count)),
+      tap((count) => {
+        if (this.synced && count > this.unread()) {
+          this.increases.update((n) => n + 1);
+        }
+        this.synced = true;
+        this.unread.set(count);
+      }),
     );
   }
 

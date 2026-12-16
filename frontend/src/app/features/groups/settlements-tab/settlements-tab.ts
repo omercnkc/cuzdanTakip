@@ -9,6 +9,7 @@ import { SortHeader } from '../../../shared/components/sort-header/sort-header';
 import { createListQuery, enumField } from '../../../shared/list-query/list-query';
 import { PageResponse } from '../../../shared/models/page-response.model';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { onChange } from '../../../shared/signals/on-change';
 import { GroupDetailStore } from '../group-detail/group-detail.store';
 import { Settlement, SETTLEMENT_STATUS_INFO, SETTLEMENT_STATUSES, SettlementStatus } from '../group.models';
 import { GroupsService } from '../groups.service';
@@ -69,6 +70,12 @@ export class SettlementsTab {
   protected readonly respondingId = signal<number | null>(null);
 
   constructor() {
+    // Store yenilenince (onaylanan ödeme ya da başka üyenin işlemi) geçmiş ve bekleyenler de tazelenir. Liste
+    // query param'larıyla yüklenmeye devam eder; reload() aynı sayfa/filtreyi yeniden ister.
+    onChange(this.store.version, () => {
+      this.listResource.reload();
+      this.pendingResource.reload();
+    });
     effect(() => {
       const page = this.data();
       if (page && page.content.length === 0 && page.totalElements > 0 && page.page >= page.totalPages) {
@@ -130,11 +137,13 @@ export class SettlementsTab {
     });
   }
 
+  /** Bakiye değiştiyse store turu her şeyi (başlık + bu sekme) tazeler; değişmediyse yalnızca bu sekme. */
   private refresh(balanceChanged: boolean): void {
-    this.listResource.reload();
-    this.pendingResource.reload();
     if (balanceChanged) {
       this.store.reload();
+    } else {
+      this.listResource.reload();
+      this.pendingResource.reload();
     }
   }
 }

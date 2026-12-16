@@ -14,6 +14,7 @@ import { DateRange } from '../../../shared/date/date-range';
 import { createListQuery, dateField, enumField, numberField, stringField } from '../../../shared/list-query/list-query';
 import { PageResponse } from '../../../shared/models/page-response.model';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { onChange } from '../../../shared/signals/on-change';
 import { GroupDetailStore } from '../group-detail/group-detail.store';
 import { GroupExpenseFormModal } from '../group-expense-form-modal/group-expense-form-modal';
 import {
@@ -116,6 +117,10 @@ export class GroupExpensesTab {
   protected readonly openingId = signal<number | null>(null);
 
   constructor() {
+    // Store yenilenince (kendi kaydım/silmem ya da başka üyenin harcaması) liste de tazelenir. Aynı turda sayfa
+    // da değiştiyse (silince bir önceki sayfaya dönme) kaynak zaten yeni params'la yükleniyordur, reload() boşa düşer.
+    onChange(this.store.version, () => this.listResource.reload());
+
     // URL → form (emitEvent:false: form → URL → form döngüsü olmasın)
     effect(() => {
       const f = this.query.state().filters;
@@ -219,9 +224,8 @@ export class GroupExpensesTab {
     });
   }
 
-  /** Liste + başlıktaki bakiyem/üye bakiyeleri. */
+  /** Store turu: başlıktaki bakiyem/üye bakiyeleri + (onChange ile) liste. */
   private refresh(): void {
-    this.listResource.reload();
     this.store.reload();
   }
 }

@@ -10,6 +10,7 @@ import { DEFAULT_TREND_MONTHS, TREND_MONTHS, TrendMonths } from '../../reports/r
 import { GroupDetailStore } from '../group-detail/group-detail.store';
 import { DateRangeParams, GroupsService } from '../groups.service';
 import { valueOrNothing } from '../../../shared/charts/chart-theme';
+import { onChange } from '../../../shared/signals/on-change';
 
 const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
@@ -84,6 +85,12 @@ export class StatsTab {
   });
 
   constructor() {
+    // Başka bir üye harcama ekleyip silince grafikler de değişir
+    onChange(this.store.version, () => {
+      this.distribution.reload();
+      this.contribution.reload();
+      this.trend.reload();
+    });
     effect(() => {
       const { startDate, endDate } = this.range();
       this.rangeControl.setValue({ start: startDate, end: endDate }, { emitEvent: false });

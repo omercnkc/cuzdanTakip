@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { HttpParams } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { onChange } from '../../../shared/signals/on-change';
 import { GroupDetailStore } from '../group-detail/group-detail.store';
 import { balanceTone, BALANCE_CLASSES, Transfer } from '../group.models';
 import { GroupsService } from '../groups.service';
@@ -63,6 +64,20 @@ export class BalancesTab {
   /** undefined: kapalı · null: alıcı seçilmeden · Transfer: o satırdan (alıcı + tutar dolu) */
   protected readonly paying = signal<Transfer | null | undefined>(undefined);
 
+  constructor() {
+    // Store yenilenince (kendi işlemim ya da başka üyenin işlemi) bu sekmenin üç kaynağı da tazelenir
+    onChange(this.store.version, () => {
+      this.balancesResource.reload();
+      this.transfersResource.reload();
+      this.pendingResource.reload();
+    });
+    // Sekme açılınca başlıktaki "bakiyem" de taze olsun: sekme değiştirmek sekmeyi yeniden yaratır ama store'u
+    // değil. Çift istek olmaz: (1) bu sekmenin kaynakları henüz ilk yüklemede ('loading'), reload() onlarda bir şey
+    // yapmaz; ayrıca onChange ilk değeri atlar ve ilk çalışması bu artıştan sonradır. (2) Sayfa doğrudan bu
+    // sekmeyle açıldıysa store da ilk yüklemededir, onun reload()'u da boşa düşer.
+    this.store.reload();
+  }
+
   protected barWidth(balance: number): string {
     const max = this.maxAbs();
     return max === 0 ? '0%' : `${Math.max(2, (Math.abs(balance) / max) * 100)}%`;
@@ -78,10 +93,8 @@ export class BalancesTab {
     this.pendingResource.reload();
   }
 
+  /** Store turu: başlık + üyeler + (onChange ile) bu sekmenin kaynakları; hata veren kaynak yeniden denenir. */
   private reload(): void {
-    this.balancesResource.reload();
-    this.transfersResource.reload();
-    this.pendingResource.reload();
     this.store.reload();
   }
 }

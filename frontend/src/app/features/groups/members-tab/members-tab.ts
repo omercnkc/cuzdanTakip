@@ -5,10 +5,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ConfirmService } from '../../../core/services/confirm.service';
+import { RemoteChangesService } from '../../../core/services/remote-changes.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { FieldError } from '../../../shared/forms/field-error';
 import { applyServerErrors } from '../../../shared/forms/server-errors';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { onChange } from '../../../shared/signals/on-change';
 import { GroupDetailStore } from '../group-detail/group-detail.store';
 import { GroupFormModal } from '../group-form-modal/group-form-modal';
 import { BALANCE_CLASSES, balanceTone, Member } from '../group.models';
@@ -82,6 +84,14 @@ export class MembersTab {
   /** İşlem süren üye/davet: düğmeleri pasif. */
   protected readonly busy = signal(false);
   protected readonly editing = signal(false);
+
+  constructor() {
+    // Üyeler ve bakiyeler store'dan gelir (store uzaktan değişiklikte kendini tazeler). Davetleri ise yalnızca
+    // başkası değiştirebilir (davet edilen katılınca bekleyen davet düşer); bu yüzden store.version'a değil
+    // doğrudan uzaktan değişikliğe bağlı: sahibin kendi işlemleri (üye çıkarma, kod yenileme…) davetleri boşuna
+    // yeniden istemesin. OWNER değilse kaynak 'idle', reload() bir şey yapmaz.
+    onChange(inject(RemoteChangesService).version, () => this.invitationsResource.reload());
+  }
 
   protected initials(name: string): string {
     return name
