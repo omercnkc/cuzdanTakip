@@ -17,6 +17,7 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@fontsource-variable/geist": "^5.3.1",
     "apexcharts": "^8.10.0",
     "bootstrap": "^5.3.9",
     "bootstrap-icons": "^1.13.2",

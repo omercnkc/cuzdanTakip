@@ -1,0 +1,94 @@
+@use "sass:color";
+@import "styles/variables";
+
+.list-group-item { padding-left: 0; padding-right: 0; }
+.row-amount { white-space: nowrap; }
+.min-w-0 { min-width: 0; } /* flex çocuğu taşmasın, text-truncate çalışsın */
+
+.period-title { font-weight: 700; letter-spacing: -.025em; }
+
+// ---------- KPI kartları ----------
+//
+// Dört kart aynı iskeleti paylaşır (.kpi), yalnızca renk ve köşe motifi değişir (kpi-theme mixin'i).
+// Süsler ::before / ::after ile çizilir: DOM'a eleman eklenmez, ekran okuyucu görmez, testler etkilenmez.
+// Tutarın durduğu sol taraf neredeyse beyaz kalır: yazı renkleri orada da WCAG AA 4.5:1 kontrastı korur.
+
+// Köşe motifleri: yalnızca ŞEKİL (siyah). Renk CSS'ten gelir: motif mask-image olur, rengi background-color
+// verir. Böylece aynı SVG her renkte kullanılır, renk SCSS değişkeninde tek yerde durur.
+// Data URI'de < > %3C %3E olarak yazılır; alfa (fill-opacity) maskede saydamlığa dönüşür.
+$motif-rising: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 92 56'%3E%3Cpath fill-opacity='.35' d='M4 38h12v18H4zm20-8h12v26H24zm20-8h12v34H44zm20-10h12v44H64z'/%3E%3Cpath fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' d='M6 32l24-10 18 4 36-20M74 5l11 .5L80 15'/%3E%3C/svg%3E");
+$motif-falling: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 92 56'%3E%3Cpath fill-opacity='.35' d='M4 12h12v44H4zm20 10h12v34H24zm20 8h12v26H44zm20 8h12v18H64z'/%3E%3Cpath fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' d='M6 6l24 18 18-4 36 26M74 47l11-.5L80 37'/%3E%3C/svg%3E");
+// Logodaki parçalı halka: çevre 2πr ≈ 125,66; her parça 26 birim, aralarında 5,4 birim boşluk
+$motif-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='black' stroke-width='7' stroke-dasharray='26 99.66' transform='rotate(-90 28 28)'%3E%3Ccircle cx='28' cy='28' r='20'/%3E%3Ccircle cx='28' cy='28' r='20' stroke-dashoffset='-31.4' stroke-opacity='.65'/%3E%3Ccircle cx='28' cy='28' r='20' stroke-dashoffset='-62.8' stroke-opacity='.4'/%3E%3Ccircle cx='28' cy='28' r='20' stroke-dashoffset='-94.2' stroke-opacity='.2'/%3E%3C/g%3E%3C/svg%3E");
+// Yarım daire gösterge: soluk iz + %65'e kadar dolu yay
+$motif-gauge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 40'%3E%3Cg fill='none' stroke='black' stroke-width='6' stroke-linecap='round'%3E%3Cpath stroke-opacity='.25' d='M8 36a24 24 0 0 1 48 0'/%3E%3Cpath d='M8 36a24 24 0 0 1 34.9-21.4'/%3E%3C/g%3E%3C/svg%3E");
+
+.kpi-icon { width: 40px; height: 40px; border-radius: .625rem; display: grid; place-items: center; font-size: 1.15rem; }
+
+// Ortak iskelet: konum, süs katmanları, hover. Renk yok.
+.kpi {
+  position: relative;
+  overflow: hidden;   // köşedeki desen kartın yuvarlak kenarından taşmasın
+  isolation: isolate; // z-index: -1 olan süsler kartın arkasına değil, zemininin üstüne düşsün
+  transition: box-shadow .2s ease, transform .2s ease;
+
+  // Nokta ızgarası: sağda belirgin, sola doğru maskeyle kaybolur
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-size: 14px 14px;
+    mask-image: linear-gradient(to left, #000 0%, transparent 65%);
+  }
+
+  // Sağ üst köşe motifi. Üstte durur: alttaki uzun tutar dar kartta sağa kadar uzanır, üstüne binmesin.
+  &::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 64px;
+    height: 40px;
+    z-index: -1;
+    pointer-events: none;
+    opacity: .5;
+    mask: no-repeat right center / contain;
+  }
+
+  &:hover { transform: translateY(-1px); }
+}
+
+// Bir kartın rengini ve motifini verir. $color derleme anında bilinen bir Sass rengidir: color.mix ve
+// color.adjust onun açık/koyu tonlarını derlemede hesaplar, tarayıcıya hazır renk kodları gider.
+@mixin kpi-theme($color, $motif) {
+  border-color: rgba($color, .28);
+  background:
+    radial-gradient(110% 120% at 100% 0%, rgba($color, .16) 0%, transparent 55%),
+    linear-gradient(135deg, #fff 30%, color.mix($color, #fff, 8%) 100%);
+
+  &::before { background-image: radial-gradient(rgba($color, .26) 1px, transparent 1.6px); }
+  &::after {
+    background-color: $color;
+    mask-image: $motif;
+  }
+  &:hover { box-shadow: 0 6px 18px rgba($color, .14); }
+
+  // İkon kutusu: açık zemin yerine dolu geçiş, kartın odak noktası
+  .kpi-icon {
+    color: #fff;
+    background: linear-gradient(135deg, color.adjust($color, $lightness: 6%) 0%, color.adjust($color, $lightness: -6%) 100%);
+    box-shadow: 0 4px 10px rgba($color, .3);
+  }
+}
+
+.kpi-income  { @include kpi-theme($income, $motif-rising); }
+.kpi-expense { @include kpi-theme($expense, $motif-falling); }
+.kpi-net     { @include kpi-theme($primary, $motif-ring); }
+.kpi-budget  { @include kpi-theme($warning, $motif-gauge); }
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi { transition: none; }
+  .kpi:hover { transform: none; }
+}

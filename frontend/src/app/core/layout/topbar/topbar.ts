@@ -22,7 +22,7 @@ import { NotificationBell } from '../notification-bell/notification-bell';
       <div class="ms-auto d-flex align-items-center gap-2">
         <app-notification-bell />
         <div class="dropdown" #userMenu>
-          <button type="button" class="btn btn-light d-flex align-items-center gap-2" aria-haspopup="menu"
+          <button type="button" class="btn btn-light user-btn d-flex align-items-center gap-2" aria-haspopup="menu"
                   [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
             <span class="avatar" aria-hidden="true">{{ initials() }}</span>
             <span class="d-none d-sm-inline text-truncate" style="max-width: 160px">{{ auth.fullName() }}</span>
@@ -50,13 +50,17 @@ import { NotificationBell } from '../notification-bell/notification-bell';
   `,
   styles: `
     @import "styles/variables";
+    // Üst çubuk: zeminle aynı mavi-gri tonda, yarı saydam; içerik altından kayarken bulanıklaşır.
+    // Sayfa başlığı burada büyük ve sıkı; sağda bildirim zili ve kullanıcı "kartı".
     .topbar { position: sticky; top: 0; z-index: 1030; height: $topbar-height;
-      display: flex; align-items: center; gap: .75rem; padding: 0 1.25rem;
-      background: rgba(255, 255, 255, .9); backdrop-filter: blur(6px);
-      border-bottom: 1px solid $card-border-color; }
-    .dropdown-menu { right: 0; left: auto; position: absolute; }
-    .avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
-      background: rgba($primary, .12); color: $primary; font-size: .75rem; font-weight: 600; }
+      display: flex; align-items: center; gap: .75rem; padding: 0 1.5rem;
+      background: rgba($body-bg, .82); backdrop-filter: saturate(1.4) blur(10px);
+      border-bottom: 1px solid rgba($border-color, .9); }
+    h1 { font-size: 1.25rem; font-weight: 650; letter-spacing: -.02em; color: $headings-color; }
+    .dropdown-menu { right: 0; left: auto; position: absolute; min-width: 14rem; }
+    .user-btn { border-radius: 50rem; padding: .25rem .75rem .25rem .25rem; box-shadow: $box-shadow-sm; }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+      background: $sidebar-bg; color: #fff; font-size: .75rem; font-weight: 600; letter-spacing: .02em; }
   `,
 })
 export class Topbar {

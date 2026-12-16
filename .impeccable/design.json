@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T09:30:00Z",
+  "title": "Design System: Cüzdan Takip",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Eylem İndigo"
+      },
+      "shell": {
+        "role": "neutral",
+        "displayName": "Lacivert Deri"
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Tintli Zemin"
+      },
+      "wallet-chip": {
+        "role": "tertiary",
+        "displayName": "Çip Altını"
+      }
+    },
+    "shadows": [
+      {
+        "name": "sm",
+        "value": "0 1px 2px rgba(12,26,46,.05), 0 1px 3px rgba(12,26,46,.05)",
+        "purpose": "Panel"
+      },
+      {
+        "name": "lg",
+        "value": "0 18px 40px -12px rgba(12,26,46,.25), 0 4px 10px -4px rgba(12,26,46,.08)",
+        "purpose": "Modal, açılır menü"
+      },
+      {
+        "name": "wallet",
+        "value": "inset 0 1px 0 rgba(255,255,255,.18), 0 1px 2px rgba(12,26,46,.18), 0 10px 24px -12px rgba(12,26,46,.45)",
+        "purpose": "Cüzdan kartı"
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(.22, 1, .36, 1)",
+        "purpose": "Kart yükselmesi, aktif menü kayması, sidebar çekmecesi; prefers-reduced-motion'da kapalı"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "576px"
+      },
+      {
+        "name": "lg",
+        "value": "992px"
+      },
+      {
+        "name": "xl",
+        "value": "1200px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Birincil düğme",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Sayfanın ana eylemi (Fatura ekle, Grup oluştur).",
+      "html": "<button class=\"ds-btn\">+ Fatura ekle</button>",
+      "css": ".ds-btn{background:#4f46e5;color:#fff;border:0;border-radius:10px;padding:6px 15px;font-weight:500;box-shadow:0 1px 2px rgba(12,26,46,.12),inset 0 1px 0 rgba(255,255,255,.12)}.ds-btn:hover{background:#4338ca}.ds-btn:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}"
+    },
+    {
+      "name": "Aktif menü öğesi",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Lacivert kabukta cepten çekilmiş kart.",
+      "html": "<div style=\"background:#0c1a2e;padding:12px;width:240px\"><a class=\"ds-nav\" href=\"#\">Faturalar<span class=\"ds-nchip\"></span></a></div>",
+      "css": ".ds-nav{position:relative;display:flex;padding:9px 12px;border-radius:10px;background:#f4f6fb;color:#111a33;font-weight:600;text-decoration:none;transform:translateX(4px);box-shadow:0 6px 14px -4px rgba(0,0,0,.45)}.ds-nchip{position:absolute;right:12px;top:50%;width:14px;height:10px;margin-top:-5px;border-radius:3px;background:#e3c77d}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Lacivert cüzdan kabuğu",
+    "overview": "Lacivert deri cüzdan kabuğu, tintli zemin, beyaz paneller; özet kartları beyaz zeminde renkli tint ve motifle.",
+    "keyCharacteristics": [
+      "Lacivert kabuk + altın dikiş",
+      "Tintli zemin, beyaz yüzeyler",
+      "Geist + tabular rakamlar",
+      "Indigo yalnızca eylem/seçim",
+      "Tintli KPI kartları + köşe motifleri"
+    ],
+    "rules": [
+      {
+        "name": "Yazı tonu kuralı",
+        "body": "Yeşil/turuncu dolgu tonları yazıda koyulaştırılır (AA).",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Yeni yüzeyleri açıkça beyaza bağla",
+      "Yönü renk + işaret + ikonla ver"
+    ],
+    "donts": [
+      "Indigo'yu süs olarak kullanma",
+      "Saf beyaz zemine dönme",
+      "Özet kartlarını dolu renkli zemine çevirme"
+    ]
+  }
+}

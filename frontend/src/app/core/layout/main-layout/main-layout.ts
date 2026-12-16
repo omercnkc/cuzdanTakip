@@ -32,7 +32,8 @@ import { Topbar } from '../topbar/topbar';
     @import "styles/variables";
     .main { min-height: 100vh; display: flex; flex-direction: column; }
     @media (min-width: 992px) { .main { margin-left: $sidebar-width; } }
-    .content { flex: 1; padding: 1.5rem 1.25rem; max-width: 1400px; width: 100%; }
+    .content { flex: 1; padding: 1.75rem 1.5rem 2.5rem; max-width: 1440px; width: 100%; }
+    @media (max-width: 575.98px) { .content { padding: 1.25rem 1rem 2rem; } }
     .content:focus { outline: none; }
     // Klavye kullanıcısı için ilk Tab: menüyü atlayıp doğrudan sayfa içeriğine geçiren bağlantı.
     // Odakta değilken ekran dışında durur, Tab ile gelince sol üstte görünür.
@@ -40,7 +41,7 @@ import { Topbar } from '../topbar/topbar';
       background: $primary; color: #fff; border-radius: $border-radius; font-weight: 500;
       transform: translateY(-200%); }
     .skip-link:focus { transform: none; }
-    .sidebar-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .5); z-index: 1040; }
+    .sidebar-backdrop { position: fixed; inset: 0; background: rgba($dark, .5); backdrop-filter: blur(2px); z-index: 1040; }
   `,
 })
 export class MainLayout {

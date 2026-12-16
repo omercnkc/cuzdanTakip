@@ -1,9 +1,27 @@
 // 1) Kendi değişkenlerimiz  2) Bootstrap  3) Uygulama geneli yardımcılar
-// (Bootstrap Icons CSS dosyası angular.json "styles" listesinden yüklenir)
+// (Bootstrap Icons ve Geist yazı tipi CSS dosyaları angular.json "styles" listesinden yüklenir)
 @import "styles/variables";
 @import "bootstrap/scss/bootstrap";
 
 html, body { height: 100%; }
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "ss01" on;   // Geist: tek katlı "a" yerine daha okunur alternatifler
+}
+
+// ---------- Tarayıcının çizdiği yüzeyler de temadan ----------
+::selection { background: rgba($primary, .22); color: $headings-color; }
+html { scrollbar-color: #b9c2d3 transparent; scrollbar-width: thin; accent-color: $primary; }
+input, textarea { caret-color: $primary; }
+
+// Başlıklar: büyük harflerde hafif sıkı aralık, satırlar dengeli kırılsın
+h1, h2, h3, .h1, .h2, .h3, .h4, .h5 { letter-spacing: -.015em; text-wrap: balance; }
+
+// Bağlantılar: altı çizgisiz durur, üzerine gelince ofsetli ve yumuşak alt çizgi
+a { text-underline-offset: .22em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-color: rgba($primary, .45); }
 
 // Gelir / gider renkleri
 .text-income  { color: $income-text !important; }
@@ -29,7 +47,7 @@ html, body { height: 100%; }
 }
 
 // Rozet .75em ile küçülür; .small/.btn-sm içinde 10.5 px'e iniyordu. Alt sınır 11 px.
-.badge { font-size: max(.75em, .6875rem); }
+.badge { font-size: max(.75em, .6875rem); letter-spacing: .01em; }
 
 // .visually-hidden (position: absolute) kapsayıcı bloğunu tablonun dışında bulup sayfayı
 // yana taşırıyordu (mobilde 80–180 px). Kaydırma kutusu kendi içindekileri konumlasın.
@@ -38,7 +56,100 @@ html, body { height: 100%; }
 // Klavye ile gezinirken odak her zaman görünsün (fare tıklamasında değil)
 :focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
 
-.card { box-shadow: $box-shadow-sm; }
-
 // Tutar sütunları hizalı görünsün
-.tabular-nums { font-variant-numeric: tabular-nums; }
+.tabular-nums { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+
+// ---------- Paneller (Bootstrap .card) ----------
+// Beyaz panel, soğuk ince kenarlık, iki katmanlı yumuşak gölge. Başlık şeridi ayrı renk almaz;
+// ince bir çizgiyle gövdeden ayrılır, başlık yazısı biraz daha koyu ve sıkı.
+.card { box-shadow: $box-shadow-sm; }
+.card-header {
+  border-bottom-color: #edf0f6;
+  .h6, h2, h3 { font-weight: 650; letter-spacing: -.01em; color: $headings-color; }
+}
+.card-footer { background: #fafbfd; border-top-color: #edf0f6; }
+
+// ---------- Tablolar ----------
+// Başlık satırı: küçük, büyük harf, aralıklı, gri; satırlar ince çizgili, üzerine gelince hafif tint.
+.table {
+  --bs-table-hover-bg: #f6f8fc;
+  margin-bottom: 0;
+
+  > thead > tr > th {
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: $body-secondary-color;
+    background: #f7f9fc;
+    border-bottom-width: 1px;
+    white-space: nowrap;
+  }
+  > tbody > tr:last-child > * { border-bottom-width: 0; }
+}
+// Tabloyu saran panelin köşeleri yuvarlak kalsın (tablo başlığının zemini taşmasın)
+.card > .table-responsive:first-child, .card > .table:first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; overflow: hidden; }
+
+// ---------- Sekmeler: kutulu sekme yerine alt çizgili ----------
+.nav-tabs {
+  --bs-nav-tabs-border-width: 0;
+  gap: .25rem;
+  border-bottom: 1px solid $border-color;
+
+  .nav-link {
+    position: relative;
+    color: $body-secondary-color;
+    font-weight: 500;
+    padding: .6rem .9rem;
+    border-radius: .5rem .5rem 0 0;
+
+    &:hover { color: $headings-color; background: rgba($primary, .04); }
+    &.active {
+      color: $primary;
+      background: transparent;
+      &::after {
+        content: "";
+        position: absolute;
+        left: .5rem; right: .5rem; bottom: -1px;
+        height: 2px;
+        border-radius: 2px;
+        background: $primary;
+      }
+    }
+  }
+}
+
+// ---------- Düğmeler ----------
+.btn { letter-spacing: -.005em; transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { box-shadow: 0 1px 2px rgba(12, 26, 46, .12), inset 0 1px 0 rgba(255, 255, 255, .12); }
+.btn-light {
+  --bs-btn-bg: #fff; --bs-btn-border-color: #{$border-color};
+  --bs-btn-hover-bg: #f4f6fb; --bs-btn-hover-border-color: #d3d9e5;
+  --bs-btn-active-bg: #eceff6;
+}
+// Hazır aralık düğmeleri (Bu ay / Geçen ay ...) beyaz zeminli kalsın
+.btn-group > .btn-outline-secondary, .btn-outline-secondary { --bs-btn-bg: #fff; --bs-btn-color: #{$body-secondary-color}; --bs-btn-border-color: #{$input-border-color}; }
+
+// ---------- Form alanları ----------
+.form-control, .form-select { background-color: #fff; }
+.form-control:hover:not(:focus):not(:disabled), .form-select:hover:not(:focus):not(:disabled) { border-color: #bcc4d4; }
+.input-group-text { background: #f5f7fb; color: $body-secondary-color; }
+
+// ---------- Açılır menü, modal, uyarı ----------
+.dropdown-menu { padding: .375rem; }
+.dropdown-item { border-radius: .5rem; padding: .45rem .75rem; }
+.modal-header { padding: 1.125rem 1.5rem; }
+.modal-body { padding: 1.25rem 1.5rem; }
+.modal-footer { padding: .875rem 1.5rem; background: #fafbfd; border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
+.modal-title { font-weight: 650; letter-spacing: -.015em; }
+.alert { border-width: 1px; }
+
+// Liste grubu ve sayfalama
+.list-group-item { border-color: #edf0f6; }
+.pagination { --bs-pagination-color: #{$body-secondary-color}; }
+
+// ---------- Hareket tercihi ----------
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+  .btn:active { transform: none; }
+}

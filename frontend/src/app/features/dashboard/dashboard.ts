@@ -47,12 +47,7 @@ const BUDGET_ROWS = 5;
     GroupSummaryCard,
   ],
   templateUrl: './dashboard.html',
-  styles: `
-    .kpi-icon { width: 40px; height: 40px; border-radius: .625rem; display: grid; place-items: center; font-size: 1.15rem; }
-    .list-group-item { padding-left: 0; padding-right: 0; }
-    .row-amount { white-space: nowrap; }
-    .min-w-0 { min-width: 0; } /* flex çocuğu taşmasın, text-truncate çalışsın */
-  `,
+  styleUrl: './dashboard.scss',
 })
 export class Dashboard {
   /** Hata veren grafik kaynağını şablonda patlamadan okur (bkz. chart-theme.ts). */

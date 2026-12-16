@@ -1,6 +1,6 @@
 <!-- Üst çubuk: ay seçici ve hızlı ekleme -->
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-  <h2 class="h5 mb-0 me-auto" data-testid="period-title">{{ periodLabel() }} özeti</h2>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+  <h2 class="h4 mb-0 me-auto period-title" data-testid="period-title">{{ periodLabel() }} özeti</h2>
   <app-month-picker [value]="activePeriod()" (valueChange)="selectPeriod($event)" [current]="thisMonth" />
   <button type="button" class="btn btn-outline-success" (click)="adding.set('INCOME')">
     <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Gelir ekle
@@ -31,9 +31,9 @@
   @let s = data();
   <div class="row g-3 mb-3">
     <div class="col-12 col-sm-6 col-xl-3">
-      <article class="card h-100" aria-label="Gelir">
+      <article class="card h-100 kpi kpi-income" aria-label="Gelir">
         <div class="card-body d-flex gap-3 align-items-start">
-          <div class="kpi-icon bg-income-subtle text-income"><i class="bi bi-arrow-down-left" aria-hidden="true"></i></div>
+          <div class="kpi-icon"><i class="bi bi-arrow-down-left" aria-hidden="true"></i></div>
           <div class="min-w-0">
             <div class="text-body-secondary small">Gelir</div>
             @if (s) {
@@ -46,9 +46,9 @@
       </article>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <article class="card h-100" aria-label="Gider">
+      <article class="card h-100 kpi kpi-expense" aria-label="Gider">
         <div class="card-body d-flex gap-3 align-items-start">
-          <div class="kpi-icon bg-expense-subtle text-expense"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
+          <div class="kpi-icon"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
           <div class="min-w-0">
             <div class="text-body-secondary small">Gider</div>
             @if (s) {
@@ -61,9 +61,9 @@
       </article>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <article class="card h-100" aria-label="Net">
+      <article class="card h-100 kpi kpi-net" aria-label="Net">
         <div class="card-body d-flex gap-3 align-items-start">
-          <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-wallet2" aria-hidden="true"></i></div>
+          <div class="kpi-icon"><i class="bi bi-wallet2" aria-hidden="true"></i></div>
           <div class="min-w-0">
             <div class="text-body-secondary small">Net</div>
             @if (s) {
@@ -77,10 +77,10 @@
       </article>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <article class="card h-100" aria-label="Bütçe kullanımı">
+      <article class="card h-100 kpi kpi-budget" aria-label="Bütçe kullanımı">
         <div class="card-body">
           <div class="d-flex gap-3 align-items-start">
-            <div class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-pie-chart" aria-hidden="true"></i></div>
+            <div class="kpi-icon"><i class="bi bi-pie-chart" aria-hidden="true"></i></div>
             <div class="min-w-0 flex-grow-1">
               <div class="text-body-secondary small">Bütçe kullanımı</div>
               @if (!s) {

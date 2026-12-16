@@ -97,6 +97,9 @@ export const BELL_MENU_SIZE = 5;
   styles: `
     @import "styles/variables";
     :host { position: relative; }
+    // Zil düğmesi kullanıcı düğmesiyle aynı dilde: yuvarlak, beyaz, ince gölge
+    .bell-btn { width: 42px; height: 42px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+      box-shadow: $box-shadow-sm; }
     .unread-badge { position: absolute; top: 2px; right: 0; transform: translateX(25%);
       font-size: .65rem; min-width: 1.2rem; }
     .bell-menu { position: absolute; right: 0; left: auto; width: 360px; max-width: calc(100vw - 1.5rem); }
@@ -106,7 +109,7 @@ export const BELL_MENU_SIZE = 5;
     .item.unread .title { font-weight: 600; }
     .message { display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .type-icon { width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center;
-      background: #f1f5f9; }
+      background: $body-bg; }
     .unread-dot { width: 8px; height: 8px; flex-shrink: 0; margin-top: .4rem; border-radius: 50%; background: $primary; }
     .min-w-0 { min-width: 0; }
   `,

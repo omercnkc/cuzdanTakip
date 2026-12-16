@@ -1,21 +1,32 @@
 @use "sass:color";
 @import "styles/variables";
 
+// Kabuk: lacivert deri cüzdan. Zemin yukarıdan aşağı hafifçe koyulaşır; sağ kenarın biraz içinde
+// kesik çizgili bir "dikiş" iner. Aktif menü öğesi cüzdan cebinden dışarı çekilmiş açık renkli bir kart.
 :host {
   position: fixed;
   inset: 0 auto 0 0;
   width: $sidebar-width;
   display: flex;
   flex-direction: column;
-  background: $sidebar-bg;
+  background: linear-gradient(180deg, $sidebar-bg 0%, $sidebar-bg-deep 100%);
   color: $sidebar-color;
   z-index: 1045;
-  transition: transform .25s ease;
+  transition: transform .25s cubic-bezier(.22, 1, .36, 1);
+
+  // Dikiş: kenardan 6 px içeride, 1 px kesik çizgi (dekor, tıklamayı engellemez)
+  &::after {
+    content: "";
+    position: absolute;
+    top: 10px; bottom: 10px; right: 6px;
+    border-right: 1px dashed $sidebar-stitch;
+    pointer-events: none;
+  }
 
   // Mobil/tablet: ekran dışında bekler, .open ile kayarak gelir
   @media (max-width: 991.98px) {
     transform: translateX(-100%);
-    &.open { transform: translateX(0); box-shadow: 0 0 40px rgba(0, 0, 0, .35); }
+    &.open { transform: translateX(0); box-shadow: 12px 0 40px rgba(0, 0, 0, .35); }
   }
 
   @media (prefers-reduced-motion: reduce) { transition: none; }
@@ -23,11 +34,13 @@
 
 .brand {
   height: $topbar-height;
-  padding: 0 1.25rem;
+  padding: 0 1.25rem 0 1.125rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid rgba(255, 255, 255, .06);
+
+  .fw-semibold { letter-spacing: -.01em; font-size: 1.05rem; }
 }
 
 // Mobilde menüyü kapatan X: dokunma alanı en az 40×40 px (ikon küçük kalsa da)
@@ -36,37 +49,73 @@
   display: grid; place-items: center;
 }
 
-.brand-logo {
-  width: 32px; height: 32px; border-radius: .5rem;
-  display: grid; place-items: center;
-  background: $primary; color: #fff;
+// Uygulama logosu (public/icons/logo-128.png: 2x ekranlar için 32 px'in 4 katı); köşeler görselde saydam
+.brand-logo { width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+
+.nav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 1.125rem 1rem .875rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .15) transparent;
 }
 
-.nav-scroll { flex: 1; overflow-y: auto; padding: 1rem .75rem; }
-
+// Bölüm başlığı: cüzdanın cep etiketi gibi küçük, aralıklı büyük harf
 .section-title {
-  padding: .75rem .75rem .25rem;
-  font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-  color: color.adjust($sidebar-color, $lightness: -25%);
+  padding: 1rem .75rem .375rem;
+  font-size: .6875rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase;
+  color: color.adjust($sidebar-color, $lightness: -22%);
 }
 
 .nav-link {
+  position: relative;
   display: flex; align-items: center; gap: .75rem;
-  padding: .55rem .75rem; border-radius: $border-radius;
-  color: $sidebar-color; font-size: .925rem;
+  padding: .55rem .75rem; border-radius: .625rem;
+  color: $sidebar-color; font-size: .925rem; font-weight: 450;
+  transition: background-color .15s ease, color .15s ease, transform .2s cubic-bezier(.22, 1, .36, 1), box-shadow .2s ease;
 
-  i { font-size: 1.05rem; }
+  i { font-size: 1.05rem; opacity: .85; }
 
-  &:hover { color: #fff; background: $sidebar-active-bg; }
-  &:focus-visible { outline: 2px solid $primary; outline-offset: 1px; }
-  &.active { color: #fff; background: rgba($primary, .35); }
+  &:hover { color: #fff; background: $sidebar-active-bg; text-decoration: none; }
+  &:focus-visible { outline: 2px solid $wallet-chip; outline-offset: 1px; }
+
+  // Aktif öğe: cepten çekilmiş kart. Açık zemin, koyu yazı, sağa 4 px kayık ve ofsetli gölge;
+  // sol üstte küçük altın çip (kartın imzası). Renk tek başına değil, şekil ve konumla da ayrışır.
+  &.active {
+    color: $headings-color;
+    font-weight: 600;
+    background: #f4f6fb;
+    transform: translateX(4px);
+    box-shadow: 0 6px 14px -4px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 255, 255, .6) inset;
+
+    i { color: $primary; opacity: 1; }
+
+    &::before {
+      content: "";
+      position: absolute;
+      right: .75rem; top: 50%;
+      width: 14px; height: 10px;
+      margin-top: -5px;
+      border-radius: 3px;
+      background: $wallet-chip;
+      box-shadow: inset 0 0 0 1px rgba(120, 90, 20, .35);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &.active { transform: none; }
+  }
 }
 
 .sidebar-footer {
-  padding: .75rem;
+  padding: .75rem 1.125rem .875rem .875rem;
   border-top: 1px solid rgba(255, 255, 255, .06);
 }
 
-// Yönetim panelinde olunduğu her an belli olsun: rozet ve aktif öğe turuncu
+// Yönetim panelinde olunduğu her an belli olsun: rozet ve aktif kart turuncu
 .admin-badge { background: $warning-text; color: #fff; font-size: .6875rem; font-weight: 600; }
-:host(.admin) .nav-link.active { background: rgba($warning, .35); }
+:host(.admin) .nav-link.active {
+  background: #fbefd9;
+  i { color: $warning-text; }
+}
